@@ -66,6 +66,8 @@ AI 도우미에게 파일 단위로 작업을 요청할 때 맨 앞에 붙여 �
 | `assets/data/missions.json` | 미션 8개 배열 (goal, stars, realMode) | Mission, MissionGoal, GoalItem, StarRule, RealModeRule |
 | `assets/data/scenarios/{missionId}.json` | 미션별 단계 목록 (steps: screen, guide, expect, hint) | StepDef |
 
+- 매장 JSON의 `layout`: `"tab"`(위쪽 분류 탭) | `"side"`(왼쪽 분류 목록). 카페는 tab, 버거는 side가 기본이고, 실전 모드는 반대 배치로 보여 준다 (기획서 p.12-A)
+- 버거 `optionGroups.request` (요청사항): 선택 안 해도 되는 그룹(`required: false`, 기본 `none`), 한 가지만 고름 — `none`·`no_pickle`·`no_onion`·`extra_sauce` → onAction 예 `opt:request=no_pickle` (기획서 p.12-B)
 - 시나리오 파일 이름은 미션 ID와 같다 (예: 미션 `cafe_m2` → `scenarios/cafe_m2.json`).
 - 미션의 `level`(쉬움·보통·어려움)은 미션 난도이고, 연습 모드(PracticeMode: 배우기·연습·실전)와는 다르다.
 

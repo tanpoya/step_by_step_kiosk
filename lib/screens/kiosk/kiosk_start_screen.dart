@@ -11,3 +11,292 @@
 // 구현 순서 : 16 / 42  ·  1주차 (11/16~11/22)
 // 먼저 필요 : widgets/kiosk_button.dart, widgets/guide_bar.dart
 // ======================================================================
+
+// Material 위젯·테마
+import 'package:flutter/material.dart';
+
+// 라우트 이름 상수 (메뉴 화면으로 이동)
+import '../../app/app_routes.dart';
+// 앱 테마 상수 (여백)
+import '../../app/app_theme.dart';
+// 매장 모델 (환영 인사에 매장 이름)
+import '../../models/store.dart';
+// 데이터 로더 (매장 이름 읽기)
+import '../../services/data_loader.dart';
+// 키오스크 공통 버튼 (엔진에 묻고 실행)
+import '../../widgets/kiosk_button.dart';
+
+/// [화면 6] 키오스크 시작 화면 (StatefulWidget).
+/// '○○에 오신 것을 환영합니다'와 매장/포장 큰 버튼 두 개. 고르면 메뉴 화면으로 간다.
+///
+/// 받는 값 (Navigator arguments, `Map<String, String>`)
+/// - argStore  매장 ID (없으면 'cafe')
+/// ⬜ SessionProvider(임재혁 10번) 구현 후에는 세션이 가진 매장을 쓰고, 넘기는 값은 없어도 됨
+class KioskStartScreen extends StatefulWidget {
+  /// 키오스크 시작 화면을 만든다.
+  const KioskStartScreen({super.key});
+
+  /// 넘기는 값의 키 — 매장 ID (이 화면·메뉴 화면이 같이 씀).
+  static const String argStore = 'store';
+
+  /// 넘기는 값의 키 — 고른 주문 방식 (메뉴 화면으로 넘김).
+  static const String argOrderType = 'orderType';
+
+  /// 주문 방식 값 — 매장에서 먹기 (onAction 'start:dinein', 미션 goal.orderType).
+  static const String dineIn = 'dinein';
+
+  /// 주문 방식 값 — 포장 (onAction 'start:takeout', 미션 goal.orderType).
+  static const String takeout = 'takeout';
+
+  /// 화면 상태 객체 만들기.
+  @override
+  State<KioskStartScreen> createState() => _KioskStartScreenState();
+}
+
+/// 키오스크 시작 화면의 상태 — 매장 정보를 한 번만 읽어 둔다.
+class _KioskStartScreenState extends State<KioskStartScreen> {
+  /// 매장 ID (넘겨받은 값, 없으면 카페).
+  String _storeId = 'cafe';
+
+  /// 매장 읽기 Future (처음 한 번만 만듦).
+  Future<Store>? _storeFuture;
+
+  /// 넘겨받은 값은 context가 준비된 뒤에 읽을 수 있어서 여기서 매장 읽기를 시작.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 이미 시작했으면 다시 읽지 않음
+    if (_storeFuture != null) return;
+    // 넘겨받은 값에서 매장 ID 꺼내기 (없거나 모양이 다르면 카페)
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is Map && args[KioskStartScreen.argStore] is String) {
+      _storeId = args[KioskStartScreen.argStore] as String;
+    }
+    // 매장 읽기 시작 (환영 인사에 매장 이름을 쓰려고)
+    _storeFuture = DataLoader.instance.loadStore(_storeId);
+  }
+
+  /// 매장/포장을 골랐을 때 — 메뉴 화면으로 매장 ID와 주문 방식을 넘긴다.
+  /// ⬜ CartProvider(21번)·SessionProvider 구현 후 주문 방식을 거기에 저장
+  void _choose(String orderType) {
+    Navigator.of(context).pushNamed(
+      AppRoutes.kioskMenu,
+      arguments: <String, String>{
+        KioskStartScreen.argStore: _storeId, // 어느 매장 메뉴판인지
+        KioskStartScreen.argOrderType: orderType, // 매장 / 포장
+      },
+    );
+  }
+
+  /// 화면 그리기 — (안내창 자리) · 환영 인사 · 매장/포장 버튼.
+  @override
+  Widget build(BuildContext context) {
+    // 테마의 색 조합과 글자 스타일
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    // 글자가 1.5배를 넘으면 버튼을 위아래로 (좌우로 두면 글자가 너무 좁아짐)
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.5;
+
+    // 매장/포장 버튼 두 개 (배치는 아래에서 결정)
+    final buttons = [
+      _OrderTypeButton(
+        action: 'start:${KioskStartScreen.dineIn}', // 엔진에 보낼 행동
+        icon: Icons.restaurant_rounded, // 식탁 그림
+        label: '매장', // 큰 글자
+        description: '여기서 먹어요', // 작은 설명
+        onPressed: () => _choose(KioskStartScreen.dineIn),
+      ),
+      _OrderTypeButton(
+        action: 'start:${KioskStartScreen.takeout}', // 엔진에 보낼 행동
+        icon: Icons.takeout_dining_rounded, // 포장 상자 그림
+        label: '포장', // 큰 글자
+        description: '가지고 가요', // 작은 설명
+        onPressed: () => _choose(KioskStartScreen.takeout),
+      ),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('주문 시작')), // 위쪽 제목줄 (뒤로 가기)
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch, // 가로로 꽉 채움
+          children: [
+            // ⬜ 안내창 자리 — GuideBar(임재혁 13번) 구현 후 const GuideBar(), const FeedbackBanner()
+            Expanded(
+              // 글자 200%에서도 넘치지 않게 스크롤
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppTheme.pagePadding), // 가장자리 여백
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch, // 가로로 꽉 채움
+                  children: [
+                    // 환영 인사 (매장 이름을 읽으면 '차근 카페에 오신 것을…')
+                    FutureBuilder<Store>(
+                      future: _storeFuture,
+                      builder: (context, snapshot) {
+                        // 아직 못 읽었거나 실패하면 매장 이름 없이 인사
+                        final name = snapshot.data?.name;
+                        return Text(
+                          name == null ? '어서 오세요' : '$name에 오신 것을 환영합니다',
+                          style: textTheme.headlineSmall,
+                          textAlign: TextAlign.center,
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 8), // 인사와 질문 사이 간격
+                    // 질문
+                    Text(
+                      '어디에서 드시나요?',
+                      style: textTheme.titleMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 32), // 질문과 버튼 사이 간격
+                    // 글자가 크면 위아래, 아니면 좌우로 버튼 두 개
+                    if (stacked)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          buttons[0],
+                          const SizedBox(height: 16), // 버튼 사이 간격
+                          buttons[1],
+                        ],
+                      )
+                    else
+                      Row(
+                        children: [
+                          Expanded(child: buttons[0]), // 왼쪽 매장
+                          const SizedBox(width: 16), // 버튼 사이 간격
+                          Expanded(child: buttons[1]), // 오른쪽 포장
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 매장/포장 큰 버튼 하나 — 그림·큰 글자·작은 설명 (StatelessWidget).
+class _OrderTypeButton extends StatelessWidget {
+  /// 매장/포장 버튼을 만든다.
+  const _OrderTypeButton({
+    required this.action,
+    required this.icon,
+    required this.label,
+    required this.description,
+    required this.onPressed,
+  });
+
+  /// 엔진에 보낼 행동 ('start:dinein' / 'start:takeout').
+  final String action;
+
+  /// 버튼 그림.
+  final IconData icon;
+
+  /// 큰 글자 ('매장' / '포장').
+  final String label;
+
+  /// 작은 설명 ('여기서 먹어요' / '가지고 가요').
+  final String description;
+
+  /// 눌렀을 때 할 일 (메뉴 화면으로).
+  final VoidCallback onPressed;
+
+  /// 버튼 그리기 — KioskButton 안에 그림·글자를 세로로.
+  @override
+  Widget build(BuildContext context) {
+    // 테마의 글자 스타일
+    final textTheme = Theme.of(context).textTheme;
+
+    return KioskButton(
+      action: action, // 엔진에 보낼 행동
+      onPressed: onPressed, // 실행할 일
+      minHeight: 180, // 실제 키오스크처럼 큰 버튼
+      semanticLabel: '$label, $description', // 화면 읽기: '포장, 가지고 가요'
+      child: Column(
+        mainAxisSize: MainAxisSize.min, // 내용만큼만 높이
+        children: [
+          Icon(icon, size: 56), // 그림
+          const SizedBox(height: 8), // 그림과 글자 사이 간격
+          Text(label, style: textTheme.headlineSmall), // 큰 글자
+          const SizedBox(height: 4), // 글자와 설명 사이 간격
+          Text(description, style: textTheme.bodyMedium), // 작은 설명
+        ],
+      ),
+    );
+  }
+}
+
+// ───────────────────────────── 파일 구조 ─────────────────────────────
+//
+// [import]
+//   package:flutter/material.dart     Scaffold·FutureBuilder 등
+//   ../../app/app_routes.dart         /kiosk/menu 이동
+//   ../../app/app_theme.dart          pagePadding
+//   ../../models/store.dart           Store (매장 이름)
+//   ../../services/data_loader.dart   매장 읽기
+//   ../../widgets/kiosk_button.dart   매장/포장 버튼
+//
+// [위젯 트리 (build)]
+//   Scaffold
+//   ├─ AppBar                           '주문 시작'
+//   └─ SafeArea
+//      └─ Column
+//         ├─ (⬜ GuideBar · FeedbackBanner 자리)
+//         └─ Expanded
+//            └─ SingleChildScrollView   글자 200%면 스크롤
+//               └─ Column
+//                  ├─ FutureBuilder › Text   '차근 카페에 오신 것을 환영합니다'
+//                  ├─ Text                   '어디에서 드시나요?'
+//                  └─ Row (글자 1.5배 넘으면 Column)
+//                     ├─ _OrderTypeButton   매장 · 여기서 먹어요 ('start:dinein')
+//                     └─ _OrderTypeButton   포장 · 가지고 가요 ('start:takeout')
+//                        └─ KioskButton › Column  그림·큰 글자·설명
+//
+// [화면 흐름]
+//   (⬜ /level 연습 모드 화면에서) → /kiosk/start (이 화면)  arguments {argStore}
+//   매장/포장 → KioskButton (⬜ 엔진에 묻기) → _choose
+//   → /kiosk/menu  arguments {argStore, argOrderType: 'dinein' | 'takeout'}
+//   뒤로 가기 → 이전 화면
+//
+// [쓰는 곳]
+//   lib/app/app_routes.dart                AppRoutes.kioskStart → KioskStartScreen
+//   lib/screens/kiosk/menu_screen.dart     argStore·argOrderType으로 넘긴 값 읽기
+//   lib/screens/level_screen.dart          (⬜ 3주차) 연습 시작 → 이 화면
+
+// ───────────────────────────── 멤버 정리 ─────────────────────────────
+//
+// ✅ 구현됨   ⬜ 아직 빈 틀
+//
+// KioskStartScreen  [화면 6] 키오스크 시작 화면 (StatefulWidget)
+// ├─ 프로퍼티
+// │  ├─ argStore                      넘기는 값 키: 매장 ID
+// │  ├─ argOrderType                  넘기는 값 키: 주문 방식
+// │  ├─ dineIn                        주문 방식 값: 매장
+// │  └─ takeout                       주문 방식 값: 포장
+// └─ 메서드
+//    └─ createState()            ✅  상태 객체 만들기
+//
+// _KioskStartScreenState  키오스크 시작 화면 상태
+// ├─ 프로퍼티
+// │  ├─ _storeId                      매장 ID
+// │  └─ _storeFuture                  매장 읽기
+// └─ 메서드
+//    ├─ didChangeDependencies()  ✅  넘긴 값 읽기·매장 읽기 시작
+//    ├─ _choose(orderType)       ⬜  메뉴 화면으로 (주문 방식 저장은 CartProvider 대기)
+//    └─ build()                  ⬜  환영 인사·매장/포장 버튼 (안내창 자리 대기)
+//
+// _OrderTypeButton  매장/포장 큰 버튼 (StatelessWidget)
+// ├─ 프로퍼티
+// │  ├─ action                        엔진에 보낼 행동
+// │  ├─ icon                          버튼 그림
+// │  ├─ label                         큰 글자
+// │  ├─ description                   작은 설명
+// │  └─ onPressed                     눌렀을 때 할 일
+// └─ 메서드
+//    └─ build()                  ✅  그림·글자·설명

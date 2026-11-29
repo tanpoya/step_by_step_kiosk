@@ -1,6 +1,7 @@
 {
   "storeId": "burger",
   "name": "차근 버거",
+  "layout": "side",
   "defaultCategory": "burger",
   "categories": [
     {
@@ -15,7 +16,8 @@
           "options": [
             "set",
             "drink",
-            "side"
+            "side",
+            "request"
           ]
         },
         {
@@ -26,7 +28,8 @@
           "options": [
             "set",
             "drink",
-            "side"
+            "side",
+            "request"
           ]
         },
         {
@@ -37,7 +40,8 @@
           "options": [
             "set",
             "drink",
-            "side"
+            "side",
+            "request"
           ]
         },
         {
@@ -48,7 +52,8 @@
           "options": [
             "set",
             "drink",
-            "side"
+            "side",
+            "request"
           ]
         }
       ]
@@ -166,6 +171,33 @@
           "id": "cheese_stick",
           "label": "치즈스틱으로 변경",
           "price": 500
+        }
+      ]
+    },
+    "request": {
+      "name": "요청사항",
+      "required": false,
+      "default": "none",
+      "choices": [
+        {
+          "id": "none",
+          "label": "요청 없음",
+          "price": 0
+        },
+        {
+          "id": "no_pickle",
+          "label": "피클 빼기",
+          "price": 0
+        },
+        {
+          "id": "no_onion",
+          "label": "양파 빼기",
+          "price": 0
+        },
+        {
+          "id": "extra_sauce",
+          "label": "소스 많이",
+          "price": 0
         }
       ]
     }

@@ -67,8 +67,8 @@ Claude Code가 이 폴더를 열면 자동으로 읽는 파일입니다.
 ## 시작 전에 해야 할 것 (원본에는 있고 여기는 아직 없음)
 
 - `pubspec.yaml`
-  - 패키지: `flutter pub add provider shared_preferences flutter_tts fl_chart`
-  - `flutter:` 아래 `assets:` 등록: `assets/data/`, `assets/data/stores/`, `assets/data/scenarios/`, `assets/images/menu/`, `assets/images/app/`
+  - ✅ 패키지 등록 완료: provider · shared_preferences · flutter_tts · fl_chart · share_plus · intl
+  - ✅ `assets:` 등록 완료: `assets/data/`, `assets/data/stores/`, `assets/data/scenarios/`, `assets/images/menu/`, `assets/images/app/`
 - `assets/` 의 JSON·PNG는 0바이트 → 원본에서 내용을 채우기 전에는 앱에서 읽으면 오류
 - 원본 개발 과정·설계 결정은 `D:\flutter_kiosk\kiosk\docs\progress.md` 참고
 
