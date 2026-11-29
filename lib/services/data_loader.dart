@@ -5,4 +5,11 @@
 //
 // 주요 구성
 //   - DataLoader : stores/{storeId}.json·missions.json 읽기와 캐시, DataLoader.instance 하나를 같이 씀
+//
+// 담당     : 이진우 (매장 메뉴판 읽기) + 임재혁 (미션 목록 읽기)
+// 구현 순서 :  8 / 42  ·  1주차 (11/16~11/22)
+// 먼저 필요 : models/store.dart, models/mission.dart
+//
+// 피드백 반영 (기획서_피드백반영.pdf)
+//   - [3주차] 매장 JSON의 layout 값, 미션 JSON의 events 값도 함께 읽기 (p.12)
 // ======================================================================
