@@ -18,20 +18,30 @@
 
 // Material 위젯·테마
 import 'package:flutter/material.dart';
+// context.read (장바구니 공유 상태)
+import 'package:provider/provider.dart';
 
 // 라우트 이름 상수 (장바구니 화면으로 이동)
 import '../../app/app_routes.dart';
 // 앱 테마 상수 (여백)
 import '../../app/app_theme.dart';
 // 메뉴 모델 (고른 메뉴·금액 글자)
+// 장바구니 항목 모델 (고른 값 → 줄)
+import '../../models/cart_item.dart';
 import '../../models/menu_item.dart';
 // 옵션 그룹 모델 (옵션 줄·선택지·보일 조건)
 import '../../models/option_group.dart';
 // 매장 모델 (메뉴 찾기·메뉴의 옵션 줄)
 import '../../models/store.dart';
 // 데이터 로더 (매장 메뉴판 읽기)
+// 장바구니 공유 상태 (담기)
+import '../../providers/cart_provider.dart';
 import '../../services/data_loader.dart';
 // 키오스크 공통 버튼 (선택지·담기)
+// 실수 피드백 카드 ('괜찮아요!')
+import '../../widgets/feedback_banner.dart';
+// 공통 안내창 ('지금 할 일'·실전 미션 카드)
+import '../../widgets/guide_bar.dart';
 import '../../widgets/kiosk_button.dart';
 // 키오스크 시작 화면 (넘기는 값의 키 argStore)
 import 'kiosk_start_screen.dart';
@@ -146,7 +156,7 @@ class _OptionScreenState extends State<OptionScreen> {
   }
 
   /// 선택지를 눌렀을 때 — 고른 값을 바꾸고 보일 줄·기본값을 다시 맞춘다.
-  /// ⬜ 엔진 연결 후 KioskButton이 'opt:{그룹}={선택지}'를 먼저 묻는다
+  /// (KioskButton이 'opt:{그룹}={선택지}'를 엔진에 먼저 묻고, 실행해도 될 때만 여기로 옴)
   void _choose(OptionGroup group, OptionChoice choice) {
     setState(() {
       _selected[group.id] = choice.id; // 고른 값 기억
@@ -169,10 +179,13 @@ class _OptionScreenState extends State<OptionScreen> {
     );
   }
 
-  /// '담기'를 눌렀을 때 — 장바구니 화면으로.
-  /// ⬜ CartProvider(이진우 21번) 구현 후 CartItem(메뉴·고른 옵션·수량 1)을 장바구니에 넣고 이동
+  /// '담기'를 눌렀을 때 — 고른 옵션으로 장바구니에 넣고 장바구니 화면으로.
+  /// 옵션 화면을 장바구니 화면으로 바꿔 끼워, 장바구니에서 뒤로 가면 메뉴 화면이 나온다.
   void _add() {
-    Navigator.of(context).pushNamed(AppRoutes.kioskCart);
+    // 보이는 옵션 값만 남긴 줄 (단품이면 세트 음료·사이드 값은 버림)
+    final item = CartItem.fromSelection(_store!, _menu!, _selected);
+    context.read<CartProvider>().add(item); // 같은 줄이면 수량 +
+    Navigator.of(context).pushReplacementNamed(AppRoutes.kioskCart);
   }
 
   /// 화면 그리기 — 실패: 안내 / 읽는 중: 동그라미 / 다 읽음: 메뉴·옵션 줄·담기.
@@ -218,7 +231,10 @@ class _OptionScreenState extends State<OptionScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, // 가로로 꽉 채움
           children: [
-            // ⬜ 안내창 자리 — GuideBar(임재혁 13번) 구현 후 const GuideBar(), const FeedbackBanner()
+            // '지금 할 일' 안내창 (실전은 미션 카드, 세션 밖이면 안 보임)
+            const GuideBar(),
+            // 실수했을 때 '괜찮아요!' 카드 (없으면 높이 0)
+            const FeedbackBanner(),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.all(AppTheme.pagePadding), // 가장자리 여백
@@ -482,12 +498,17 @@ class _AddBar extends StatelessWidget {
 //
 // [import]
 //   package:flutter/material.dart     Scaffold·ListView·Wrap·LayoutBuilder 등
+//   package:provider/provider.dart    context.read
+//   ../../models/cart_item.dart       CartItem.fromSelection
+//   ../../providers/cart_provider.dart     add (담기)
 //   ../../app/app_routes.dart         /kiosk/cart 이동
 //   ../../app/app_theme.dart          pagePadding·radius
 //   ../../models/menu_item.dart       MenuItem·formatWon
 //   ../../models/option_group.dart    OptionGroup·OptionChoice (줄·선택지·보일 조건·추가 금액)
 //   ../../models/store.dart           Store (menuById·optionGroupsFor)
 //   ../../services/data_loader.dart   매장 읽기 (캐시)
+//   ../../widgets/feedback_banner.dart  실수 피드백 카드
+//   ../../widgets/guide_bar.dart      공통 안내창
 //   ../../widgets/kiosk_button.dart   선택지·담기 버튼
 //   kiosk_start_screen.dart           argStore
 //   menu_screen.dart                  argMenu·compactHeight
@@ -497,7 +518,7 @@ class _AddBar extends StatelessWidget {
 //   ├─ AppBar                          '옵션 선택'
 //   └─ SafeArea
 //      └─ Column
-//         ├─ (⬜ GuideBar · FeedbackBanner 자리)
+//         ├─ GuideBar · FeedbackBanner  '지금 할 일' / 실전 미션 카드 · '괜찮아요!' 카드
 //         ├─ Expanded
 //         │  └─ ListView                글자 200%면 스크롤
 //         │     ├─ _MenuHeader          그림(없으면 아이콘)·이름·기본 가격
@@ -515,7 +536,7 @@ class _AddBar extends StatelessWidget {
 //   선택지 → _choose → 보일 줄·기본값 다시 맞춤
 //     버거: 단품/세트 → (세트) 세트 음료·세트 사이드 줄 나타남 → 요청사항 (p.12-B)
 //           세트 → 단품으로 바꾸면 음료·사이드 선택이 지워짐
-//   '담기' (필수 줄을 다 고르면) → (⬜ 장바구니에 넣기) → /kiosk/cart
+//   '담기' (필수 줄을 다 고르면) → CartProvider.add(CartItem.fromSelection) → /kiosk/cart (바꿔 끼움)
 //   뒤로 가기 → 메뉴 다시 고르기
 //
 // [쓰는 곳]
@@ -545,8 +566,8 @@ class _AddBar extends StatelessWidget {
 //    ├─ _load(storeId, menuId)   ✅  매장·메뉴 읽기, 기본값
 //    ├─ _applyDefaults()         ✅  기본값 넣기·숨은 줄 선택 지우기
 //    ├─ _choose(group, choice)   ✅  선택지 고르기
-//    ├─ _add()                   ⬜  장바구니로 이동 (넣기는 CartProvider 대기)
-//    └─ build()                  ⬜  메뉴·옵션 줄·담기 (안내창 자리 대기)
+//    ├─ _add()                   ✅  장바구니에 넣고 장바구니 화면으로 (바꿔 끼움)
+//    └─ build()                  ✅  안내창·메뉴·옵션 줄·담기
 //
 // _MenuHeader  고른 메뉴 머리 (StatelessWidget)
 // ├─ 프로퍼티

@@ -1,7 +1,7 @@
 {
   "scenarioId": "cafe_m3",
   "store": "cafe",
-  "title": "아이스 바닐라라떼 M 사이즈 2잔, 매장에서 마시기",
+  "title": "아이스 바닐라라떼 M 사이즈 2잔, 매장에서 마시기 — 바코드 결제 · 영수증 안 받기",
   "steps": [
     {
       "id": "start",
@@ -48,16 +48,30 @@
     {
       "id": "cart",
       "screen": "cart",
-      "guide": "주문 내용을 확인하고 '카드 결제하기'를 눌러 주세요",
+      "guide": "주문 내용을 확인하고 '결제하기'를 눌러 주세요",
       "expect": "cart:pay",
       "hint": "바닐라라떼가 2잔인지 보고 아래 버튼을 눌러요"
     },
     {
-      "id": "insert",
+      "id": "method",
       "screen": "payment",
-      "guide": "카드를 꽂아 주세요",
-      "expect": "pay:insert",
-      "hint": "화면의 카드 그림을 눌러 보세요. 실제 결제는 되지 않아요"
+      "guide": "결제 방법에서 '바코드 · QR'을 골라 주세요",
+      "expect": "pay:method=barcode",
+      "hint": "휴대폰 앱의 바코드로 결제하는 방법이에요"
+    },
+    {
+      "id": "scan",
+      "screen": "payment",
+      "guide": "휴대폰 바코드를 읽는 곳에 대 주세요",
+      "expect": "pay:scan",
+      "hint": "화면의 휴대폰 그림을 눌러 보세요. 실제 결제는 되지 않아요"
+    },
+    {
+      "id": "receipt",
+      "screen": "payment",
+      "guide": "영수증은 필요 없어요. '받지 않기'를 눌러 주세요",
+      "expect": "pay:receipt=no",
+      "hint": "결제가 끝나면 영수증을 받을지 물어봐요"
     },
     {
       "id": "done",

@@ -44,17 +44,24 @@ AI 도우미에게 파일 단위로 작업을 요청할 때 맨 앞에 붙여 �
 | cart | `cart:dec={menuId}` | `cart:dec=shrimp` | 수량 − |
 | cart | `cart:remove={menuId}` | `cart:remove=vanilla_latte` | 삭제 ✕ |
 | cart | `cart:more` | `cart:more` | 메뉴 더 담기 → 메뉴 화면 |
-| cart | `cart:pay` | `cart:pay` | 카드 결제하기 → 결제 화면 |
-| payment | `pay:insert` | `pay:insert` | 카드 꽂기 |
+| cart | `cart:pay` | `cart:pay` | 결제하기 → 결제 화면 |
+| payment | `pay:method={card\|barcode}` | `pay:method=barcode` | 결제 방법 고르기 (p.12-D) |
+| payment | `pay:insert` | `pay:insert` | 카드 꽂기 (카드 결제) |
+| payment | `pay:scan` | `pay:scan` | 휴대폰 바코드 대기 (바코드 결제) |
+| payment | `pay:receipt={yes\|no}` | `pay:receipt=no` | 영수증 받기 / 받지 않기 |
 | payment | `done:ok` | `done:ok` | 주문번호 확인 → 결과 화면 |
+| (팝업) | `popup:{eventId}={answer}` | `popup:set_upsell=no` | 돌발 팝업 답 — 올바른 답: `set_upsell=no` · `sold_out=ok` · `point=skip` (p.12-C) |
 
 - 옵션이 없는 메뉴(치즈케이크·콜라 등)도 옵션 화면으로 가서 `opt:add`만 누른다.
 - `onAction`은 `ActionResult`를 돌려준다. 화면은 `result.applies`가 true일 때만 실제 동작(담기·이동)을 한다.
   - 배우기: 틀린 버튼은 막는다(`wrongBlocked`) → 힌트 + 강조
   - 연습·실전: 틀려도 실행한다(`wrongAllowed`) → 잘못 담은 메뉴를 ✕로 빼는 연습 가능
-  - `tab:`·`cart:remove=`·`cart:dec=`는 실수로 세지 않는다(`neutral`), 실수는 단계마다 최대 1번
+  - `tab:`·`cart:remove=`·`cart:dec=`·`cart:more`, 이미 맞게 고른 옵션을 다시 누르기는 실수로 세지 않는다(`neutral`), 실수는 단계마다 최대 1번
+  - 돌발 팝업이 떠 있으면 팝업 답(`popup:…`) 말고는 `waitPopup`으로 막는다 (실수 아님). 팝업은 품절=매장/포장 고른 뒤, 세트 권유='단품' 고른 뒤, 포인트='결제하기' 뒤에 뜬다 — 배우기는 항상(대처법 안내), 연습·실전은 무작위
+  - 실수 종류(`MistakeKind`): 매장/포장·메뉴·옵션·수량·결제 방법·영수증·팝업·순서 건너뜀 — 결과 화면에 종류별 횟수 표시 (p.13-3)
+  - 실전 모드는 `SessionProvider.store`가 반대 배치 매장을 돌려준다 (처음 보는 테마, p.12-A)
   - 옵션 화면에서 연달아 고르는 옵션(온도·사이즈·샷 등)은 순서가 바뀌어도 정답
-- 키오스크 화면은 맨 위에 `const GuideBar()`와 `const FeedbackBanner()`를 둔다. 음성 안내(자동 읽기·🔊)와 실전 남은 시간·시간 초과 처리는 GuideBar가 맡는다.
+- 키오스크 화면은 맨 위에 `const GuideBar()`와 `const FeedbackBanner()`를 둔다. 음성 안내(자동 읽기·🔊)는 GuideBar가 맡는다. 실전 모드는 안내창 대신 미션 카드만 보이고 시간 제한은 없다 (걸린 시간은 기록만, p.13-2).
 - 좁은 화면(글자 1.5배 초과 또는 높이 760 미만, `MenuScreen.compactHeight`)에서는 화면 아래 고정 상자를 목록 안에 넣어 스크롤한다.
 - `cart:dec`, `cart:remove`는 시나리오의 expect에는 없지만, 실수를 되돌릴 때 쓴다.
 
@@ -63,11 +70,15 @@ AI 도우미에게 파일 단위로 작업을 요청할 때 맨 앞에 붙여 �
 | 파일 | 내용 | 대응 모델 |
 |---|---|---|
 | `assets/data/stores/{storeId}.json` | 매장 메뉴판 (categories → items, optionGroups) | Store, MenuCategory, MenuItem, OptionGroup, OptionChoice |
-| `assets/data/missions.json` | 미션 8개 배열 (goal, stars, realMode) | Mission, MissionGoal, GoalItem, StarRule, RealModeRule |
+| `assets/data/missions.json` | 미션 8개 배열 (goal — 결제 방식·영수증 포함, stars, realMode, events) | Mission, MissionGoal, GoalItem, StarRule, RealModeRule, MissionEvent, PaymentMethod |
 | `assets/data/scenarios/{missionId}.json` | 미션별 단계 목록 (steps: screen, guide, expect, hint) | StepDef |
 
 - 매장 JSON의 `layout`: `"tab"`(위쪽 분류 탭) | `"side"`(왼쪽 분류 목록). 카페는 tab, 버거는 side가 기본이고, 실전 모드는 반대 배치로 보여 준다 (기획서 p.12-A)
 - 버거 `optionGroups.request` (요청사항): 선택 안 해도 되는 그룹(`required: false`, 기본 `none`), 한 가지만 고름 — `none`·`no_pickle`·`no_onion`·`extra_sauce` → onAction 예 `opt:request=no_pickle` (기획서 p.12-B)
+- 미션 `goal.payment`: `"card"` | `"barcode"`, `goal.receipt`: true/false (p.12-D) — 시나리오 결제 단계는 `cart:pay` → `pay:method=…` → `pay:insert` | `pay:scan` → `pay:receipt=…` → `done:ok`
+- 미션 `stars`: `{"two": {"maxMistakes": 2}, "three": {"maxMistakes": 0, "noHint": true}}` — 걸린 시간은 별점에 넣지 않음 (p.13-1), `realMode`: `{"queue": 3}` — 시간 제한 없음 (p.13-2)
+- 미션 `events`: `set_upsell`(세트 권유) · `sold_out`(품절) · `point`(포인트 적립) 중 이 미션에서 나올 돌발 팝업 (p.12-C)
+- 버거 미션의 목표 옵션에는 요청사항도 적는다 (기본 `"request": "none"`)
 - 시나리오 파일 이름은 미션 ID와 같다 (예: 미션 `cafe_m2` → `scenarios/cafe_m2.json`).
 - 미션의 `level`(쉬움·보통·어려움)은 미션 난도이고, 연습 모드(PracticeMode: 배우기·연습·실전)와는 다르다.
 

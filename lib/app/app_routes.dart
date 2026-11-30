@@ -22,12 +22,22 @@ import 'app_theme.dart';
 import '../screens/start_screen.dart';
 // [화면 2] 홈 화면
 import '../screens/home_screen.dart';
+// 프로필 화면 (첫 실행)
+import '../screens/profile_screen.dart';
+// [화면 4] 설정 화면
+import '../screens/settings_screen.dart';
 // [화면 6] 키오스크 시작 화면
 import '../screens/kiosk/kiosk_start_screen.dart';
 // [화면 7] 메뉴 화면
 import '../screens/kiosk/menu_screen.dart';
 // [화면 8] 옵션 화면
 import '../screens/kiosk/option_screen.dart';
+// [화면 9] 장바구니 화면
+import '../screens/kiosk/cart_screen.dart';
+// [화면 10] 결제 화면
+import '../screens/kiosk/payment_screen.dart';
+// [화면 11] 결과 화면
+import '../screens/result_screen.dart';
 
 /// Navigator.pushNamed에 쓰는 라우트 이름과 라우트 → 화면 매핑표.
 /// 화면에서는 '/kiosk/menu' 같은 문자열 대신 AppRoutes.kioskMenu 상수를 써서 오타를 막는다.
@@ -111,9 +121,14 @@ class AppRoutes {
     // ───── 구현된 화면 (임시 화면을 덮어씀) ─────
     start: (_) => const StartScreen(), // [화면 1] 시작
     home: (_) => const HomeScreen(), // [화면 2] 홈
+    profile: (_) => const ProfileScreen(), // 프로필 (첫 실행)
+    settings: (_) => const SettingsScreen(), // [화면 4] 설정
     kioskStart: (_) => const KioskStartScreen(), // [화면 6] 키오스크 시작
     kioskMenu: (_) => const MenuScreen(), // [화면 7] 메뉴
     kioskOption: (_) => const OptionScreen(), // [화면 8] 옵션
+    kioskCart: (_) => const CartScreen(), // [화면 9] 장바구니
+    kioskPayment: (_) => const PaymentScreen(), // [화면 10] 결제
+    result: (_) => const ResultScreen(), // [화면 11] 결과
   };
 
   /// 매핑표에 없는 이름으로 이동했을 때 앱이 멈추지 않도록 안내 화면을 띄운다.
@@ -197,9 +212,14 @@ class _ComingSoonScreen extends StatelessWidget {
 //   app_theme.dart                  pagePadding (임시 화면 여백)
 //   ../screens/start_screen.dart    StartScreen (구현된 화면 — 늘어날 때마다 추가)
 //   ../screens/home_screen.dart     HomeScreen
+//   ../screens/profile_screen.dart  ProfileScreen
+//   ../screens/settings_screen.dart SettingsScreen
 //   ../screens/kiosk/kiosk_start_screen.dart   KioskStartScreen
 //   ../screens/kiosk/menu_screen.dart          MenuScreen
 //   ../screens/kiosk/option_screen.dart        OptionScreen
+//   ../screens/kiosk/cart_screen.dart          CartScreen
+//   ../screens/kiosk/payment_screen.dart       PaymentScreen
+//   ../screens/result_screen.dart              ResultScreen
 //
 // [위젯 트리 (build)]  _ComingSoonScreen
 //   Scaffold
@@ -222,7 +242,7 @@ class _ComingSoonScreen extends StatelessWidget {
 //                       └──────── 메뉴 더 담기 ─────────┘   다시 하기 → /kiosk/start
 //                                                         홈으로 → /home · 기록 보기 → /record
 //
-//   구현된 화면: /start · /home · /kiosk/start · /kiosk/menu · /kiosk/option
+//   구현된 화면: /start · /profile · /home · /settings · /kiosk/start · /kiosk/menu · /kiosk/option · /kiosk/cart · /kiosk/payment · /result
 //   나머지 라우트는 _ComingSoonScreen으로 연결됨 → 화면을 구현할 때마다 routes의 '구현된 화면'에 추가
 //
 // [쓰는 곳]
@@ -244,7 +264,7 @@ class _ComingSoonScreen extends StatelessWidget {
 // │  ├─ kioskPayment · result         결제·결과 라우트
 // │  ├─ initial                       첫 라우트
 // │  ├─ titles                        라우트별 한국어 이름
-// │  └─ routes               ⬜  라우트 → 화면 매핑 (게터, 1주차 화면 5개만 실제 화면)
+// │  └─ routes               ⬜  라우트 → 화면 매핑 (게터, 화면 10개만 실제 화면)
 // └─ 메서드
 //    └─ onUnknownRoute(settings)  ✅  없는 라우트 안내 화면
 //

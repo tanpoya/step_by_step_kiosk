@@ -24,6 +24,8 @@ import '../app/app_theme.dart';
 import '../models/store.dart';
 // 데이터 로더 (매장 JSON 읽기)
 import '../services/data_loader.dart';
+// 프로필 서비스 (인사말 이름)
+import '../services/profile_service.dart';
 
 /// [화면 2] 홈 화면 (StatefulWidget).
 /// 매장 목록을 한 번만 읽어 두고(Future 보관), 매장 카드·오늘의 미션·하단 탭을 보여 준다.
@@ -47,11 +49,18 @@ class _HomeScreenState extends State<HomeScreen> {
   /// 매장 목록을 읽는 Future (실패하면 '다시 시도'로 새로 만듦).
   late Future<List<Store>> _storesFuture;
 
+  /// 부를 이름 (없거나 아직 못 읽었으면 null).
+  String? _name;
+
   /// 화면이 처음 만들어질 때 매장 읽기 시작.
   @override
   void initState() {
     super.initState();
     _storesFuture = DataLoader.instance.loadStores(); // 카페·버거 순서로 읽기
+    // 저장된 이름 읽기 (읽히면 인사말을 다시 그림)
+    ProfileService.instance.loadName().then((name) {
+      if (mounted && name != null) setState(() => _name = name);
+    });
   }
 
   /// 매장 읽기를 다시 시도 (실패한 매장은 로더 캐시에서 빠져 있어 파일을 새로 읽음).
@@ -96,8 +105,11 @@ class _HomeScreenState extends State<HomeScreen> {
             return ListView(
               padding: const EdgeInsets.all(AppTheme.pagePadding), // 가장자리 여백
               children: [
-                // ⬜ ProfileService(28번) 구현 후 '{이름}님, 안녕하세요!'
-                Text('안녕하세요!', style: textTheme.headlineSmall),
+                // 인사말 (이름이 있으면 '김영희님, 안녕하세요!')
+                Text(
+                  _name == null ? '안녕하세요!' : '$_name님, 안녕하세요!',
+                  style: textTheme.headlineSmall,
+                ),
                 const SizedBox(height: 4), // 인사와 질문 사이 간격
                 Text('어느 매장에서 연습할까요?', style: textTheme.bodyLarge),
                 const SizedBox(height: 16), // 인사말과 매장 카드 사이 간격
@@ -293,6 +305,7 @@ class _TodayMissionCard extends StatelessWidget {
 //   ../app/app_theme.dart             pagePadding
 //   ../models/store.dart              Store (매장 이름·카테고리)
 //   ../services/data_loader.dart      DataLoader.instance.loadStores()
+//   ../services/profile_service.dart  인사말 이름
 //
 // [위젯 트리 (build)]
 //   Scaffold
@@ -300,7 +313,7 @@ class _TodayMissionCard extends StatelessWidget {
 //   ├─ SafeArea
 //   │  └─ FutureBuilder<List<Store>>    매장 목록 읽기 기다리기
 //   │     └─ ListView                   글자 200%면 스크롤
-//   │        ├─ Text ×2                 '안녕하세요!' · '어느 매장에서 연습할까요?'
+//   │        ├─ Text ×2                 '김영희님, 안녕하세요!' · '어느 매장에서 연습할까요?'
 //   │        ├─ _StoreCard ×2           카페·버거 (읽는 중: 동그라미 / 실패: 다시 시도)
 //   │        │  └─ Card › InkWell › Row  아이콘 · 이름/파는 것 · 화살표
 //   │        └─ _TodayMissionCard       ⬜ 준비 중 카드
@@ -330,13 +343,14 @@ class _TodayMissionCard extends StatelessWidget {
 //
 // _HomeScreenState  홈 화면 상태
 // ├─ 프로퍼티
-// │  └─ _storesFuture                 매장 목록 읽기
+// │  ├─ _storesFuture                 매장 목록 읽기
+// │  └─ _name                         부를 이름
 // └─ 메서드
-//    ├─ initState()              ✅  매장 읽기 시작
+//    ├─ initState()              ✅  매장·이름 읽기 시작
 //    ├─ _retry()                 ✅  매장 다시 읽기
 //    ├─ _openStore(store)        ✅  미션 고르기로 이동
 //    ├─ _onTabSelected(index)    ✅  기록·설정 이동
-//    ├─ build()                  ⬜  인사말(이름 대기)·매장 카드·하단 탭
+//    ├─ build()                  ✅  인사말·매장 카드·하단 탭
 //    └─ _buildStoreArea(snapshot)  ✅  매장 카드·기다림·오류
 //
 // _StoreCard  매장 카드 (StatelessWidget)

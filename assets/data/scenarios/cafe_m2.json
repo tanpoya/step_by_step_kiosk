@@ -48,16 +48,30 @@
     {
       "id": "cart",
       "screen": "cart",
-      "guide": "주문 내용을 확인하고 '카드 결제하기'를 눌러 주세요",
+      "guide": "주문 내용을 확인하고 '결제하기'를 눌러 주세요",
       "expect": "cart:pay",
       "hint": "카페라떼 1잔이 맞는지 보고 아래 버튼을 눌러요"
+    },
+    {
+      "id": "method",
+      "screen": "payment",
+      "guide": "결제 방법에서 '카드 결제'를 골라 주세요",
+      "expect": "pay:method=card",
+      "hint": "카드 그림이 있는 버튼이에요"
     },
     {
       "id": "insert",
       "screen": "payment",
       "guide": "카드를 꽂아 주세요",
       "expect": "pay:insert",
-      "hint": "화면의 카드 그림을 눌러 보세요. 실제 결제는 되지 않아요"
+      "hint": "IC칩이 있는 쪽이 투입구로 가게, 화면의 카드 그림을 눌러 보세요. 실제 결제는 되지 않아요"
+    },
+    {
+      "id": "receipt",
+      "screen": "payment",
+      "guide": "영수증은 필요 없어요. '받지 않기'를 눌러 주세요",
+      "expect": "pay:receipt=no",
+      "hint": "결제가 끝나면 영수증을 받을지 물어봐요"
     },
     {
       "id": "done",
