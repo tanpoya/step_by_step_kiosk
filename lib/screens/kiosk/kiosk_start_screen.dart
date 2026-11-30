@@ -14,6 +14,8 @@
 
 // Material 위젯·테마
 import 'package:flutter/material.dart';
+// context.read (장바구니·세션 공유 상태)
+import 'package:provider/provider.dart';
 
 // 라우트 이름 상수 (메뉴 화면으로 이동)
 import '../../app/app_routes.dart';
@@ -21,17 +23,24 @@ import '../../app/app_routes.dart';
 import '../../app/app_theme.dart';
 // 매장 모델 (환영 인사에 매장 이름)
 import '../../models/store.dart';
+// 장바구니 공유 상태 (고른 매장/포장 저장)
+import '../../providers/cart_provider.dart';
+// 세션 = 시나리오 엔진 (연습 중인 매장)
+import '../../providers/session_provider.dart';
 // 데이터 로더 (매장 이름 읽기)
 import '../../services/data_loader.dart';
 // 키오스크 공통 버튼 (엔진에 묻고 실행)
+// 실수 피드백 카드 ('괜찮아요!')
+import '../../widgets/feedback_banner.dart';
+// 공통 안내창 ('지금 할 일'·실전 미션 카드)
+import '../../widgets/guide_bar.dart';
 import '../../widgets/kiosk_button.dart';
 
 /// [화면 6] 키오스크 시작 화면 (StatefulWidget).
 /// '○○에 오신 것을 환영합니다'와 매장/포장 큰 버튼 두 개. 고르면 메뉴 화면으로 간다.
 ///
 /// 받는 값 (Navigator arguments, `Map<String, String>`)
-/// - argStore  매장 ID (없으면 'cafe')
-/// ⬜ SessionProvider(임재혁 10번) 구현 후에는 세션이 가진 매장을 쓰고, 넘기는 값은 없어도 됨
+/// - argStore  매장 ID (없으면 'cafe') — 연습 세션이 진행 중이면 세션의 매장이 우선
 class KioskStartScreen extends StatefulWidget {
   /// 키오스크 시작 화면을 만든다.
   const KioskStartScreen({super.key});
@@ -72,13 +81,17 @@ class _KioskStartScreenState extends State<KioskStartScreen> {
     if (args is Map && args[KioskStartScreen.argStore] is String) {
       _storeId = args[KioskStartScreen.argStore] as String;
     }
+    // 연습 세션이 진행 중이면 세션의 매장 (넘긴 값보다 우선)
+    final sessionStore = context.read<SessionProvider>().store;
+    if (sessionStore != null) _storeId = sessionStore.id;
     // 매장 읽기 시작 (환영 인사에 매장 이름을 쓰려고)
     _storeFuture = DataLoader.instance.loadStore(_storeId);
   }
 
-  /// 매장/포장을 골랐을 때 — 메뉴 화면으로 매장 ID와 주문 방식을 넘긴다.
-  /// ⬜ CartProvider(21번)·SessionProvider 구현 후 주문 방식을 거기에 저장
+  /// 매장/포장을 골랐을 때 — 장바구니에 주문 방식을 저장하고 메뉴 화면으로.
   void _choose(String orderType) {
+    // 실제로 고른 매장/포장 (채점에 씀 — 틀리게 골라도 그대로 저장)
+    context.read<CartProvider>().setOrderType(orderType);
     Navigator.of(context).pushNamed(
       AppRoutes.kioskMenu,
       arguments: <String, String>{
@@ -88,7 +101,7 @@ class _KioskStartScreenState extends State<KioskStartScreen> {
     );
   }
 
-  /// 화면 그리기 — (안내창 자리) · 환영 인사 · 매장/포장 버튼.
+  /// 화면 그리기 — 안내창 · 환영 인사 · 매장/포장 버튼.
   @override
   Widget build(BuildContext context) {
     // 테마의 색 조합과 글자 스타일
@@ -121,7 +134,10 @@ class _KioskStartScreenState extends State<KioskStartScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, // 가로로 꽉 채움
           children: [
-            // ⬜ 안내창 자리 — GuideBar(임재혁 13번) 구현 후 const GuideBar(), const FeedbackBanner()
+            // '지금 할 일' 안내창 (실전은 미션 카드, 세션 밖이면 안 보임)
+            const GuideBar(),
+            // 실수했을 때 '괜찮아요!' 카드 (없으면 높이 0)
+            const FeedbackBanner(),
             Expanded(
               // 글자 200%에서도 넘치지 않게 스크롤
               child: SingleChildScrollView(
@@ -236,10 +252,15 @@ class _OrderTypeButton extends StatelessWidget {
 //
 // [import]
 //   package:flutter/material.dart     Scaffold·FutureBuilder 등
+//   package:provider/provider.dart    context.read
 //   ../../app/app_routes.dart         /kiosk/menu 이동
 //   ../../app/app_theme.dart          pagePadding
 //   ../../models/store.dart           Store (매장 이름)
+//   ../../providers/cart_provider.dart     setOrderType
+//   ../../providers/session_provider.dart  연습 중인 매장
 //   ../../services/data_loader.dart   매장 읽기
+//   ../../widgets/feedback_banner.dart  실수 피드백 카드
+//   ../../widgets/guide_bar.dart      공통 안내창
 //   ../../widgets/kiosk_button.dart   매장/포장 버튼
 //
 // [위젯 트리 (build)]
@@ -247,7 +268,7 @@ class _OrderTypeButton extends StatelessWidget {
 //   ├─ AppBar                           '주문 시작'
 //   └─ SafeArea
 //      └─ Column
-//         ├─ (⬜ GuideBar · FeedbackBanner 자리)
+//         ├─ GuideBar · FeedbackBanner  '지금 할 일' / 실전 미션 카드 · '괜찮아요!' 카드
 //         └─ Expanded
 //            └─ SingleChildScrollView   글자 200%면 스크롤
 //               └─ Column
@@ -260,7 +281,7 @@ class _OrderTypeButton extends StatelessWidget {
 //
 // [화면 흐름]
 //   (⬜ /level 연습 모드 화면에서) → /kiosk/start (이 화면)  arguments {argStore}
-//   매장/포장 → KioskButton (⬜ 엔진에 묻기) → _choose
+//   매장/포장 → KioskButton (엔진에 묻기) → _choose → CartProvider.setOrderType
 //   → /kiosk/menu  arguments {argStore, argOrderType: 'dinein' | 'takeout'}
 //   뒤로 가기 → 이전 화면
 //
@@ -287,9 +308,9 @@ class _OrderTypeButton extends StatelessWidget {
 // │  ├─ _storeId                      매장 ID
 // │  └─ _storeFuture                  매장 읽기
 // └─ 메서드
-//    ├─ didChangeDependencies()  ✅  넘긴 값 읽기·매장 읽기 시작
-//    ├─ _choose(orderType)       ⬜  메뉴 화면으로 (주문 방식 저장은 CartProvider 대기)
-//    └─ build()                  ⬜  환영 인사·매장/포장 버튼 (안내창 자리 대기)
+//    ├─ didChangeDependencies()  ✅  세션·넘긴 값으로 매장 읽기 시작
+//    ├─ _choose(orderType)       ✅  주문 방식 저장·메뉴 화면으로
+//    └─ build()                  ✅  안내창·환영 인사·매장/포장 버튼
 //
 // _OrderTypeButton  매장/포장 큰 버튼 (StatelessWidget)
 // ├─ 프로퍼티

@@ -6,34 +6,57 @@
 
 ## 현재 상태 요약
 
-- `lib/` dart 파일은 머리 주석(담당·구현 순서)만 있는 빈 틀, `assets/data/` JSON은 내용 있음, 메뉴 PNG는 0바이트
-- 작업 규칙·설계 문서 준비 완료: `CLAUDE.md`, `docs/ai_context.md`, `docs/implementation_plan.md`
+- `assets/data/` JSON은 내용 있음, 메뉴 PNG는 0바이트
+- 작업 규칙·설계 문서: `CLAUDE.md`, `docs/ai_context.md`, `docs/implementation_plan.md`
 - `pubspec.yaml` 패키지(share_plus·intl 포함)·assets 등록 완료
-- 매장 JSON 피드백 반영 완료 (`layout`, 버거 요청사항) — 미션 JSON 보완(events·결제 목표·별점/실전 시간)은 임재혁 담당과 협의 필요
-- **작업 방식:** 이 저장소에서는 **이진우 담당** 파일을 구현. 원본 코드는 참고만 하고 **새로 구현**
-- **이진우 1주차 파일(1·2·3·4·5·8·12·14~18) 구현 완료** — 필요한 파일이 없는 부분은 비워 둠
-- `main.dart`는 아직 기본 카운터 앱이라 앱을 켜도 새 화면은 보이지 않음 (위젯 테스트로 확인)
+- 매장·미션·시나리오 JSON 피드백 반영 완료 (`layout`, 버거 요청사항, events, 결제 방식·영수증, 별점/실전 시간 기준, 버거 어려움 미션)
+- 원본 코드는 참고만 하고 **새로 구현**, 구현 순서는 `docs/implementation_plan.md`의 1~42
+- **1주차 파일 1~18 구현 완료** — 필요한 파일이 없는 부분은 비워 둠 (`docs/pending_work.md`)
+- `main.dart` 연결 완료(Settings·Session·Cart Provider, 설정 테마·글자 배율·라우트) — 다만 연습을 시작하는 화면(36·37)이 아직 없어 앱에서 키오스크 화면까지는 못 들어감 (위젯 테스트로 세션을 직접 시작해 확인)
 - `flutter analyze` 0개
-- 필요한 파일이 없어 비워 둔 부분은 `docs/pending_work.md`에 모음
 
-## 앞으로 구현할 순서 (이진우 담당)
+## 앞으로 구현할 순서
 
-| # | 파일 | 상태 |
-|---|---|---|
-| 1 | `lib/app/app_theme.dart` | ✅ 3단계 |
-| 2 | `lib/app/app_routes.dart` | ✅ 6단계 (매핑은 임시 화면) |
-| 3 | `lib/models/option_group.dart` | ✅ 7단계 |
-| 4 | `lib/models/menu_item.dart` | ✅ 8단계 |
-| 5 | `lib/models/store.dart` | ✅ 9단계 |
-| 8 | `lib/services/data_loader.dart` (공동) | ✅ 10단계 (매장 부분만, 미션 부분 ⬜) |
-| 12 | `lib/widgets/kiosk_button.dart` | ✅ 11단계 (엔진 연결 ⬜) |
-| 14 | `lib/screens/start_screen.dart` | ✅ 12단계 (처음 실행 분기 ⬜) |
-| 15 | `lib/screens/home_screen.dart` | ✅ 13단계 (인사말 이름·오늘의 미션 ⬜) |
-| 16 | `lib/screens/kiosk/kiosk_start_screen.dart` | ✅ 14단계 (안내창·엔진·주문 방식 저장 ⬜) |
-| 17 | `lib/screens/kiosk/menu_screen.dart` | ✅ 15단계 (피드백 3·4주차 포함, 장바구니 막대·안내창 ⬜) |
-| 18 | `lib/screens/kiosk/option_screen.dart` | ✅ 16단계 (버거 세트 피드백 포함, 장바구니 넣기·안내창 ⬜) |
-| 20~30 | 장바구니·결제·설정·프로필 (2주차) | ⬜ 다음: 20 `models/cart_item.dart` |
-| 36~37 | 미션 고르기·연습 모드 화면 (3주차) | ⬜ |
+| # | 파일 | 담당 | 상태 |
+|---|---|---|---|
+| 1 | `lib/app/app_theme.dart` | 이진우 | ✅ 3단계 |
+| 2 | `lib/app/app_routes.dart` | 이진우 | ✅ 6단계 (매핑은 일부 임시 화면) |
+| 3 | `lib/models/option_group.dart` | 이진우 | ✅ 7단계 |
+| 4 | `lib/models/menu_item.dart` | 이진우 | ✅ 8단계 |
+| 5 | `lib/models/store.dart` | 이진우 | ✅ 9단계 |
+| 6 | `lib/models/step_def.dart` | 임재혁 | ✅ 17단계 |
+| 7 | `lib/models/mission.dart` | 임재혁 | ✅ 18단계 (피드백 3·4주차 포함) |
+| 8 | `lib/services/data_loader.dart` | 공동 | ✅ 10·19단계 |
+| 9 | `lib/engine/scenario_loader.dart` | 임재혁 | ✅ 20단계 |
+| 10 | `lib/providers/session_provider.dart` | 임재혁 | ✅ 21단계 (피드백 3주차 포함) |
+| 11 | `lib/services/tts_service.dart` | 임재혁 | ✅ 22단계 |
+| 12 | `lib/widgets/kiosk_button.dart` | 이진우 | ✅ 11단계 (엔진 연결 ⬜) |
+| 13 | `lib/widgets/guide_bar.dart` | 임재혁 | ✅ 23단계 (피드백 3주차 포함) |
+| 14 | `lib/screens/start_screen.dart` | 이진우 | ✅ 12단계 (처음 실행 분기 ⬜) |
+| 15 | `lib/screens/home_screen.dart` | 이진우 | ✅ 13단계 (인사말 이름·오늘의 미션 ⬜) |
+| 16 | `lib/screens/kiosk/kiosk_start_screen.dart` | 이진우 | ✅ 14단계 (안내창·엔진·주문 방식 저장 ⬜) |
+| 17 | `lib/screens/kiosk/menu_screen.dart` | 이진우 | ✅ 15단계 (피드백 3·4주차 포함, 장바구니 막대·안내창 ⬜) |
+| 18 | `lib/screens/kiosk/option_screen.dart` | 이진우 | ✅ 16단계 (버거 세트 피드백 포함, 장바구니 넣기·안내창 ⬜) |
+| 19 | `lib/widgets/feedback_banner.dart` | 임재혁 | ✅ 24단계 |
+| 20 | `lib/models/cart_item.dart` | 이진우 | ✅ 25단계 |
+| 21 | `lib/providers/cart_provider.dart` | 이진우 | ✅ 26단계 |
+| 22 | `test/cart_provider_test.dart` | 이진우 | ✅ 27단계 (테스트 14개) |
+| 23 | `lib/screens/kiosk/cart_screen.dart` | 이진우 | ✅ 28단계 (+ main.dart 연결) |
+| 24 | `lib/screens/kiosk/payment_screen.dart` | 이진우 | ✅ 29단계 (피드백 4주차 결제 방식 2종 포함) |
+| 25 | `lib/models/user_settings.dart` | 이진우 | ✅ 30단계 |
+| 26 | `lib/services/settings_repository.dart` | 이진우 | ✅ 31단계 |
+| 27 | `lib/providers/settings_provider.dart` | 이진우 | ✅ 32단계 (+ main.dart 설정 반영) |
+| 28 | `lib/services/profile_service.dart` | 이진우 | ✅ 33단계 |
+| 29 | `lib/screens/profile_screen.dart` | 이진우 | ✅ 34단계 (피드백 첫 실행 글자 크기 포함) |
+| 30 | `lib/screens/settings_screen.dart` | 이진우 | ✅ 35단계 |
+| 31 | `lib/engine/grader.dart` | 임재혁 | ✅ 36단계 (피드백 3주차 별점·실수 기준 포함) |
+| 32 | `test/grader_test.dart` | 임재혁 | ✅ 37단계 (테스트 12개) |
+| 33 | `lib/widgets/star_rating.dart` | 임재혁 | ✅ 38단계 (피드백 3주차 별점 기준표 포함) |
+| 34 | `lib/screens/result_screen.dart` | 임재혁 | ✅ 39단계 (피드백 3주차 별점·실수·공유 포함) |
+| 35 | `test/session_provider_test.dart` | 임재혁 | ⬜ 다음 |
+| 38 | `lib/models/record.dart` | 임재혁 | ✅ 39단계 (34번과 함께 앞당김) |
+| 39 | `lib/services/record_repository.dart` | 임재혁 | ✅ 39단계 (34번과 함께 앞당김) |
+| 36·37·40·41·42 | 미션 고르기·연습 모드·기록 그래프·기록 화면·대기 줄 (3주차) | | ⬜ |
 
 ---
 
@@ -209,3 +232,292 @@
 - `docs/pending_work.md`: 옵션 화면 항목, `main.dart`를 고치기 전엔 앱에서 새 화면이 안 보인다는 점, 빈 테스트 파일 항목 추가
 - 확인: `dart format` → `flutter analyze` 0개 → 임시 위젯 테스트 6개(카페라떼 ICE·L·샷 → 5,000원 → 장바구니 이동, 불고기버거 세트·사이다·피클 빼기·치즈스틱 → 7,500원 → 단품 4,500원, 각 글자 1배·2배, 옵션 없는 메뉴, 없는 메뉴) 통과 후 삭제
 - **이진우 1주차 파일 구현 완료** (1·2·3·4·5·8·12·14·15·16·17·18)
+
+### 17. 단계 정의 모델 구현 (2026-11-30)
+
+- `lib/models/step_def.dart` 구현 (6/42)
+  - `StepDef`: 단계 ID·화면 이름·안내 문구·기대 행동(`expect`)·힌트, `fromJson` (값이 없으면 빈 글자)
+  - 화면 이름 상수 `screenKioskStart`·`screenMenu`·`screenOption`·`screenCart`·`screenPayment` (JSON의 screen 값)
+  - 판단 도우미: `matches(action)`(글자가 같으면 정답), `actionType`·`actionValue`('opt:temp=ice' → 'opt' / 'temp=ice'), `isOptionChoice`·`optionGroupId`(엔진이 연달아 있는 옵션 단계를 순서 무관하게 처리할 때 씀), `hasHint`
+  - 정적 함수 `typeOf`·`valueOf`·`optionGroupOf`: 엔진·화면이 행동 문자열을 같은 규칙으로 나누도록 한곳에 둠
+- 확인: `dart format` → `flutter analyze` 0개 → 임시 테스트 2개(시나리오 8개 전 단계 변환 — 화면 이름·expect 형식·첫 단계 start·마지막 단계 done:ok, 판단 도우미) 통과 후 삭제
+
+### 18. 미션 모델 구현 · 미션/시나리오 JSON 피드백 반영 (2026-11-30)
+
+- `lib/models/mission.dart` 구현 (7/42)
+  - `PracticeMode`(배우기·연습·실전): 화면 이름·설명, 규칙 게터 `blocksWrong`(배우기)·`showsGuide`(배우기·연습)·`canUseHint`(연습)·`randomEvents`(연습·실전) — 실전 설명은 '안내 없이 · 처음 보는 화면 · 돌발 팝업' (p.13-2)
+  - `MissionLevel`(쉬움·보통·어려움, p.12-B), `MissionEvent`(세트 권유·품절·포인트 적립 + 팝업 문구, p.12-C), `PaymentMethod`(카드·바코드, p.12-D)
+  - `GoalItem`·`MissionGoal`(매장/포장·메뉴·**결제 방식·영수증**), `totalQty`
+  - `StarRule.starsFor(sameOrder, mistakes, usedHint)`: ☆☆☆ 다른 주문 · ★ 같은 주문 · ★★ 실수 2회 이하 · ★★★ 실수 0 + 힌트 안 씀 — 시간은 넣지 않음 (p.13-1)
+  - `RealModeRule`: 대기 줄 인원만 (시간 제한 없음, p.13-2)
+  - `Mission`: `fromJson`·`listFromJson`·`scenarioPath`·`hasEvents`, 예전 JSON 값(`maxSeconds`·`timeLimitSec`)이나 모르는 팝업 ID는 오류 없이 건너뜀
+- `assets/data/missions.json` 피드백 반영
+  - 모든 미션: 새 별점 기준, `realMode`는 `queue`만, `events` 지정, `goal.payment`·`goal.receipt` 추가, 확인 목록 끝에 결제 목표('카드 결제 · 영수증 안 받기' 등)
+  - 기본(카드·안 받기)이 아닌 미션은 제목에도 결제 목표: cafe_m3 바코드 결제, cafe_m4·burger_m3 영수증 받기, burger_m4 바코드 결제
+  - **burger_m4 교체:** '새우버거 단품 2개와 콜라' → '불고기버거 세트 1개, 음료는 사이다로, 피클 빼고 포장'(어려움, p.12-B 예시) — 버거 미션이 단품(쉬움) → 세트 음료(보통) → 사이드 변경(보통) → 요청사항(어려움) 순서가 됨, 수량 연습은 cafe_m3에 남음
+  - 버거 목표 옵션에 `request` 추가 (기본 `none`, 옵션 화면이 미리 고르는 값과 맞춤)
+- `assets/data/scenarios/*.json` 8개: 결제 단계를 `pay:method=…` → `pay:insert`(카드) | `pay:scan`(바코드) → `pay:receipt=yes|no` → `done:ok`로 교체, 장바구니 안내 '카드 결제하기' → '결제하기', burger_m4 시나리오 새로 작성
+- `docs/ai_context.md`: onAction 표에 결제 행동 4개 추가, 미션 JSON 형식(결제·별점·실전·events·버거 요청사항) 설명, 'GuideBar가 실전 남은 시간 처리' 문장을 '시간 제한 없음'으로 고침
+- `docs/pending_work.md`: 미션 데이터 항목 5개 ✅, 결제 화면이 새 결제 단계에 맞춰야 한다는 항목 추가
+- 확인: `dart format` → `flutter analyze` 0개 → 임시 테스트 11개(미션 8개·매장마다 쉬움→어려움 순, 미션마다 목표 메뉴·옵션이 매장에 있는지·시나리오의 주문 방식·결제 방식·영수증·옵션이 목표와 같은지, 별점 기준표, 예전 JSON 값) 통과 후 삭제
+
+### 19. 데이터 로더 미션 읽기 구현 (2026-11-30)
+
+- `lib/services/data_loader.dart` 미션 부분 구현 (8/42 완료)
+  - `loadMissions()`: `assets/data/missions.json` → `Mission.listFromJson`, 매장과 같은 방식(Future 캐시, 실패하면 캐시에서 빼서 다시 시도)
+  - `missionsFor(storeId)`: 매장 하나의 미션만, 파일 순서(쉬움 → 어려움) 유지 — 미션 고르기 화면용
+  - `missionById(missionId)`: ID로 미션 하나, 없으면 null — 기록·오늘의 미션용
+  - 실패 시 캐시 지우기를 `_forgetOnError`로 묶어 매장·미션이 같은 코드 사용, `clearCache()`는 미션 캐시도 비움
+- `docs/pending_work.md`: 미션 읽기 항목 ✅, 홈 화면 오늘의 미션 카드는 이제 기다리는 파일 없음으로 표시
+- 확인: `dart format` → `flutter analyze` 0개 → 임시 테스트 2개(실제 미션 8개·매장별 순서·ID 찾기·캐시, 실패 후 재시도·clearCache) 통과 후 삭제
+
+### 20. 시나리오 로더 구현 (2026-11-30)
+
+- `lib/engine/scenario_loader.dart` 구현 (9/42)
+  - `ScenarioLoader.instance` 하나를 같이 씀, 테스트용으로 `AssetBundle`을 넘길 수 있음
+  - `load(missionId)`: `assets/data/scenarios/{missionId}.json` → StepDef 목록, Future 캐시('다시 하기' 때 파일을 또 읽지 않음), 실패하면 캐시에서 빼서 다시 시도 가능, 단계가 비어 있으면 FormatException
+  - `checkFlow(steps)`: 단계 간 화면 흐름 검사 — 첫 단계는 키오스크 시작·마지막은 `done:ok`, 행동 종류와 화면이 맞는지(`screenOfType`: opt는 옵션 화면 등), 앞 화면에서 다음 화면으로 갈 수 있는지(`nextScreens`: 장바구니 → 메뉴 더 담기 포함)
+  - 개발 중(assert)에만 읽을 때 흐름 검사 → 시나리오 JSON 실수를 바로 발견, 출시 빌드에서는 건너뜀
+- 확인: `dart format` → `flutter analyze` 0개 → 임시 테스트 3개(실제 시나리오 8개 흐름 문제 없음·캐시·없는 파일, 잘못된 단계 목록에서 문제 찾기, 빈 단계·흐름 오류 파일 실패 후 고치면 다시 읽기) 통과 후 삭제
+
+### 21. 연습 세션 = 시나리오 엔진 구현 (2026-11-30)
+
+- `lib/providers/session_provider.dart` 구현 (10/42) — 헤더의 1·2·3주차 기능을 한 번에
+  - `start(미션, 모드)`: 매장·시나리오를 동시에 읽고 처음 상태로, 걸린 시간은 Stopwatch로 기록만 (시간 제한·시간 초과 없음, p.13-2), `restart`·`finish`(마지막 단계에서 자동)·`clear`
+  - `onAction(action)` → `ActionResult`(correct·neutral·wrongBlocked·wrongAllowed·waitPopup·free, `applies`)
+    - 연달아 있는 옵션 선택 단계는 순서 무관 정답, 끝낸 단계는 번호 집합으로 관리
+    - 실수 아님(p.13-3): 탭 둘러보기·✕로 빼기·수량 −·메뉴 더 담기·이미 맞게 고른 옵션 다시 누르기
+    - 틀리면 실수를 단계마다 1번만 세고 `MistakeKind`(매장/포장·메뉴·옵션·수량·결제·영수증·팝업·순서)별 횟수 기록, '괜찮아요! 무엇이 다른지 + 고치는 방법' 문구
+    - 배우기는 막고(wrongBlocked), 연습·실전은 실행(wrongAllowed) → ✕로 고치는 연습
+  - 모드별: 배우기 힌트·강조 항상 / 연습 `showHint()`로 힌트·강조(★★★ 조건용 `usedHint`) / 실전 안내 없음·반대 배치 매장(`store` 게터, p.12-A)·대기 줄 `queue`
+  - 돌발 팝업(p.12-C): 품절(매장/포장 뒤)·세트 권유('단품' 뒤)·포인트('결제하기' 뒤), 미션의 events에 있을 때만 세션마다 한 번, 배우기는 항상 + `eventGuide` 대처법·올바른 답 강조, 연습·실전은 무작위(Random 주입 가능)
+    - 팝업이 떠 있으면 팝업 답만 받음, 원치 않는 답은 팝업 실수 (배우기는 막고, 연습·실전은 닫고 넘어감 — 주문 내용은 바뀌지 않음)
+  - 새 onAction 형식 `popup:{eventId}={answer}` (올바른 답 `set_upsell=no`·`sold_out=ok`·`point=skip`)
+- `docs/ai_context.md`: 팝업 행동 형식, 실수 아닌 행동·팝업 순서·실수 종류·실전 배치 규칙 추가
+- `docs/pending_work.md`: SessionProvider를 기다리던 항목은 'main.dart에 등록'만 남음으로 바꿈, 팝업 표시 위젯·결제 전 장바구니 확인 항목 추가
+- 확인: `dart format` → `flutter analyze` 0개 → 임시 테스트 7개(미션 8개를 배우기에서 강조된 행동대로 누르면 팝업 포함 실수 0으로 끝남, 옵션 순서 무관·다시 누르기, 배우기 막기·실수 1번·문구, 연습 실행·✕·수량·힌트·수량 실수, 연습 무작위 팝업·기다림·팝업 실수, 배우기 팝업 대처법, 실전 안내 없음·반대 배치·다시 하기·세션 밖 free) 통과 후 삭제
+
+### 22. 음성 안내 서비스 구현 (2026-11-30)
+
+- `lib/services/tts_service.dart` 구현 (11/42)
+  - `TtsService.instance` 하나를 같이 씀, 테스트용으로 엔진(FlutterTts)을 넘길 수 있음
+  - 처음 읽을 때 한 번만 준비: 한국어 `ko-KR`, 설정 속도, 말하기 끝을 기다리지 않음(화면이 멈추지 않게)
+  - `speak(text, force)`: 새 문구 전에 읽던 것을 멈춤, 방금 읽은 문장은 되풀이하지 않음(🔊 다시 듣기는 `force: true`), 꺼져 있거나 빈 문구는 건너뜀
+  - `setEnabled`(끄면 바로 멈춤)·`setRate`(설정 속도 0.5~1.5 → 엔진 0.25~0.75, 보통 1.0 = 엔진 0.5)·`stop`·`resetLast`
+  - TTS 엔진이 없거나 오류가 나면 `available = false`로 표시하고 이후 조용히 건너뜀 — 앱은 멈추지 않음
+- 확인: `dart format` → `flutter analyze` 0개(`prefer_initializing_formals` 안내 1개는 생성자를 `TtsService([this._tts])`로 고쳐 해결) → flutter_tts 채널을 가짜로 바꾼 임시 테스트 3개(준비 한 번·한국어·속도·되풀이 안 함·force, 끄기·속도 범위·빈 문구, 엔진 오류에도 멈추지 않음) 통과 후 삭제
+
+### 23. 공통 안내창 구현 · 1주차 완료 (2026-11-30)
+
+- `lib/widgets/guide_bar.dart` 구현 (13/42)
+  - 배우기·연습: 파란 '지금 할 일 2 / 9' 안내창 — 안내 문구(크게)·🔊 다시 듣기, 화면 읽기 프로그램용 liveRegion
+  - 새 문구일 때만 다음 프레임에 TtsService로 읽음 (화면을 다시 그려도 되풀이 안 함), 🔊는 `force`로 다시
+  - 힌트: 배우기는 💡 힌트 상자 항상, 연습은 '힌트 보기' 버튼 → `session.showHint()` → 힌트 상자
+  - 돌발 팝업이 떠 있으면 머리 글자 '알림이 떴어요' + 배우기 대처법(`eventGuide`)을 안내 문구로
+  - **피드백 p.13-2:** 실전 모드는 안내창 대신 미션 카드(미션 문장·확인 목록)만, 남은 시간 없음, 음성 없음
+  - 세션이 등록되지 않았거나 진행 중이 아니면 아무것도 그리지 않음 → 자유롭게 둘러보기·main.dart 연결 전에도 화면이 열림
+  - 안내창 높이를 화면의 40%로 제한하고 넘치면 안에서 스크롤 (글자 200%에서 화면을 다 가리지 않게)
+- `lib/screens/kiosk/kiosk_start_screen.dart`·`menu_screen.dart`·`option_screen.dart`: 비워 둔 자리에 `const GuideBar()` 넣음 (FeedbackBanner 자리는 주석으로 남김), import·파일 구조·멤버 정리 갱신
+- `docs/pending_work.md`: 세 화면의 '안내창 자리'를 '피드백 카드 자리'로, 팝업 위젯·main.dart 항목 갱신
+- 확인: `dart format` → `flutter analyze` 0개 → 임시 위젯 테스트 7개(배우기 단계·문구·힌트·새 문구만 읽기·🔊·팝업 대처법, 연습 힌트 버튼, 실전 미션 카드·음성 없음 글자 1·2배, 배우기 글자 1·2배 넘침 없음·높이 40% 이하, 세션 없이 키오스크 화면 열림) 통과 후 삭제
+  - 처음 테스트에서 실전 카드 머리 줄이 좁은 화면에서 오른쪽으로 57px, 글자 2배 안내창이 아래로 6px 넘침 → 머리 글자 줄바꿈·높이 제한으로 해결
+- **1주차 파일(1~18) 구현 완료**
+
+### 24. 실수 피드백 카드 구현 (2026-11-30)
+
+- `lib/widgets/feedback_banner.dart` 구현 (19/42)
+  - `SessionProvider.feedback`이 있을 때만 '괜찮아요!' 카드: 초록 ✓ 원·제목·본문(세션 문구에서 '괜찮아요!'를 떼어 제목과 겹치지 않게)·[알겠어요] → `dismissFeedback`, 정답을 누르면 세션이 자동으로 닫음
+  - 문구는 엔진이 실수 종류별로 '무엇이 다른지 + 고치는 방법'을 만듦 (p.13-3, 21단계)
+  - 화면이 `message`·`onDismiss`를 넘기면 세션과 상관없이 그 문구 (예: 장바구니 확인 안내)
+  - 따뜻한 노란 상자(`AppTheme.feedbackColor`)·진한 갈색 글자·테두리, 나타날 때 AnimatedSize로 펼침, liveRegion
+  - 최대 화면 높이 35%, 문구만 스크롤하고 [알겠어요]는 스크롤 밖에 고정
+  - 세션이 등록되지 않았으면 아무것도 그리지 않음
+- 키오스크 화면 3개: GuideBar 아래 `const FeedbackBanner()` 넣음, import·파일 구조 갱신, 멤버 정리의 build를 ✅로 (남은 ⬜은 장바구니·주문 방식 저장)
+- `docs/pending_work.md`: 세 화면의 자리 항목 ✅, 팝업 위젯 항목은 '새 위젯'으로
+- 확인: `dart format` → `flutter analyze` 0개 → 임시 위젯 테스트 4개(실전 안내창과 함께 글자 1·2배에서 카드 표시·알겠어요 닫기·정답이면 자동 닫힘, 화면 문구, 세션 없음) 통과 후 삭제
+  - 처음 구조는 글자 2배에서 [알겠어요]가 스크롤 아래로 숨어 누를 수 없었음 → 버튼을 스크롤 밖으로 옮겨 해결
+
+### 25. 장바구니 항목 모델 구현 (2026-11-30)
+
+- `lib/models/cart_item.dart` 구현 (20/42)
+  - `CartItem`: 메뉴·고른 옵션 {그룹: 선택지}·수량·메뉴의 옵션 그룹(가격·이름 계산용), 옵션·그룹은 읽기 전용으로 복사 (불변)
+  - `unitPrice`(메뉴 가격 + 옵션 추가 금액)·`lineTotal`(× 수량)·`unitPriceText`·`lineTotalText`(formatWon)
+  - `optionText`: 그룹 순서대로 선택지 이름 ' · '로 ('ICE · L · 1샷 추가'), '요청 없음'·'추가 안 함'(`emptyChoiceIds` none·0)은 뺌
+  - `key`(메뉴 ID + 정렬한 옵션)·`sameAs`: 같은 메뉴·같은 옵션이면 장바구니에서 새 줄 대신 수량 증가에 씀, `withQuantity`(1 미만이면 1)
+- 확인: `dart format` → `flutter analyze` 0개 → 실제 매장 JSON으로 임시 테스트 2개(카페라떼 ICE·L·1샷 × 2 = 10,000원·옵션 글자·순서가 달라도 같은 줄·HOT·S는 'HOT · S', 불고기버거 세트·사이다·치즈스틱·피클 빼기 7,500원·단품·옵션 없는 콜라) 통과 후 삭제
+
+### 26. 장바구니 공유 상태 구현 (2026-11-30)
+
+- `lib/providers/cart_provider.dart` 구현 (21/42)
+  - 사용자가 실제로 한 주문을 담음: 줄 목록·매장/포장(`orderType`)·결제 방식(`payment`)·영수증(`receipt`) — 틀리게 고른 값도 남아 있어야 채점할 수 있으므로 세션과 따로 저장
+  - `add`: 같은 메뉴·같은 옵션(`sameAs`)이면 수량을 더하고, 아니면 새 줄
+  - `increment`·`decrement`(1 아래로 안 감, 빼려면 ✕)·`remove`: 줄 열쇠(`key`)로, 없는 줄이면 무시하고 알리지 않음
+  - `firstOfMenu(menuId)`: onAction `cart:inc={menuId}`를 실제 줄로 바꿀 때, `itemByKey`
+  - `totalQty`·`total`·`totalText`, `items`는 읽기 전용, `clear`로 줄과 고른 값 모두 비우기
+- `docs/pending_work.md`: CartProvider를 기다리던 항목을 'main.dart에 등록'으로 바꿈
+- 확인: `dart format` → `flutter analyze` 0개 → 임시 테스트(같은 줄 합치기·다른 옵션은 새 줄·합계 16,000원·수량 최소 1·삭제·없는 줄 무시·고른 값·읽기 전용·비우기·알림) 통과 후 삭제
+
+### 27. CartProvider 단위 테스트 구현 (2026-11-30)
+
+- `test/cart_provider_test.dart` 구현 (22/42) — 프로젝트에 남는 정식 테스트, 실제 카페·버거 JSON 사용, 14개 통과
+  - 담기: 같은 메뉴·옵션은 한 줄로 합침·옵션이 다르면 다른 줄·옵션 순서 무관·한 줄 최대 20
+  - 수량: + 최대 20·− 최소 1(빼려면 ✕)·메뉴 ID로 줄 찾기
+  - 삭제: ✕는 그 줄만·없는 줄은 무시하고 알리지 않음
+  - 합계: 카페라떼 L·1샷 = 메뉴 가격 + 1,000 + 500·장바구니 합계·버거 단품이면 세트 음료 값 버림
+  - 고른 값: 매장/포장·결제 방식·영수증 기억, clear로 모두 비움, 목록 읽기 전용
+- 헤더에 적힌 테스트 내용에 맞춰 함께 고침
+  - `lib/providers/cart_provider.dart`: 한 줄 수량 1~20 (`maxQty = 20`) — add로 합칠 때·처음 담을 때·+에서 20을 넘지 않음
+  - `lib/models/cart_item.dart`: `CartItem.fromSelection(store, menu, selected)` — 매장에서 메뉴의 옵션 그룹을 찾아 넣고, 지금 보이는 그룹(showIf) 값만 남김 (옵션 화면 '담기'에서 쓸 예정)
+- `docs/pending_work.md`: 빈 테스트 파일 항목에서 cart_provider_test 제외
+- 확인: `dart format` → `flutter analyze` 0개 → `flutter test test/cart_provider_test.dart` 14개 통과
+
+### 28. 장바구니 화면 구현 · main.dart 연결 (2026-11-30)
+
+- 요청: 23번 구현, 범위는 'main.dart 연결까지' (사용자 선택)
+- `lib/screens/kiosk/cart_screen.dart` 구현 (23/42)
+  - `_CartRow`: 이름·옵션 글자·'한 개 5,000원', [−] 수량 [+] [✕]·줄 합계 — KioskButton `cart:dec=`·`cart:inc=`·`cart:remove={menuId}`, 실제 변경은 CartProvider(줄 열쇠)
+  - `_BottomBar`: '합계 9,000원' + [메뉴 더 담기 `cart:more`](쌓인 메뉴 화면으로 돌아감, 없으면 새로) [결제하기 `cart:pay`](비면 막힘), 글자 1.5배를 넘으면 버튼 위아래
+  - **결제 전 확인**(헤더의 화면 안 상태): 배우기·연습에서 장바구니가 미션과 다르면 첫 번째 다른 점 안내 ('바닐라라떼는 2개예요' · '미션 메뉴를 아직 다 담지 않았어요' · '미션에 없어요. ✕로 빼 주세요'), [알겠어요]로 닫으면 같은 문구는 다시 안 띄움 — 실수로 세지 않음 (`CartScreen.adviceFor`)
+  - 안내창만 고정, 피드백 카드·결제 전 확인은 목록과 함께 스크롤 (여러 장이 겹쳐도 화면을 넘지 않게)
+- `lib/main.dart`: flutter create 카운터 앱 → `StepByStepKioskApp` (MultiProvider로 SessionProvider·CartProvider 등록, `AppTheme.theme()`, 첫 화면 `/start`, `AppRoutes.routes`·`onUnknownRoute`), 설정 반영은 27번 뒤
+- `test/widget_test.dart`: 카운터 테스트 → 앱을 켜면 시작 화면, 바로 시작하기 → 홈 테스트
+- 미뤄 둔 연결 채움
+  - `lib/widgets/kiosk_button.dart`: 누르면 `SessionProvider.onAction` → `applies`일 때만 실행, 틀리면 `HapticFeedback` 진동(p.10), 엔진의 `highlightedAction`과 같으면 자동 강조(`context.select`) — 세션이 없으면 그냥 실행
+  - `lib/widgets/guide_bar.dart`: **돌발 팝업 카드 `_EventPopup`** — 팝업이 뜨면 모든 모드에서 안내창 자리에 흰 알림창(문구·품절 메뉴 이름·배우기 대처법·답 버튼 KioskButton `popup:{id}={답}`), 엔진이 팝업을 띄우면 답할 버튼이 없어 진행이 멈추던 문제 해결
+  - `kiosk_start_screen.dart`: 진행 중인 세션의 매장 사용, 고른 매장/포장 `CartProvider.setOrderType`
+  - `menu_screen.dart`: 세션 매장 사용(실전은 반대 배치, p.12-A), 장바구니 막대 실제 개수·합계·비면 막힘
+  - `option_screen.dart`: 담기 → `CartProvider.add(CartItem.fromSelection(...))` → 장바구니 화면으로 바꿔 끼움(장바구니에서 뒤로 = 메뉴)
+  - `app_routes.dart`: `/kiosk/cart` → `CartScreen`
+- 높이 제한 조정: 안내창 최대 40% → 35%, 피드백 카드 35% → 25% (안내창 + 카드 + 아래 막대가 화면을 넘지 않게)
+- `docs/pending_work.md`: 채운 항목을 '채운 것' 표로 옮기고 남은 것(설정 반영·처음 실행·오늘의 미션·연습 시작 화면·결제 화면·빈 테스트 2개)만 남김
+- 확인: `dart format` → `flutter analyze` 0개 → `flutter test test/widget_test.dart test/cart_provider_test.dart` 15개 통과 → 앱 전체를 띄운 임시 흐름 테스트 4개 통과 후 삭제
+  - 배우기 cafe_m3: 틀린 '포장'은 막히고 '괜찮아요!' → '매장' → 품절 팝업 '확인' → 바닐라라떼 → ICE → M → '담기 · 4,500원' → 결제 전 확인 '2개예요' → + → 안내 사라짐 → 결제하기 → 결제 화면·포인트 팝업 대기
+  - 연습 burger_m4: 틀린 치즈버거를 담음(실행됨) → '미션 메뉴를 아직' 안내 → ✕ → 메뉴 더 담기 → 불고기버거 세트·사이다·피클 빼기 7,000원
+  - 실전 cafe_m1 글자 2배 360×640: 미션 카드 → 아메리카노 HOT 담기 → 합계 3,000원, 넘침 없음
+  - 처음 흐름 테스트에서 장바구니 화면이 안내창 + 피드백 카드 + 결제 전 확인 + 아래 막대로 12px 넘침 → 카드들을 목록 안으로 옮기고 높이 제한을 낮춰 해결
+
+### 29. 결제 화면 구현 (2026-11-30)
+
+- `lib/screens/kiosk/payment_screen.dart` 구현 (24/42) — **피드백 p.12-D(4주차 결제 방식 2종) 앞당김**
+  - `PaymentPhase`: 결제 수단 고르기 → 카드 기다림 / 바코드 기다림 → 결제 중(1.5초, 실제 결제 없음) → 영수증 → 주문 완료
+  - 방식별 위젯으로 나눔: `_MethodChoice`(합계 + [카드 결제 `pay:method=card`] [바코드 · QR `pay:method=barcode`]) · `_CardSlot`(투입구·↑·IC칩이 보이는 카드 버튼 `pay:insert`) · `_BarcodeWait`(읽는 곳·↑·휴대폰 버튼 `pay:scan`) · `_Paying` · `_ReceiptChoice`(`pay:receipt=yes|no`) · `_OrderDone`(주문번호 10~99 + [확인 `done:ok`])
+  - 고른 결제 방식·영수증은 `CartProvider.setPayment`·`setReceipt`(채점용), '다른 결제 방법'으로 수단 다시 고르기(실수 아님)
+  - 결제 수단을 고르기 전에만 뒤로 가기 (PopScope, 결제가 시작되면 실제 키오스크처럼 되돌릴 수 없음)
+  - [확인] → `/result`, 홈 위의 연습 화면은 모두 닫음 (결과에서 뒤로 = 홈)
+  - 맨 위 GuideBar(포인트 팝업이 여기서 뜸), 피드백 카드는 내용과 함께 스크롤
+- `lib/app/app_routes.dart`: `/kiosk/payment` → `PaymentScreen` (화면 7개 연결)
+- `docs/pending_work.md`: 결제 화면 항목을 '채운 것'으로
+- 확인: `dart format` → `flutter analyze` 0개 → 남는 테스트 15개 통과 → 앱 전체를 띄운 임시 테스트 3개 통과 후 삭제
+  - 배우기 cafe_m4: 포인트 팝업이 결제 화면 위에, 팝업 전 [카드 결제]는 막힘 → 건너뛰기 → 카드 결제 → 카드 꽂기 → 결제 중 → [받지 않기]는 막힘·'괜찮아요!' → 영수증 받기 → 주문번호 → 확인 → 세션 끝·`/result`
+  - 연습 cafe_m3 글자 1·2배: 틀린 [카드 결제]는 실행되고 결제 실수 1 → 다른 결제 방법 → 바코드 → 결제 중 뒤 뒤로 가기 없음 → 받지 않기 → 확인 → 세션 끝, 영수증 false
+
+### 30. 맞춤 설정 모델 구현 (2026-11-30)
+
+- `lib/models/user_settings.dart` 구현 (25/42)
+  - `UserSettings`(불변): 글자 배율 1.0~2.0(기획서 p.7 최대 200%)·음성 안내·음성 속도 0.5~1.5(1.0 보통, TtsService와 같은 범위)·고대비·큰 버튼, 기본값은 `const UserSettings()`
+  - `textScaleSteps`(100%·125%·150%·175%·200% — 첫 실행·설정 화면 고르기), `textScalePercent`('150%'), `voiceRateLabel`(느리게·보통·빠르게)
+  - `fromJson`·`toJson`·`copyWith`(범위 밖 숫자는 끝 값으로), `==`·`hashCode`(바뀌지 않았으면 다시 저장하지 않으려고)
+  - 저장된 값이 깨져 있어도 멈추지 않음: 숫자가 아니면 기본값(`_clampOr`), 참/거짓이 아니면 기본값(`_boolOr`)
+- 확인: `dart format` → `flutter analyze` 0개 → 임시 테스트(기본값·JSON 왕복·범위 맞춤·잘못된 값·copyWith·==) 통과 후 삭제
+  - 처음 테스트에서 저장 값이 `"yes"`처럼 참/거짓이 아니면 형 변환 오류로 멈추는 문제 발견 → `_boolOr`로 해결
+
+### 31. 설정 저장소 구현 (2026-11-30)
+
+- `lib/services/settings_repository.dart` 구현 (26/42)
+  - shared_preferences 키 `settings`에 설정 전체를 JSON 문자열 하나로 저장 (이 휴대폰에만, 서버 없음)
+  - `load()`: 처음 실행이면 기본 설정, JSON이 깨졌거나 모양이 다르거나 저장소 오류면 기본 설정 (멈추지 않음), 값마다 범위는 UserSettings가 맞춤
+  - `save(settings)`·`clear()`: 성공하면 true, 실패하면 false (화면 안내용)
+  - 저장소는 처음 쓸 때 한 번 가져와 기억, 테스트용으로 넘길 수 있음 (legacy `SharedPreferences` — 폐기 예정 API 아님)
+- 확인: `dart format` → `flutter analyze` 0개 → 임시 테스트 2개(처음 기본값 → 저장 → 새 저장소로 다시 읽기 → 지우기, 깨진 JSON·배열·범위 밖 값) 통과 후 삭제
+
+### 32. 맞춤 설정 공유 상태 구현 · 앱에 설정 반영 (2026-11-30)
+
+- `lib/providers/settings_provider.dart` 구현 (27/42)
+  - `load()`: 앱을 켤 때 저장된 설정 불러오기 (없거나 깨지면 기본값), `loaded`
+  - `update(next)`: 바뀐 것이 없으면 그대로 true, 바뀌었으면 화면에 먼저 반영(알림) → 음성 서비스 → 저장, 저장 실패면 false (화면은 바뀐 채)
+  - `reset()`: '처음 설정으로' — 기본값 반영 후 저장된 설정 지우기
+  - 음성 켜기·속도는 TtsService(`setEnabled`·`setRate`)에 바로 알림
+- `lib/main.dart`: SettingsProvider 등록(`..load()`), `Consumer`로 설정이 바뀌면 `AppTheme.theme(고대비, 큰 버튼)`과 앱 전체 글자 배율을 다시 그림
+  - 글자 배율 = 기기 글자 크기 × 앱 설정, 100%~200% 안으로 제한 (`textScalerFor` — 200%까지만 화면을 확인했으므로)
+  - 테스트용으로 설정 상태를 넘길 수 있음 (`StepByStepKioskApp(settings: …)`)
+- `lib/widgets/kiosk_button.dart`: 설정의 '큰 버튼'을 직접 읽음(`context.select`), 매개변수 `largeButtons`는 이 버튼만 크게 할 때
+- `docs/pending_work.md`: main.dart 설정 반영·KioskButton 큰 버튼 항목을 '채운 것'으로
+- 확인: `dart format` → `flutter analyze` 0개 → 남는 테스트 15개 통과 → 임시 테스트 2개(불러오기·바꾸기·같으면 저장 안 함·처음 설정으로·TTS 반영, 앱에 글자 200%·고대비 흰 배경·큰 버튼·기기 1.5배 × 앱 2배 = 200% 제한) 통과 후 삭제
+
+### 33. 프로필 서비스 구현 · 홈 인사말 이름 (2026-11-30)
+
+- `lib/services/profile_service.dart` 구현 (28/42)
+  - 가입·비밀번호 없이 부를 이름만 shared_preferences `profile_name`에 저장 (기획서 p.18 바로 시작하기), `ProfileService.instance`
+  - `isFirstRun()`: 이름을 저장하거나 건너뛴 적이 없으면 true (건너뛰기는 빈 이름으로 저장 → 처음 실행 끝), 저장소를 못 읽으면 false (다시 묻지 않고 홈으로)
+  - `loadName()`: 빈 이름·없음·오류면 null, `saveName(name)`: 앞뒤 공백을 빼고 10글자까지(`cleanName`, 한글도 글자 단위로 — `characters`)
+  - `resetAll()`: '처음부터 다시' — 이름·연습 기록(`records`)·설정(`settings`) 키를 모두 지움
+- `lib/screens/home_screen.dart`: 저장된 이름이 있으면 '김영희님, 안녕하세요!' (없으면 '안녕하세요!'), 멤버 정리 build ✅
+- `docs/pending_work.md`: 홈 인사말 항목을 '채운 것'으로, 시작 화면의 처음 실행 분기는 프로필 화면(29)만 기다림으로
+- 확인: `dart format` → `flutter analyze` 0개(처음엔 `characters`를 foundation에서 못 찾아 `flutter/widgets.dart`로 바꿈) → 남는 테스트 15개 통과 → 임시 테스트 2개(처음 실행·저장·건너뛰기·10글자 자르기·처음부터 다시는 세 키만 지움, 홈 인사말 이름) 통과 후 삭제
+
+### 34. 프로필 화면 구현 · 처음 실행 흐름 연결 (2026-11-30)
+
+- `lib/screens/profile_screen.dart` 구현 (29/42) — 처음 실행 때만 나옴
+  - **피드백 p.7·p.17 (첫 실행 글자 크기):** ① 글자 크기 고르기 — 보통 100%·조금 크게 125%·크게 150%·더 크게 175%·아주 크게 200%, 누르면 `SettingsProvider.update`로 앱 전체 글자가 즉시 바뀌고 저장, 고른 단계는 채운 버튼 + ✓
+  - ② 부를 이름 — 입력칸(10글자)·[시작하기]·키보드 완료, [이름 없이 건너뛰기]는 빈 이름 저장(처음 실행 끝), 이름 단계에서 ←로 글자 크기 다시 고르기
+  - 끝나면 홈으로 바꿔 끼움 (뒤로 가도 프로필로 돌아오지 않음), 저장 실패해도 홈으로 (다음 실행 때 다시 물어봄)
+- `lib/screens/start_screen.dart`: `ProfileService.isFirstRun()`으로 처음이면 `/profile`, 아니면 `/home` (멤버 정리 ✅)
+- `lib/app/app_routes.dart`: `/profile` → `ProfileScreen` (화면 8개)
+- `lib/services/profile_service.dart`·`settings_repository.dart`: 저장소를 따로 기억하지 않고 매번 `SharedPreferences.getInstance()` (패키지가 이미 하나만 기억함) — `ProfileService.instance` 싱글턴이 예전 저장소를 붙잡아 테스트끼리 섞이던 문제 해결
+- `test/widget_test.dart`: 처음 실행(시작 → '크게' 고르면 글자 1.5배 → 다음 → '김영희' → 홈 인사말·저장 확인)·다시 실행(시작 → 바로 홈) 2개로 교체
+  - 테스트끼리 섞이지 않게 테스트마다 `DataLoader.instance.clearCache()`·`rootBundle.clear()` (앞 테스트의 파일 읽기 Future는 다음 테스트에서 끝나지 않아 동그라미가 계속 돌던 문제), 기다리기는 실제 시간·가짜 시간을 번갈아
+- `docs/pending_work.md`: 시작 화면 처음 실행 항목을 '채운 것'으로
+- 확인: `dart format` → `flutter analyze` 0개 → 남는 테스트 16개 3번 연속 통과 → 임시 테스트(글자 200% 360×640 넘침 없음·200% ✓ 표시·건너뛰기 → 홈) 통과 후 삭제
+
+### 35. 설정 화면 구현 (2026-11-30)
+
+- `lib/screens/settings_screen.dart` 구현 (30/42) — 홈 아래 탭 '설정'
+  - 글자 크기: 미리 보기 상자(`_TextPreview` '아메리카노 1잔 주세요')·슬라이더 100%~200%(25%씩) — 움직이는 동안은 미리 보기만, 손을 뗄 때 한 번 저장(앱 전체 글자가 바뀜)
+  - 음성: 음성 안내 스위치, 음성 속도 슬라이더(느리게·보통·빠르게, 손을 뗄 때 저장)·[들어 보기], 음성이 꺼져 있으면 속도·들어 보기 막힘
+  - 보기: 고대비·큰 버튼 스위치 (누르면 바로 저장·반영)
+  - 처음으로: [처음 설정으로](확인 → 설정만 기본값, 이름·기록 그대로), [처음부터 다시](빨간 글자·확인 → 이름·기록·설정 모두 지우고 시작 화면, 다음은 처음 실행)
+  - 저장에 실패하면 아래 알림줄로 안내, 슬라이더에 화면 읽기용 설명(`semanticFormatterCallback`)
+- `lib/app/app_routes.dart`: `/settings` → `SettingsScreen` (화면 9개)
+- 확인: `dart format` → `flutter analyze` 0개 → 남는 테스트 16개 통과 → 앱 전체를 띄운 임시 테스트 3개(홈 탭 → 설정, 글자 2배 360×640에서 고대비·큰 버튼 저장·슬라이더 끝까지 → 200% 저장·처음 설정으로는 이름 유지, 처음부터 다시 → 저장소 비움·시작 화면·뒤로 없음·다시 시작하면 프로필, 음성 끄면 속도 슬라이더 막힘) 통과 후 삭제
+
+### 36. 채점기 구현 (2026-11-30)
+
+- `lib/engine/grader.dart` 구현 (31/42) — 상태 없는 계산 함수 `Grader.grade(…)`
+  - 입력: 미션 + 사용자가 실제로 고른 값(장바구니 줄·매장/포장·결제 방식·영수증, CartProvider) + 세션 값(실수·실수 종류별·힌트·걸린 시간) + 매장(이름 안내용)
+  - ① 매장/포장 ② 목표 메뉴마다 같은 메뉴·같은 옵션 줄의 수량 합 → 담지 않음 / 옵션이 다름(미션 옵션 vs 담은 옵션 글자) / 수량 다름, 짝지어지지 않은 줄은 '미션에 없어요' ③ 결제 방법·영수증(p.12-D)
+  - `sameOptions`: 목표에 적힌 옵션은 모두 같아야 하고, 목표에 없는 그룹은 '요청 없음'·'추가 안 함' 같은 값만 허용
+  - `GradeResult`: 성공·별 0~3(`StarRule.starsFor` — 시간은 넣지 않음, p.13-1·2)·다른 점 목록(`GradeDiff` 종류 + 문장)·실수 횟수·**실수 종류별 횟수**(p.13-3)·힌트·걸린 시간(기록만)
+- `lib/screens/kiosk/cart_screen.dart`: 결제 전 확인의 옵션 비교를 `Grader.sameOptions`로 바꿈 (장바구니 안내와 결과 채점이 같은 기준)
+- 확인: `dart format` → `flutter analyze` 0개 → 남는 테스트 16개 통과 → 임시 테스트 2개(미션 8개 정답 장바구니 → 성공·별 3, 매장/포장·옵션·미션에 없는 메뉴·결제·영수증이 한꺼번에 다른 주문 → 다른 점 5개와 문장·별 0, 수량 다름, 빈 장바구니 → 담지 않음, 별점 기준표 3·2·2·1) 통과 후 삭제 — 정식 테스트는 32번
+
+### 37. Grader 단위 테스트 구현 (2026-11-30)
+
+- `test/grader_test.dart` 구현 (32/42) — 프로젝트에 남는 정식 테스트, 실제 미션 8개·매장 JSON 사용, 12개 통과
+  - 성공·별점: 미션 8개 정답 장바구니 → 성공·★★★·다른 점 없음 / **별점 기준표 4단계**(★★★ 실수 0·힌트 안 씀, ★★ 실수 2회·힌트 씀, ★ 실수 3회, ☆☆☆ 다른 주문, p.13-1) / 30분 걸려도 별점·성공 그대로(시간은 기록만, p.13-2) / 실수 종류별 횟수 전달(p.13-3)
+  - 틀린 주문: 매장/포장 · 빠진 메뉴 · 미션에 없는 메뉴 · 옵션(카페 온도, 버거 요청사항 '피클 빼기') · 수량(같은 줄이 두 줄로 나뉘어도 합산해 성공) · 결제 방법·영수증 · 빈 장바구니
+  - '시간 초과는 실패' 테스트는 기준이 바뀌어 두지 않음 (헤더의 피드백 반영)
+- `docs/pending_work.md`: 빈 테스트 파일은 `session_provider_test.dart` 하나만 남음
+- 확인: `dart format` → `flutter analyze` 0개 → `flutter test test/grader_test.dart test/cart_provider_test.dart test/widget_test.dart` 28개 통과
+
+### 38. 별점 위젯 구현 (2026-11-30)
+
+- `lib/widgets/star_rating.dart` 구현 (33/42)
+  - `StarRating`: 0개(☆☆☆)~3개 — 채운 별은 노란 꽉 찬 별(`star_rounded`), 빈 별은 테두리 색의 테두리 별(`star_outline_rounded`) → 색뿐 아니라 모양으로 구분, 범위 밖 개수는 끝 값으로, 화면 읽기는 '별 3개 중 2개'
+  - **피드백 p.13-1 별점 기준표** `StarCriteria`: ★★★ 같은 주문 + 실수 0회 + 힌트 안 봄 / ★★ 실수 2회 이하 / ★ 같은 주문 / ☆☆☆ 다르게 결제, 받은 별점 줄은 연한 배경·굵은 테두리로 강조, 끝에 '걸린 시간은 별점에 들어가지 않아요'
+- 확인: `dart format` → `flutter analyze` 0개 → 임시 위젯 테스트 2개(고대비·글자 1·2배 360×640: 2개면 꽉 찬 별 2·테두리 별 1, 9개는 3개로, 화면 읽기 문장, 기준표 표시, 넘침 없음) 통과 후 삭제
+
+### 39. 결과 화면 구현 · 연습 기록 모델·저장소 앞당김 (2026-11-30)
+
+- 요청: 34번, 기록 저장·지난번과 비교를 위해 38·39번을 먼저 함께 (사용자 선택)
+- `lib/models/record.dart` 구현 (38/42): `PracticeRecord` — 미션·모드·날짜·걸린 초·실수·별·성공·**힌트 사용·실수 내역**(p.13), `fromJson`(필요한 값이 없으면 FormatException)·`toJson`, `timeText`('1분 05초')·`dateText`('11월 30일')·`formatSeconds`
+- `lib/services/record_repository.dart` 구현 (39/42): shared_preferences `records`에 JSON 배열, `loadAll`(깨진 기록 한 건만 건너뜀, 깨진 배열은 빈 목록)·`forMission`·`add`(최근 300개만)·`clear`, `bestOf`(성공 중 가장 빠른)·`lastSuccessOf`
+- `lib/screens/result_screen.dart` 구현 (34/42)
+  - 열릴 때 한 번 `Grader.grade`(장바구니·세션 값) → 지난번 기록을 먼저 불러온 뒤 이번 기록 저장
+  - 결과 카드(`RepaintBoundary`): '미션 성공!'/'조금만 다시 해 볼까요?'·미션·모드·별·걸린 시간·실수·**지난번과 비교**('지난번보다 14초 빨라졌어요'/'처음 성공했어요'/'더 걸렸어요. 괜찮아요')·**앱 소개 문구**(p.18)
+  - 실패면 '미션과 다른 점', 실수가 있으면 **'실수한 것'(종류별 횟수·힌트)**(p.13-3), '별점 기준 보기'(`StarCriteria`, p.13-1)
+  - [다시 하기](장바구니 비움·세션 restart → 키오스크 시작), [기록 보기](`/record` + 미션 ID), 성공이면 **[가족에게 자랑하기]**(결과 카드 PNG + 문장 → share_plus 공유창, p.15), [홈으로]·뒤로 가기(세션·장바구니 비우고 홈)
+  - 연습 없이 열리면 '보여 줄 결과가 없어요' + 홈으로
+- `lib/app/app_routes.dart`: `/result` → `ResultScreen` (화면 10개)
+- `docs/pending_work.md`: 결과 화면을 '채운 것'으로, [기록 보기](41번 대기)·실제 공유(기기에서 확인) 항목 추가
+- 확인: `dart format` → `flutter analyze` 0개 → 남는 테스트 28개 통과 → 임시 테스트(기록: JSON 왕복·깨진 값·최근 300개·최고/마지막 성공, 결과 화면: 성공·처음 성공·기록 저장 글자 1·2배, 지난번 60초 기록 → '60초 빨라졌어요', 실패 → 다른 점·실수 내역·기록에 실수 종류 저장·다시 하기 → 키오스크 시작·장바구니 비움, 뒤로 가기 → 홈·세션 비움) 통과 후 삭제
+  - 공유창은 테스트 환경에서 열 수 없어 버튼 표시까지만 확인

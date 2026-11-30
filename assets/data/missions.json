@@ -7,7 +7,8 @@
     "checklist": [
       "아메리카노 고르기",
       "HOT · S 사이즈",
-      "매장"
+      "매장",
+      "카드 결제 · 영수증 안 받기"
     ],
     "goal": {
       "orderType": "dinein",
@@ -21,21 +22,25 @@
           },
           "qty": 1
         }
-      ]
+      ],
+      "payment": "card",
+      "receipt": false
     },
     "stars": {
-      "three": {
-        "maxMistakes": 0,
-        "maxSeconds": 60
-      },
       "two": {
         "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
       }
     },
     "realMode": {
-      "timeLimitSec": 90,
       "queue": 3
-    }
+    },
+    "events": [
+      "point"
+    ]
   },
   {
     "id": "cafe_m2",
@@ -45,7 +50,8 @@
     "checklist": [
       "카페라떼 고르기",
       "ICE · 큰 사이즈",
-      "샷 추가 · 포장"
+      "샷 추가 · 포장",
+      "카드 결제 · 영수증 안 받기"
     ],
     "goal": {
       "orderType": "takeout",
@@ -59,31 +65,36 @@
           },
           "qty": 1
         }
-      ]
+      ],
+      "payment": "card",
+      "receipt": false
     },
     "stars": {
-      "three": {
-        "maxMistakes": 0,
-        "maxSeconds": 90
-      },
       "two": {
         "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
       }
     },
     "realMode": {
-      "timeLimitSec": 120,
       "queue": 3
-    }
+    },
+    "events": [
+      "point"
+    ]
   },
   {
     "id": "cafe_m3",
     "store": "cafe",
     "level": "보통",
-    "title": "아이스 바닐라라떼 M 사이즈 2잔, 매장에서 마시기",
+    "title": "아이스 바닐라라떼 M 사이즈 2잔, 매장에서 마시기 — 바코드 결제 · 영수증 안 받기",
     "checklist": [
       "바닐라라떼 고르기",
       "ICE · M 사이즈",
-      "수량 2잔 · 매장"
+      "수량 2잔 · 매장",
+      "바코드 결제 · 영수증 안 받기"
     ],
     "goal": {
       "orderType": "dinein",
@@ -97,31 +108,37 @@
           },
           "qty": 2
         }
-      ]
+      ],
+      "payment": "barcode",
+      "receipt": false
     },
     "stars": {
-      "three": {
-        "maxMistakes": 0,
-        "maxSeconds": 90
-      },
       "two": {
         "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
       }
     },
     "realMode": {
-      "timeLimitSec": 120,
       "queue": 3
-    }
+    },
+    "events": [
+      "sold_out",
+      "point"
+    ]
   },
   {
     "id": "cafe_m4",
     "store": "cafe",
     "level": "어려움",
-    "title": "따뜻한 카푸치노 1잔과 치즈케이크 1개 포장",
+    "title": "따뜻한 카푸치노 1잔과 치즈케이크 1개 포장 — 카드 결제 · 영수증 받기",
     "checklist": [
       "카푸치노 HOT · S",
       "디저트 탭에서 치즈케이크",
-      "포장"
+      "포장",
+      "카드 결제 · 영수증 받기"
     ],
     "goal": {
       "orderType": "takeout",
@@ -140,21 +157,26 @@
           "options": {},
           "qty": 1
         }
-      ]
+      ],
+      "payment": "card",
+      "receipt": true
     },
     "stars": {
-      "three": {
-        "maxMistakes": 0,
-        "maxSeconds": 120
-      },
       "two": {
         "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
       }
     },
     "realMode": {
-      "timeLimitSec": 150,
       "queue": 3
-    }
+    },
+    "events": [
+      "sold_out",
+      "point"
+    ]
   },
   {
     "id": "burger_m1",
@@ -164,7 +186,8 @@
     "checklist": [
       "불고기버거 고르기",
       "단품",
-      "포장"
+      "포장",
+      "카드 결제 · 영수증 안 받기"
     ],
     "goal": {
       "orderType": "takeout",
@@ -172,25 +195,30 @@
         {
           "menu": "bulgogi",
           "options": {
-            "set": "single"
+            "set": "single",
+            "request": "none"
           },
           "qty": 1
         }
-      ]
+      ],
+      "payment": "card",
+      "receipt": false
     },
     "stars": {
-      "three": {
-        "maxMistakes": 0,
-        "maxSeconds": 60
-      },
       "two": {
         "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
       }
     },
     "realMode": {
-      "timeLimitSec": 90,
       "queue": 3
-    }
+    },
+    "events": [
+      "set_upsell"
+    ]
   },
   {
     "id": "burger_m2",
@@ -200,7 +228,8 @@
     "checklist": [
       "불고기버거 고르기",
       "세트 · 콜라",
-      "매장"
+      "매장",
+      "카드 결제 · 영수증 안 받기"
     ],
     "goal": {
       "orderType": "dinein",
@@ -210,35 +239,41 @@
           "options": {
             "set": "set",
             "drink": "coke",
-            "side": "fries"
+            "side": "fries",
+            "request": "none"
           },
           "qty": 1
         }
-      ]
+      ],
+      "payment": "card",
+      "receipt": false
     },
     "stars": {
-      "three": {
-        "maxMistakes": 0,
-        "maxSeconds": 90
-      },
       "two": {
         "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
       }
     },
     "realMode": {
-      "timeLimitSec": 120,
       "queue": 3
-    }
+    },
+    "events": [
+      "point"
+    ]
   },
   {
     "id": "burger_m3",
     "store": "burger",
     "level": "보통",
-    "title": "치즈버거 세트 1개, 음료는 사이다, 사이드는 치즈스틱으로 바꿔서 포장",
+    "title": "치즈버거 세트 1개, 음료는 사이다, 사이드는 치즈스틱으로 바꿔서 포장 — 카드 결제 · 영수증 받기",
     "checklist": [
       "치즈버거 고르기",
       "세트 · 사이다",
-      "치즈스틱으로 변경 · 포장"
+      "치즈스틱으로 변경 · 포장",
+      "카드 결제 · 영수증 받기"
     ],
     "goal": {
       "orderType": "takeout",
@@ -248,65 +283,75 @@
           "options": {
             "set": "set",
             "drink": "cider",
-            "side": "cheese_stick"
+            "side": "cheese_stick",
+            "request": "none"
           },
           "qty": 1
         }
-      ]
+      ],
+      "payment": "card",
+      "receipt": true
     },
     "stars": {
-      "three": {
-        "maxMistakes": 0,
-        "maxSeconds": 90
-      },
       "two": {
         "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
       }
     },
     "realMode": {
-      "timeLimitSec": 120,
       "queue": 3
-    }
+    },
+    "events": [
+      "sold_out",
+      "point"
+    ]
   },
   {
     "id": "burger_m4",
     "store": "burger",
     "level": "어려움",
-    "title": "새우버거 단품 2개와 콜라 1잔, 매장에서 먹기",
+    "title": "불고기버거 세트 1개, 음료는 사이다로, 피클 빼고 포장 — 바코드 결제 · 영수증 안 받기",
     "checklist": [
-      "새우버거 단품",
-      "수량 2개",
-      "음료 탭에서 콜라 · 매장"
+      "불고기버거 세트",
+      "음료 사이다 · 피클 빼기",
+      "포장",
+      "바코드 결제 · 영수증 안 받기"
     ],
     "goal": {
-      "orderType": "dinein",
+      "orderType": "takeout",
       "items": [
         {
-          "menu": "shrimp",
+          "menu": "bulgogi",
           "options": {
-            "set": "single"
+            "set": "set",
+            "drink": "cider",
+            "side": "fries",
+            "request": "no_pickle"
           },
-          "qty": 2
-        },
-        {
-          "menu": "coke",
-          "options": {},
           "qty": 1
         }
-      ]
+      ],
+      "payment": "barcode",
+      "receipt": false
     },
     "stars": {
-      "three": {
-        "maxMistakes": 0,
-        "maxSeconds": 120
-      },
       "two": {
         "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
       }
     },
     "realMode": {
-      "timeLimitSec": 150,
       "queue": 3
-    }
+    },
+    "events": [
+      "sold_out",
+      "point"
+    ]
   }
 ]

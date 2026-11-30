@@ -21,6 +21,8 @@ import 'package:flutter/material.dart';
 import '../app/app_routes.dart';
 // 앱 테마 상수 (버튼 높이·여백)
 import '../app/app_theme.dart';
+// 프로필 서비스 (처음 실행인지)
+import '../services/profile_service.dart';
 
 /// [화면 1] 시작 화면 (StatefulWidget).
 /// 앱 이름과 '바로 시작하기' 버튼 하나만 보여 준다. 가입·로그인 없이 한 번 누르면 시작 (p.18).
@@ -45,11 +47,9 @@ class _StartScreenState extends State<StartScreen> {
     // 넘어가는 중으로 표시하고 버튼을 잠시 막음
     setState(() => _starting = true);
 
-    // ⬜ ProfileService(이진우 28번) 구현 후:
-    //    final hasName = await ProfileService.instance.hasName();
-    //    final next = hasName ? AppRoutes.home : AppRoutes.profile;
-    // 지금은 처음 실행인지 알 수 없으므로 항상 홈으로
-    const next = AppRoutes.home;
+    // 처음 실행이면 프로필(글자 크기·이름), 아니면 홈
+    final first = await ProfileService.instance.isFirstRun();
+    final next = first ? AppRoutes.profile : AppRoutes.home;
 
     // 기다리는 사이 화면이 닫혔으면 이동하지 않음
     if (!mounted) return;
@@ -147,8 +147,9 @@ class _StartScreenState extends State<StartScreen> {
 //
 // [import]
 //   package:flutter/material.dart   Scaffold·FilledButton·LayoutBuilder 등
-//   ../app/app_routes.dart          AppRoutes.home (· ⬜ AppRoutes.profile)
+//   ../app/app_routes.dart          AppRoutes.home · AppRoutes.profile
 //   ../app/app_theme.dart           primaryButtonHeight·pagePadding
+//   ../services/profile_service.dart  isFirstRun
 //
 // [위젯 트리 (build)]
 //   Scaffold
@@ -169,9 +170,8 @@ class _StartScreenState extends State<StartScreen> {
 // [화면 흐름]
 //   앱 실행 → /start (이 화면)
 //   '바로 시작하기' → _start
-//   ├─ (⬜ ProfileService 후) 이름 없음 → /profile (글자 크기·이름 정하기)
-//   ├─ (⬜ ProfileService 후) 이름 있음 → /home
-//   └─ (지금) 항상 → /home
+//   ├─ 처음 실행 (이름을 저장·건너뛴 적 없음) → /profile (글자 크기·이름 정하기)
+//   └─ 그 밖 → /home
 //   pushReplacementNamed라 뒤로 가기로 시작 화면에 돌아오지 않음
 //
 // [쓰는 곳]
@@ -189,5 +189,5 @@ class _StartScreenState extends State<StartScreen> {
 // ├─ 프로퍼티
 // │  └─ _starting                     넘어가는 중 여부
 // └─ 메서드
-//    ├─ _start()                 ⬜  다음 화면으로 (지금은 항상 홈, 처음 실행 분기 대기)
+//    ├─ _start()                 ✅  처음 실행이면 프로필, 아니면 홈
 //    └─ build()                  ✅  앱 이름·소개·바로 시작하기

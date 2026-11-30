@@ -13,18 +13,25 @@
 
 // Material 위젯·테마 (버튼 모양·색·글자 스타일)
 import 'package:flutter/material.dart';
+// HapticFeedback (틀렸을 때 짧은 진동)
+import 'package:flutter/services.dart';
+// context.read·select·ProviderNotFoundException (세션 엔진 찾기)
+import 'package:provider/provider.dart';
 
 // 앱 테마 상수 (버튼 높이·모서리·강조 테두리 두께)
 import '../app/app_theme.dart';
+// 세션 = 시나리오 엔진 (onAction 판단·강조할 행동)
+import '../providers/session_provider.dart';
+// 맞춤 설정 (큰 버튼)
+import '../providers/settings_provider.dart';
 
 /// 키오스크 연습 화면들이 같이 쓰는 버튼 (StatelessWidget).
 ///
 /// 화면은 버튼마다 [action] 문자열(예: 'menu:latte', 'opt:temp=ice')을 정해 준다.
-/// 엔진이 연결되면 누를 때 SessionProvider.onAction(action)에 먼저 묻고,
-/// 실행해도 된다고 할 때만 [onPressed]를 부른다.
-///
-/// ⬜ 지금은 SessionProvider(임재혁 10번)가 없어서 누르면 항상 [onPressed]를 실행하고,
-///    강조는 [highlighted] 매개변수로만 켠다 → docs/pending_work.md
+/// 누르면 SessionProvider.onAction(action)에 먼저 묻고, 실행해도 된다고 할 때만 [onPressed]를 부른다.
+/// 틀린 버튼이면 짧게 진동한다 (기획서 p.10 '괜찮아요 안내와 진동').
+/// 엔진이 지금 눌러야 할 행동으로 고른 버튼은 자동으로 굵은 테두리가 된다.
+/// 앱에 세션이 없으면(자유롭게 둘러보기·테스트) 그냥 [onPressed]를 실행한다.
 class KioskButton extends StatelessWidget {
   /// 키오스크 버튼을 만든다.
   const KioskButton({
@@ -50,7 +57,7 @@ class KioskButton extends StatelessWidget {
   /// 버튼 안 내용 (글자·그림·가격 등).
   final Widget child;
 
-  /// 눌러야 할 버튼인지 — 굵은 테두리로 강조 (배우기·연습 모드 안내).
+  /// 화면이 직접 강조를 켤 때 (보통은 false — 엔진이 고른 버튼은 자동 강조).
   final bool highlighted;
 
   /// 이미 고른 선택지인지 — 채운 색으로 표시 (옵션 HOT/ICE 등).
@@ -59,8 +66,7 @@ class KioskButton extends StatelessWidget {
   /// 주요 버튼인지 — 채운 색·더 높은 높이 (담기·결제하기 등).
   final bool primary;
 
-  /// '큰 버튼' 설정 — 높이를 1.25배로.
-  /// ⬜ SettingsProvider(이진우 27번) 구현 후에는 설정에서 직접 읽도록 바꿈.
+  /// 이 버튼만 크게 할 때 (보통 false — 설정의 '큰 버튼'은 자동으로 읽음).
   final bool largeButtons;
 
   /// 최소 높이를 따로 정할 때 (메뉴 칸처럼 큰 버튼). 없으면 테마 기준 높이.
@@ -72,13 +78,48 @@ class KioskButton extends StatelessWidget {
   /// 화면 읽기 프로그램이 읽을 이름 (없으면 안의 글자를 읽음).
   final String? semanticLabel;
 
-  /// 버튼을 눌렀을 때 — 엔진에 묻고(⬜) 실행해도 되면 onPressed 실행.
-  void _handleTap() {
-    // ⬜ SessionProvider 연결 후:
-    //    final result = context.read<SessionProvider>().onAction(action);
-    //    if (!result.applies) { HapticFeedback.mediumImpact(); return; } // 틀리면 짧게 진동
-    // 지금은 엔진이 없으므로 항상 실행
-    onPressed?.call();
+  /// 버튼을 눌렀을 때 — 엔진에 묻고, 틀렸으면 진동, 실행해도 되면 onPressed 실행.
+  void _handleTap(BuildContext context) {
+    // 앱에 등록된 세션 (없으면 null)
+    final SessionProvider? session;
+    try {
+      session = context.read<SessionProvider>();
+    } on ProviderNotFoundException {
+      onPressed?.call(); // 세션이 없으면 그냥 실행
+      return;
+    }
+    // 엔진 판단
+    final result = session.onAction(action);
+    // 틀렸으면 짧게 진동 (막혔든 실행되든)
+    if (result.isWrong) HapticFeedback.mediumImpact();
+    // 실행해도 될 때만 실제 동작
+    if (result.applies) onPressed?.call();
+  }
+
+  /// 큰 버튼으로 그릴지 — 이 버튼에 직접 켰거나 설정의 '큰 버튼' (설정이 없으면 매개변수만).
+  bool _isLarge(BuildContext context) {
+    if (largeButtons) return true;
+    try {
+      // 큰 버튼 설정이 바뀔 때만 다시 그림
+      return context.select<SettingsProvider, bool>(
+        (s) => s.settings.largeButtons,
+      );
+    } on ProviderNotFoundException {
+      return false;
+    }
+  }
+
+  /// 엔진이 지금 눌러야 할 행동으로 이 버튼을 골랐는지 (세션이 없으면 false).
+  bool _engineHighlights(BuildContext context) {
+    try {
+      // 강조할 행동이 바뀔 때만 다시 그림
+      return context.select<SessionProvider, String?>(
+            (s) => s.highlightedAction,
+          ) ==
+          action;
+    } on ProviderNotFoundException {
+      return false;
+    }
   }
 
   /// 버튼 그리기 — 상태(강조·선택·주요)에 따라 색·테두리를 정하고 최소 높이를 지킨다.
@@ -91,6 +132,10 @@ class KioskButton extends StatelessWidget {
     final enabled = onPressed != null;
     // 채운 색 버튼인지 (고른 선택지 또는 주요 버튼)
     final filled = selected || primary;
+    // 큰 버튼 (설정 또는 매개변수)
+    final large = _isLarge(context);
+    // 강조: 화면이 켰거나 엔진이 고른 버튼 (배우기·연습 힌트)
+    final highlight = highlighted || _engineHighlights(context);
 
     // 배경색: 채운 버튼은 대표색, 아니면 화면색, 못 누르면 흐린 색
     final background = !enabled
@@ -106,8 +151,8 @@ class KioskButton extends StatelessWidget {
         : scheme.onSurface;
     // 테두리: 강조면 굵게(색뿐 아니라 두께로도 구분), 아니면 얇은 기본 테두리
     final border = BorderSide(
-      color: highlighted ? scheme.tertiary : scheme.outline,
-      width: highlighted ? AppTheme.highlightBorderWidth : 1.5,
+      color: highlight ? scheme.tertiary : scheme.outline,
+      width: highlight ? AppTheme.highlightBorderWidth : 1.5,
     );
     // 버튼 모양: 둥근 사각형 + 테두리
     final shape = RoundedRectangleBorder(
@@ -116,11 +161,8 @@ class KioskButton extends StatelessWidget {
     );
     // 최소 높이: 따로 정한 값이 있으면 그 값(큰 버튼 배율 적용), 없으면 테마 기준
     final height = minHeight != null
-        ? minHeight! * (largeButtons ? AppTheme.largeButtonScale : 1)
-        : AppTheme.buttonHeightFor(
-            largeButtons: largeButtons,
-            primary: primary,
-          );
+        ? minHeight! * (large ? AppTheme.largeButtonScale : 1)
+        : AppTheme.buttonHeightFor(largeButtons: large, primary: primary);
 
     return Semantics(
       button: true, // 화면 읽기 프로그램에 '버튼'으로 알림
@@ -138,7 +180,7 @@ class KioskButton extends StatelessWidget {
           shape: shape, // 둥근 모서리 + 테두리
           clipBehavior: Clip.antiAlias, // 누름 물결이 모서리 밖으로 나가지 않게
           child: InkWell(
-            onTap: enabled ? _handleTap : null, // 못 누르면 반응 없음
+            onTap: enabled ? () => _handleTap(context) : null, // 못 누르면 반응 없음
             child: Padding(
               padding: padding, // 안쪽 여백
               child: Center(
@@ -165,11 +207,15 @@ class KioskButton extends StatelessWidget {
 //
 // [import]
 //   package:flutter/material.dart   Material·InkWell·Semantics·테마
+//   package:flutter/services.dart   HapticFeedback (틀리면 진동)
+//   package:provider/provider.dart  context.read·select (세션 엔진)
 //   ../app/app_theme.dart           버튼 높이·모서리·강조 테두리 두께·큰 버튼 배율
+//   ../providers/session_provider.dart  onAction·highlightedAction
+//   ../providers/settings_provider.dart  큰 버튼 설정
 //
 // [위젯 트리 (build)]
 //   Semantics                     화면 읽기 프로그램용 '버튼'·선택 상태
-//   └─ ConstrainedBox             최소 높이(48dp 이상, 큰 버튼 1.25배)
+//   └─ ConstrainedBox             최소 높이(48dp 이상, 설정의 큰 버튼이면 1.25배)
 //      └─ Material                배경색·둥근 모서리·테두리(강조면 굵게)
 //         └─ InkWell              누름 반응 → _handleTap
 //            └─ Padding
@@ -179,24 +225,27 @@ class KioskButton extends StatelessWidget {
 //
 // [화면 흐름]
 //   누름 → _handleTap
-//   ├─ (⬜ 엔진 연결 후) SessionProvider.onAction(action)
-//   │     ├─ applies = true  → onPressed (화면 이동·담기)
-//   │     └─ applies = false → 짧은 진동, 실행 안 함 (배우기 모드의 틀린 버튼)
-//   └─ (지금) 항상 onPressed
+//   ├─ 세션 없음 → 그냥 onPressed
+//   └─ SessionProvider.onAction(action)
+//      ├─ 틀림(wrongBlocked·wrongAllowed) → 짧은 진동
+//      ├─ applies = true  → onPressed (화면 이동·담기)
+//      └─ applies = false → 실행 안 함 (배우기의 틀린 버튼·팝업 먼저)
+//   강조 = highlighted || 엔진의 highlightedAction == action (context.select로 그 값만 지켜봄)
 //
 //   상태별 모양
 //   ├─ 기본        화면색 배경 · 얇은 테두리
 //   ├─ selected    대표색 채움 (고른 옵션)
 //   ├─ primary     대표색 채움 · 더 높음 (담기·결제하기)
-//   ├─ highlighted 굵은 테두리 4dp (눌러야 할 버튼)
+//   ├─ 강조        굵은 테두리 4dp (눌러야 할 버튼 — 엔진이 고르거나 highlighted)
 //   └─ 못 누름     흐린 배경·글자
 //
 // [쓰는 곳]
 //   lib/screens/kiosk/kiosk_start_screen.dart   매장/포장 버튼 ('start:dinein')
 //   lib/screens/kiosk/menu_screen.dart          탭·메뉴 칸 ('tab:coffee', 'menu:latte')
 //   lib/screens/kiosk/option_screen.dart        선택지·담기 ('opt:temp=ice', 'opt:add')
-//   lib/screens/kiosk/cart_screen.dart          +/−/✕·결제하기 (2주차)
-//   lib/screens/kiosk/payment_screen.dart       카드 꽂기·확인 (2주차)
+//   lib/screens/kiosk/cart_screen.dart          +/−/✕·메뉴 더 담기·결제하기
+//   lib/screens/kiosk/payment_screen.dart       결제 방법·카드 꽂기·확인 (24번)
+//   lib/widgets/guide_bar.dart                  돌발 팝업 답 ('popup:set_upsell=no')
 
 // ───────────────────────────── 멤버 정리 ─────────────────────────────
 //
@@ -207,13 +256,15 @@ class KioskButton extends StatelessWidget {
 // │  ├─ action                        엔진에 보낼 행동 문자열
 // │  ├─ onPressed                     실행할 일
 // │  ├─ child                         버튼 안 내용
-// │  ├─ highlighted                   눌러야 할 버튼 강조
+// │  ├─ highlighted                   화면이 직접 켜는 강조
 // │  ├─ selected                      고른 선택지 표시
 // │  ├─ primary                       주요 버튼 표시
-// │  ├─ largeButtons                  큰 버튼 설정 (⬜ 설정에서 직접 읽기)
+// │  ├─ largeButtons                  이 버튼만 크게
 // │  ├─ minHeight                     최소 높이 지정
 // │  ├─ padding                       안쪽 여백
 // │  └─ semanticLabel                 화면 읽기용 이름
 // └─ 메서드
-//    ├─ _handleTap()             ⬜  누름 처리 (지금은 바로 실행, 엔진 묻기·진동 대기)
+//    ├─ _handleTap(context)      ✅  엔진에 묻기·진동·실행
+//    ├─ _isLarge(context)        ✅  큰 버튼 (설정·매개변수)
+//    ├─ _engineHighlights(context)  ✅  엔진이 고른 버튼인지
 //    └─ build()                  ✅  상태별 색·테두리·최소 높이

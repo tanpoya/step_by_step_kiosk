@@ -19,6 +19,8 @@
 
 // Material 위젯·테마
 import 'package:flutter/material.dart';
+// context.read·watch (장바구니·세션 공유 상태)
+import 'package:provider/provider.dart';
 
 // 라우트 이름 상수 (옵션·장바구니 화면으로 이동)
 import '../../app/app_routes.dart';
@@ -28,9 +30,17 @@ import '../../app/app_theme.dart';
 import '../../models/menu_item.dart';
 // 매장 모델 (카테고리·배치)
 import '../../models/store.dart';
+// 장바구니 공유 상태 (아래 막대의 개수·합계)
+import '../../providers/cart_provider.dart';
+// 세션 = 시나리오 엔진 (연습 중인 매장 — 실전은 반대 배치)
+import '../../providers/session_provider.dart';
 // 데이터 로더 (매장 메뉴판 읽기)
 import '../../services/data_loader.dart';
 // 키오스크 공통 버튼 (탭·메뉴 칸)
+// 실수 피드백 카드 ('괜찮아요!')
+import '../../widgets/feedback_banner.dart';
+// 공통 안내창 ('지금 할 일'·실전 미션 카드)
+import '../../widgets/guide_bar.dart';
 import '../../widgets/kiosk_button.dart';
 // 키오스크 시작 화면 (넘기는 값의 키 argStore·argOrderType)
 import 'kiosk_start_screen.dart';
@@ -97,7 +107,16 @@ class _MenuScreenState extends State<MenuScreen> {
       final orderType = args[KioskStartScreen.argOrderType];
       if (orderType is String) _orderType = orderType; // 매장 / 포장
     }
-    // 매장 메뉴판 읽기 시작 (캐시에 있으면 바로)
+    // 장바구니에 저장된 주문 방식이 있으면 그것 (제목줄 표시)
+    _orderType = context.read<CartProvider>().orderType ?? _orderType;
+    // 연습 세션이 진행 중이면 세션의 매장 — 실전은 처음 보는 배치 (p.12-A)
+    final sessionStore = context.read<SessionProvider>().store;
+    if (sessionStore != null) {
+      _storeId = sessionStore.id;
+      _storeFuture = Future.value(sessionStore);
+      return;
+    }
+    // 세션 밖이면 매장 메뉴판 읽기 (캐시에 있으면 바로)
     _storeFuture = DataLoader.instance.loadStore(_storeId);
   }
 
@@ -189,7 +208,10 @@ class _MenuScreenState extends State<MenuScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch, // 가로로 꽉 채움
       children: [
-        // ⬜ 안내창 자리 — GuideBar(임재혁 13번) 구현 후 const GuideBar(), const FeedbackBanner()
+        // '지금 할 일' 안내창 (실전은 미션 카드, 세션 밖이면 안 보임)
+        const GuideBar(),
+        // 실수했을 때 '괜찮아요!' 카드 (없으면 높이 0)
+        const FeedbackBanner(),
         // 분류 + 메뉴 격자 (남은 높이 모두)
         Expanded(
           child: switch (store.layout) {
@@ -464,8 +486,8 @@ class _MenuTile extends StatelessWidget {
   }
 }
 
-/// 장바구니 막대 — '장바구니 0개 · 0원' + [장바구니 보기] (StatelessWidget).
-/// ⬜ CartProvider(이진우 21번) 구현 후 실제 개수·합계를 보여 주고, 비어 있으면 버튼을 막는다.
+/// 장바구니 막대 — '장바구니 3개 · 10,500원' + [장바구니 보기] (StatelessWidget).
+/// 비어 있으면 버튼을 막는다.
 class _CartBar extends StatelessWidget {
   /// 장바구니 막대를 만든다.
   const _CartBar();
@@ -476,9 +498,8 @@ class _CartBar extends StatelessWidget {
     // 테마의 색 조합과 글자 스타일
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    // ⬜ CartProvider 구현 후 실제 값으로
-    const count = 0; // 담은 개수
-    const total = 0; // 합계 금액
+    // 장바구니가 바뀔 때마다 다시 그림
+    final cart = context.watch<CartProvider>();
 
     return Container(
       color: scheme.primary, // 대표색 배경 (기획서 화면과 같은 파란 막대)
@@ -495,7 +516,7 @@ class _CartBar extends StatelessWidget {
         children: [
           // 개수·합계
           Text(
-            '장바구니 $count개 · ${formatWon(total)}',
+            '장바구니 ${cart.totalQty}개 · ${cart.totalText}',
             style: textTheme.titleMedium?.copyWith(color: scheme.onPrimary),
           ),
           // 장바구니 화면으로 (흰 배경 버튼)
@@ -504,8 +525,10 @@ class _CartBar extends StatelessWidget {
               backgroundColor: scheme.onPrimary, // 흰 배경
               foregroundColor: scheme.primary, // 파란 글자
             ),
-            onPressed: () =>
-                Navigator.of(context).pushNamed(AppRoutes.kioskCart),
+            // 비어 있으면 막힘
+            onPressed: cart.isEmpty
+                ? null
+                : () => Navigator.of(context).pushNamed(AppRoutes.kioskCart),
             child: const Text('장바구니 보기'),
           ),
         ],
@@ -518,11 +541,16 @@ class _CartBar extends StatelessWidget {
 //
 // [import]
 //   package:flutter/material.dart     Scaffold·CustomScrollView·SliverGrid·LayoutBuilder 등
+//   package:provider/provider.dart    context.read·watch
 //   ../../app/app_routes.dart         /kiosk/option·/kiosk/cart 이동
 //   ../../app/app_theme.dart          pagePadding
-//   ../../models/menu_item.dart       MenuItem·formatWon (메뉴 칸·금액 글자)
+//   ../../models/menu_item.dart       MenuItem (메뉴 칸·가격 글자)
 //   ../../models/store.dart           Store·StoreLayout (카테고리·배치)
+//   ../../providers/cart_provider.dart     장바구니 개수·합계
+//   ../../providers/session_provider.dart  연습 중인 매장 (실전은 반대 배치)
 //   ../../services/data_loader.dart   매장 읽기
+//   ../../widgets/feedback_banner.dart  실수 피드백 카드
+//   ../../widgets/guide_bar.dart      공통 안내창
 //   ../../widgets/kiosk_button.dart   분류 버튼·메뉴 칸
 //   kiosk_start_screen.dart           argStore·argOrderType·dineIn·takeout
 //
@@ -532,7 +560,7 @@ class _CartBar extends StatelessWidget {
 //      ├─ AppBar                          '차근 카페 · 포장'
 //      └─ SafeArea
 //         └─ Column
-//            ├─ (⬜ GuideBar · FeedbackBanner 자리)
+//            ├─ GuideBar · FeedbackBanner  '지금 할 일' / 실전 미션 카드 · '괜찮아요!' 카드
 //            ├─ Expanded
 //            │  ├─ [탭형] Column
 //            │  │  ├─ _CategoryTabs       가로 스크롤 분류 버튼 ('tab:coffee')
@@ -543,7 +571,7 @@ class _CartBar extends StatelessWidget {
 //            │        └─ LayoutBuilder › CustomScrollView
 //            │           ├─ SliverGrid    _MenuTile ('menu:latte')  그림·이름·가격
 //            │           └─ (좁은 화면) _CartBar
-//            └─ (넓은 화면) _CartBar        '장바구니 0개 · 0원' + [장바구니 보기]
+//            └─ (넓은 화면) _CartBar        '장바구니 3개 · 10,500원' + [장바구니 보기]
 //
 //   열 수: 기기 폭 600 미만 2열 · 840 미만 3열 · 그 이상 4열 (p.13-4)
 //          칸 폭이 '메뉴 이름 네 글자'보다 좁아지면 열을 줄임 (글자 200%·사이드형)
@@ -551,7 +579,8 @@ class _CartBar extends StatelessWidget {
 //
 // [화면 흐름]
 //   /kiosk/start → /kiosk/menu (이 화면)  arguments {argStore, argOrderType}
-//   ├─ 분류 버튼 → 같은 화면에서 메뉴만 바꿈 (⬜ 엔진: 'tab:' 은 실수 아님)
+//   ├─ 분류 버튼 → 같은 화면에서 메뉴만 바꿈 (엔진: 'tab:' 은 실수 아님)
+//   ├─ 세션 진행 중이면 세션의 매장 (실전은 반대 배치, p.12-A)
 //   ├─ 메뉴 칸 → /kiosk/option  arguments {argStore, argMenu, argOrderType}
 //   └─ [장바구니 보기] → /kiosk/cart
 //
@@ -580,12 +609,12 @@ class _CartBar extends StatelessWidget {
 // │  ├─ _storeFuture                  매장 읽기
 // │  └─ _categoryId                   고른 카테고리 ID
 // └─ 메서드
-//    ├─ didChangeDependencies()  ✅  넘긴 값 읽기·매장 읽기 시작
+//    ├─ didChangeDependencies()  ✅  세션 매장 또는 넘긴 값으로 매장 읽기
 //    ├─ _selectCategory(categoryId)  ✅  분류 바꾸기
 //    ├─ _openMenu(menu)          ✅  옵션 화면으로
 //    ├─ _title(store)            ✅  제목줄 글자
 //    ├─ build()                  ✅  FutureBuilder + Scaffold
-//    └─ _buildBody(snapshot)     ⬜  배치별 메뉴판 (안내창 자리 대기)
+//    └─ _buildBody(snapshot)     ✅  안내창·배치별 메뉴판
 //
 // _CategoryTabs  탭형 분류 (StatelessWidget)
 // ├─ 프로퍼티
@@ -616,4 +645,4 @@ class _CartBar extends StatelessWidget {
 //
 // _CartBar  장바구니 막대 (StatelessWidget)
 // └─ 메서드
-//    └─ build()                  ⬜  지금은 0개·0원 (CartProvider 대기)
+//    └─ build()                  ✅  개수·합계·장바구니 보기 (비면 막힘)
