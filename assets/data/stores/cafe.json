@@ -1,6 +1,7 @@
 {
   "storeId": "cafe",
   "name": "차근 카페",
+  "layout": "tab",
   "defaultCategory": "coffee",
   "categories": [
     {

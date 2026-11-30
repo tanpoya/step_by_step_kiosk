@@ -34,6 +34,12 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+  provider: ^6.1.5+1
+  shared_preferences: ^2.5.6
+  flutter_tts: ^4.2.5
+  fl_chart: ^1.3.2
+  share_plus: ^13.3.1
+  intl: ^0.20.3
 
 dev_dependencies:
   flutter_test:
@@ -56,6 +62,14 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # 앱에 넣을 데이터·그림 폴더 (폴더 단위 등록 — 하위 폴더는 따로 적어야 함)
+  assets:
+    - assets/data/              # 미션 목록 missions.json
+    - assets/data/stores/       # 매장 메뉴판 cafe.json · burger.json
+    - assets/data/scenarios/    # 미션별 단계 시나리오 JSON
+    - assets/images/menu/       # 메뉴 그림
+    - assets/images/app/        # 앱 아이콘·로고 그림
 
   # To add assets to your application, add an assets section, like this:
   # assets:
