@@ -280,7 +280,7 @@ class _OrderTypeButton extends StatelessWidget {
 //                        └─ KioskButton › Column  그림·큰 글자·설명
 //
 // [화면 흐름]
-//   (⬜ /level 연습 모드 화면에서) → /kiosk/start (이 화면)  arguments {argStore}
+//   /level 연습 모드 화면 '○○ 시작' (세션 시작) → /kiosk/start (이 화면) — 매장은 세션에서
 //   매장/포장 → KioskButton (엔진에 묻기) → _choose → CartProvider.setOrderType
 //   → /kiosk/menu  arguments {argStore, argOrderType: 'dinein' | 'takeout'}
 //   뒤로 가기 → 이전 화면
@@ -288,7 +288,8 @@ class _OrderTypeButton extends StatelessWidget {
 // [쓰는 곳]
 //   lib/app/app_routes.dart                AppRoutes.kioskStart → KioskStartScreen
 //   lib/screens/kiosk/menu_screen.dart     argStore·argOrderType으로 넘긴 값 읽기
-//   lib/screens/level_screen.dart          (⬜ 3주차) 연습 시작 → 이 화면
+//   lib/screens/level_screen.dart          연습 시작 → 이 화면
+//   lib/screens/result_screen.dart         다시 하기 → 이 화면
 
 // ───────────────────────────── 멤버 정리 ─────────────────────────────
 //

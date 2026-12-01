@@ -116,7 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 // 읽기 상태에 따라 매장 카드 / 기다림 / 오류
                 ..._buildStoreArea(snapshot),
                 const SizedBox(height: 16), // 매장 카드와 오늘의 미션 사이 간격
-                // 오늘의 미션 카드 (⬜ 미션 모델 구현 후 실제 미션)
+                // 오늘의 미션 카드 (⬜ 오늘의 미션 고르는 규칙을 정한 뒤 실제 미션)
                 const _TodayMissionCard(),
               ],
             );
@@ -251,7 +251,7 @@ class _StoreCard extends StatelessWidget {
 }
 
 /// 오늘의 미션 카드 (StatelessWidget).
-/// ⬜ 미션 모델(임재혁 7번)·미션 읽기가 없어 지금은 '준비 중' 안내만 보여 준다.
+/// ⬜ 오늘의 미션을 어떻게 고를지(예: 아직 성공 못 한 가장 쉬운 미션) 정하지 않아 지금은 '준비 중' 안내만 보여 준다.
 ///    구현 후: 오늘의 미션 제목·난이도를 보여 주고, 누르면 미션 고르기로 (argStore·argMissionId 함께).
 class _TodayMissionCard extends StatelessWidget {
   /// 오늘의 미션 카드를 만든다.
@@ -363,4 +363,4 @@ class _TodayMissionCard extends StatelessWidget {
 //
 // _TodayMissionCard  오늘의 미션 카드 (StatelessWidget)
 // └─ 메서드
-//    └─ build()                  ⬜  지금은 준비 중 안내 (미션 모델 대기)
+//    └─ build()                  ⬜  지금은 준비 중 안내 (고르는 규칙 대기)

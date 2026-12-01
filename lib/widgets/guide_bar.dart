@@ -29,6 +29,8 @@ import '../providers/session_provider.dart';
 // 음성 안내 서비스 (안내 문구 읽기)
 import '../services/tts_service.dart';
 // 키오스크 공통 버튼 (팝업 답 버튼)
+// 실전 모드 대기 줄 막대 (분위기로만)
+import 'countdown_bar.dart';
 import 'kiosk_button.dart';
 
 /// 모든 키오스크 연습 화면 맨 위의 안내창 (StatefulWidget).
@@ -90,9 +92,19 @@ class _GuideBarState extends State<GuideBar> {
       if (session.showsGuide) _speakIfNew(session.eventGuide ?? event.message);
       return _EventPopup(session: session, event: event);
     }
-    // 실전 모드: 미션 카드만 (안내·음성 없음)
+    // 실전 모드: 미션 카드 + 대기 줄 (안내·음성·남은 시간 없음, p.13-2)
     if (!session.showsGuide) {
-      return _capHeight(context, _MissionCard(session: session));
+      return _capHeight(
+        context,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _MissionCard(session: session),
+            const CountdownBar(),
+          ],
+        ),
+      );
     }
 
     // 안내 문구: 지금 단계 안내
@@ -463,6 +475,7 @@ class _MissionCard extends StatelessWidget {
 //   ../models/mission.dart            MissionEvent (팝업 종류)
 //   ../providers/session_provider.dart  지금 단계·힌트·팝업·미션
 //   ../services/tts_service.dart      음성 읽기
+//   countdown_bar.dart                실전 대기 줄
 //   kiosk_button.dart                 팝업 답 버튼
 //
 // [위젯 트리 (build)]
@@ -472,7 +485,9 @@ class _MissionCard extends StatelessWidget {
 //   │  └─ Container (흰 알림창·굵은 파란 테두리) › Column
 //   │     ├─ Flexible › 스크롤 › '알림 · 세트 권유' · 팝업 문구 · (배우기) 💡 대처법
 //   │     └─ Wrap › KioskButton ×1~2   '예, 세트로'/'아니요' · '확인' · '적립하기'/'건너뛰기'
-//   ├─ [실전] _capHeight › _MissionCard  '실전 미션 · 안내 없이 해 보세요' + 미션 문장 + 확인 목록
+//   ├─ [실전] _capHeight › Column
+//   │  ├─ _MissionCard                 '실전 미션 · 안내 없이 해 보세요' + 미션 문장 + 확인 목록
+//   │  └─ CountdownBar                 '뒤에 3명이 기다려요 · 시간 제한은 없어요' (분위기로만)
 //   └─ [배우기·연습] _capHeight › Container (파란 안내창)
 //      (_capHeight: 최대 화면 높이 35%, 넘치면 안에서 스크롤)
 //      └─ Column
