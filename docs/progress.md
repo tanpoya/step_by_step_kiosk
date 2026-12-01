@@ -12,8 +12,8 @@
 - 매장·미션·시나리오 JSON 피드백 반영 완료 (`layout`, 버거 요청사항, events, 결제 방식·영수증, 별점/실전 시간 기준, 버거 어려움 미션)
 - 원본 코드는 참고만 하고 **새로 구현**, 구현 순서는 `docs/implementation_plan.md`의 1~42
 - **1주차 파일 1~18 구현 완료** — 필요한 파일이 없는 부분은 비워 둠 (`docs/pending_work.md`)
-- `main.dart` 연결 완료(Settings·Session·Cart Provider, 설정 테마·글자 배율·라우트) — 다만 연습을 시작하는 화면(36·37)이 아직 없어 앱에서 키오스크 화면까지는 못 들어감 (위젯 테스트로 세션을 직접 시작해 확인)
-- `flutter analyze` 0개
+- `main.dart` 연결 완료(Settings·Session·Cart Provider, 설정 테마·글자 배율·라우트) — **앱 안에서 시작 → 홈 → 미션 → 연습 모드 → 키오스크 → 결제 → 결과까지 이어짐**, 기록 화면(`/record`)만 임시 화면
+- `flutter analyze` 0개, `flutter test` 44개 통과 (2주차 파일 19~35 구현 완료)
 
 ## 앞으로 구현할 순서
 
@@ -53,10 +53,12 @@
 | 32 | `test/grader_test.dart` | 임재혁 | ✅ 37단계 (테스트 12개) |
 | 33 | `lib/widgets/star_rating.dart` | 임재혁 | ✅ 38단계 (피드백 3주차 별점 기준표 포함) |
 | 34 | `lib/screens/result_screen.dart` | 임재혁 | ✅ 39단계 (피드백 3주차 별점·실수·공유 포함) |
-| 35 | `test/session_provider_test.dart` | 임재혁 | ⬜ 다음 |
+| 35 | `test/session_provider_test.dart` | 임재혁 | ✅ 40단계 (테스트 16개) |
 | 38 | `lib/models/record.dart` | 임재혁 | ✅ 39단계 (34번과 함께 앞당김) |
 | 39 | `lib/services/record_repository.dart` | 임재혁 | ✅ 39단계 (34번과 함께 앞당김) |
-| 36·37·40·41·42 | 미션 고르기·연습 모드·기록 그래프·기록 화면·대기 줄 (3주차) | | ⬜ |
+| 36 | `lib/screens/mission_select_screen.dart` | 이진우 | ✅ 41단계 (피드백 3주차 난도 배지 포함) |
+| 37 | `lib/screens/level_screen.dart` | 이진우 | ✅ 42단계 (피드백 3주차 실전 설명 포함) |
+| 40·41·42 | 기록 그래프·기록 화면·대기 줄 (3주차) | | ⬜ 다음: 40 `widgets/record_chart.dart` |
 
 ---
 
@@ -521,3 +523,37 @@
 - `docs/pending_work.md`: 결과 화면을 '채운 것'으로, [기록 보기](41번 대기)·실제 공유(기기에서 확인) 항목 추가
 - 확인: `dart format` → `flutter analyze` 0개 → 남는 테스트 28개 통과 → 임시 테스트(기록: JSON 왕복·깨진 값·최근 300개·최고/마지막 성공, 결과 화면: 성공·처음 성공·기록 저장 글자 1·2배, 지난번 60초 기록 → '60초 빨라졌어요', 실패 → 다른 점·실수 내역·기록에 실수 종류 저장·다시 하기 → 키오스크 시작·장바구니 비움, 뒤로 가기 → 홈·세션 비움) 통과 후 삭제
   - 공유창은 테스트 환경에서 열 수 없어 버튼 표시까지만 확인
+
+### 40. SessionProvider 단위 테스트 구현 · 2주차 완료 (2026-12-01)
+
+- `test/session_provider_test.dart` 구현 (35/42) — 프로젝트에 남는 정식 테스트, 실제 미션·시나리오 사용, 16개 통과
+  - 정답 흐름: **미션 8개 × 모드 3개**를 정답대로(팝업이 뜨면 올바른 답) 누르면 실수 0으로 끝남 · 옵션 순서 무관·맞는 옵션 다시 누르기는 실수 아님 · 다시 하기
+  - 틀린 버튼: 배우기는 막고 힌트·강조 유지·카드 문구 · 연습·실전은 실행 · 실수는 단계마다 1번·종류별 기록 · **실수 아닌 행동**(탭·✕·수량 −·메뉴 더 담기) · 수량을 안 바꾸고 결제하면 수량 실수 · 세션 밖 free
+  - 모드별 기능: 배우기 안내·힌트·강조 항상 / 연습 힌트 버튼 → 힌트·강조·★★★ 조건에서 빠짐·다음 단계에서 숨김 / 실전 안내 없음·반대 배치·대기 줄 / **시간 제한 없음**(오래 걸려도 진행 중, 끝나면 시간 멈춤) — 헤더의 '제한 시간' 테스트는 p.13-2 기준 변경으로 바꿈
+  - **돌발 팝업**: 배우기 항상·대처법·올바른 답 강조·원치 않는 답 막고 실수 / 연습 무작위(`FixedRandom`로 고정)·팝업 중 다른 버튼 기다림 / 세션마다 한 번·미션에 없는 팝업은 안 뜸
+- `.gitignore`: `/android/build/` 추가 (앱 빌드 후 생긴 Gradle 결과물이 커밋에 섞이지 않게)
+- `docs/pending_work.md`: 빈 테스트 파일 없음 → `flutter test` 한 번으로 전체 실행
+- 확인: `dart format` → `flutter analyze` 0개 → `flutter test` 전체 44개 통과
+- **2주차 파일(19~35) 구현 완료**
+
+### 41. 미션 고르기 화면 구현 (2026-12-01)
+
+- `lib/screens/mission_select_screen.dart` 구현 (36/42)
+  - 넘겨받은 매장 ID(`HomeScreen.argStore`)로 매장·미션(`DataLoader.missionsFor`)·기록을 함께 읽어 '차근 버거 미션', 읽는 중 동그라미·실패 시 다시 시도
+  - `_MissionCard`: 배지 → 미션 문장 → 확인 목록 → '최고 기록 52초 ★★★'(`RecordRepository.bestOf`) / '아직 기록이 없어요' · 화살표, 누르면 `/level`에 Mission을 넘김
+  - **피드백 p.12-B 난도 배지** `_DifficultyBadge`: 쉬움(초록·막대 1)·보통(주황·막대 2)·어려움(빨강·막대 3) — 색·아이콘·글자를 함께
+  - 오늘의 미션(`HomeScreen.argMissionId`)이 있으면 맨 위에 '오늘의 미션' 배지·굵은 테두리, 나머지는 쉬움 → 어려움
+- `lib/app/app_routes.dart`: `/mission` → `MissionSelectScreen` (화면 11개)
+- `docs/pending_work.md`: 키오스크로 들어오는 길은 연습 모드 화면(37)만 남음
+- 확인: `dart format` → `flutter analyze` 0개(처음 `use_null_aware_elements` 안내 → 최고 기록 맵을 `m.id: ?…`로) → `flutter test` 44개 통과 → 임시 테스트(글자 1·2배 360×640: 버거 미션, 오늘의 미션 먼저, 난도 배지, 최고 기록 52초, '피클 빼고' 미션 → `/level`에 burger_m4) 통과 후 삭제
+
+### 42. 연습 모드 화면 구현 · 앱 흐름 처음부터 끝까지 연결 (2026-12-01)
+
+- `lib/screens/level_screen.dart` 구현 (37/42)
+  - 넘겨받은 Mission 카드('미션 · 어려움'·문장·확인 목록) + **배우기·연습·실전 카드**(`_ModeCard`: 아이콘·이름·설명 `PracticeMode.description`, 고른 카드는 굵은 테두리·채운 아이콘·✓) + '○○ 시작'
+  - **피드백 p.11·p.13-2:** 실전 설명은 '안내 없이 · 처음 보는 화면 · 돌발 팝업', 실전을 고르면 '배치가 평소와 달라요. 시간 제한은 없어요' 안내
+  - 처음 고른 모드는 배우기, 시작하면 장바구니 비우기 → `SessionProvider.start(미션, 모드)` → `/kiosk/start`, 실패하면 알림줄, 두 번 누름 막기
+- `lib/app/app_routes.dart`: `/level` → `LevelScreen` — 이제 `/record`만 임시 화면
+- `docs/pending_work.md`: '키오스크 화면으로 들어오는 길'을 '채운 것'으로
+- 확인: `dart format` → `flutter analyze` 0개 → `flutter test` 44개 통과 → **앱을 켜서 손가락으로만** 처음부터 끝까지 가는 임시 테스트 2개 통과 후 삭제
+  - cafe_m1 배우기 글자 1배 / burger_m4(피클 빼고·바코드) 배우기 글자 2배: 바로 시작하기 → 홈 매장 카드 → 미션 카드 → 배우기 시작 → 강조된 KioskButton만 차례로(팝업 답·결제 중 포함) → '미션 성공!'·'처음 성공했어요'·실수 0 → 홈으로 → '김영희님, 안녕하세요!'

@@ -15,3 +15,329 @@
 // 피드백 반영 (기획서_피드백반영.pdf)
 //   - [3주차] 실수로 세는/세지 않는 행동, 실전 시간 제한 삭제, 돌발 팝업 처리 테스트 추가 (p.13)
 // ======================================================================
+
+// Random (돌발 팝업을 띄울지 정하는 무작위 — 테스트에서는 고정)
+import 'dart:math';
+
+// test·expect·group (Flutter 테스트 도구, rootBundle로 assets 읽기)
+import 'package:flutter_test/flutter_test.dart';
+// 미션 모델 (연습 모드·팝업 종류)
+import 'package:step_by_step_kiosk/models/mission.dart';
+// 매장 모델 (실전 배치)
+import 'package:step_by_step_kiosk/models/store.dart';
+// 테스트할 엔진
+import 'package:step_by_step_kiosk/providers/session_provider.dart';
+// 데이터 로더 (실제 미션 읽기)
+import 'package:step_by_step_kiosk/services/data_loader.dart';
+
+/// 늘 같은 답을 내는 무작위 — [popups]가 true면 연습·실전에서도 팝업이 항상 뜸.
+class FixedRandom implements Random {
+  /// 고정 무작위를 만든다.
+  FixedRandom({required this.popups});
+
+  /// 팝업을 띄울지 (nextBool의 답).
+  final bool popups;
+
+  /// 반반 확률 대신 고정 답.
+  @override
+  bool nextBool() => popups;
+
+  /// 쓰지 않음 (0).
+  @override
+  double nextDouble() => 0;
+
+  /// 쓰지 않음 (0).
+  @override
+  int nextInt(int max) => 0;
+}
+
+/// 미션 ID로 세션을 시작한다 (실제 미션·시나리오·매장 파일).
+Future<SessionProvider> startSession(
+  String missionId,
+  PracticeMode mode, {
+  bool popups = false,
+}) async {
+  final mission = (await DataLoader.instance.missionById(missionId))!;
+  final session = SessionProvider(random: FixedRandom(popups: popups));
+  await session.start(mission, mode);
+  return session;
+}
+
+/// 지금 할 일을 정답대로 누른다 — 팝업이 떠 있으면 올바른 답.
+ActionResult pressCorrect(SessionProvider s) {
+  final event = s.pendingEvent;
+  if (event != null) {
+    return s.onAction(
+      SessionProvider.popupAction(
+        event,
+        SessionProvider.correctAnswers[event]!,
+      ),
+    );
+  }
+  return s.onAction(s.currentStep!.expect);
+}
+
+/// 테스트 시작점.
+void main() {
+  // rootBundle로 assets를 읽으려면 필요
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('정답 흐름', () {
+    test('미션 8개 × 모드 3개: 정답대로 누르면 실수 0으로 끝남 (팝업 포함)', () async {
+      final missions = await DataLoader.instance.loadMissions();
+      expect(missions.length, 8);
+      for (final m in missions) {
+        for (final mode in PracticeMode.values) {
+          final s = await startSession(m.id, mode, popups: true);
+          var guard = 0; // 무한 반복 방지
+          while (s.isRunning && guard++ < 50) {
+            expect(
+              pressCorrect(s),
+              ActionResult.correct,
+              reason: '${m.id} $mode',
+            );
+          }
+          expect(s.status, SessionStatus.finished, reason: '${m.id} $mode');
+          expect(s.mistakes, 0, reason: '${m.id} $mode');
+          expect(s.orderType, m.goal.orderType);
+        }
+      }
+    });
+
+    test('연달아 고르는 옵션은 순서가 바뀌어도 정답, 맞는 옵션을 다시 눌러도 실수 아님', () async {
+      // cafe_m2: 온도 → 사이즈 → 샷 순서
+      final s = await startSession('cafe_m2', PracticeMode.practice);
+      s.onAction('start:takeout');
+      s.onAction('menu:latte');
+      expect(s.onAction('opt:shot=1'), ActionResult.correct); // 샷 먼저
+      expect(s.onAction('opt:temp=ice'), ActionResult.correct);
+      expect(s.onAction('opt:temp=ice'), ActionResult.neutral); // 다시 누름
+      expect(s.currentStep!.id, 'size'); // 남은 것은 사이즈
+      expect(s.onAction('opt:size=L'), ActionResult.correct);
+      expect(s.currentStep!.id, 'add');
+      expect(s.mistakes, 0);
+    });
+
+    test('다시 하기: 같은 미션·모드로 처음부터 (실수·단계 초기화)', () async {
+      final s = await startSession('cafe_m1', PracticeMode.practice);
+      s.onAction('start:takeout'); // 실수
+      expect(s.mistakes, 1);
+      await s.restart();
+      expect(s.isRunning, isTrue);
+      expect(s.mistakes, 0);
+      expect(s.stepNumber, 1);
+    });
+  });
+
+  group('틀린 버튼', () {
+    test('배우기: 막고(applies false) 힌트·강조는 그대로, 카드 문구', () async {
+      final s = await startSession('cafe_m2', PracticeMode.learn);
+      final r = s.onAction('start:dinein'); // 미션은 포장
+      expect(r, ActionResult.wrongBlocked);
+      expect(r.applies, isFalse);
+      expect(s.visibleHint, isNotNull);
+      expect(s.highlightedAction, 'start:takeout');
+      expect(s.feedback, contains("'포장'"));
+      // 정답을 누르면 카드가 닫힘
+      expect(s.onAction('start:takeout'), ActionResult.correct);
+      expect(s.feedback, isNull);
+    });
+
+    test('연습·실전: 틀려도 실행(applies true)', () async {
+      for (final mode in [PracticeMode.practice, PracticeMode.real]) {
+        final s = await startSession('cafe_m2', mode);
+        final r = s.onAction('start:dinein');
+        expect(r, ActionResult.wrongAllowed, reason: '$mode');
+        expect(r.applies, isTrue);
+      }
+    });
+
+    test('실수는 단계마다 최대 1번, 종류별로 기록 (p.13-3)', () async {
+      final s = await startSession('cafe_m2', PracticeMode.learn);
+      s.onAction('start:dinein');
+      s.onAction('start:dinein'); // 같은 단계에서 또
+      expect(s.mistakes, 1);
+      expect(s.mistakeCounts, {MistakeKind.orderType: 1});
+      s.onAction('start:takeout');
+      s.onAction('menu:americano'); // 다른 단계에서 메뉴 실수
+      expect(s.mistakes, 2);
+      expect(s.mistakeCounts[MistakeKind.menu], 1);
+      expect(s.feedback, contains("'카페라떼'"));
+    });
+
+    test('실수 아님: 탭 넘기기·✕로 빼기·수량 −·메뉴 더 담기 (p.13-3)', () async {
+      final s = await startSession('cafe_m3', PracticeMode.practice);
+      s.onAction('start:dinein');
+      for (final a in [
+        'tab:dessert',
+        'cart:remove=latte',
+        'cart:dec=latte',
+        'cart:more',
+      ]) {
+        expect(s.onAction(a), ActionResult.neutral, reason: a);
+      }
+      expect(s.mistakes, 0);
+    });
+
+    test('수량을 안 바꾸고 결제하면 수량 실수', () async {
+      // cafe_m3: 바닐라라떼 2잔 → + 없이 결제하기
+      final s = await startSession('cafe_m3', PracticeMode.practice);
+      for (final a in [
+        'start:dinein',
+        'menu:vanilla_latte',
+        'opt:temp=ice',
+        'opt:size=M',
+        'opt:add',
+      ]) {
+        s.onAction(a);
+      }
+      expect(s.onAction('cart:pay'), ActionResult.wrongAllowed);
+      expect(s.mistakeCounts[MistakeKind.quantity], 1);
+    });
+
+    test('세션 밖에서는 자유롭게 실행 (free)', () async {
+      final s = await startSession('cafe_m1', PracticeMode.learn);
+      s.clear();
+      expect(s.onAction('menu:latte'), ActionResult.free);
+      expect(ActionResult.free.applies, isTrue);
+    });
+  });
+
+  group('모드별 기능', () {
+    test('배우기: 안내창·힌트·강조 항상, 힌트 버튼은 없음', () async {
+      final s = await startSession('cafe_m1', PracticeMode.learn);
+      expect(s.showsGuide, isTrue);
+      expect(s.visibleHint, isNotNull);
+      expect(s.highlightedAction, s.currentStep!.expect);
+      expect(s.canUseHint, isFalse);
+    });
+
+    test('연습: 힌트 버튼을 눌러야 힌트·강조, 힌트를 보면 ★★★ 조건에서 빠짐', () async {
+      final s = await startSession('cafe_m1', PracticeMode.practice);
+      expect(s.showsGuide, isTrue);
+      expect(s.visibleHint, isNull);
+      expect(s.highlightedAction, isNull);
+      expect(s.canUseHint, isTrue);
+      s.showHint();
+      expect(s.visibleHint, isNotNull);
+      expect(s.highlightedAction, s.currentStep!.expect);
+      expect(s.usedHint, isTrue);
+      pressCorrect(s); // 다음 단계에서는 힌트가 다시 숨음
+      expect(s.visibleHint, isNull);
+    });
+
+    test('실전: 안내·힌트·강조 없음, 처음 보는 배치, 대기 줄 (p.12-A·p.13-2)', () async {
+      final s = await startSession('cafe_m1', PracticeMode.real);
+      expect(s.showsGuide, isFalse);
+      expect(s.canUseHint, isFalse);
+      expect(s.highlightedAction, isNull);
+      expect(s.store!.layout, StoreLayout.side); // 카페는 원래 탭형
+      expect(s.queue, 3);
+    });
+
+    test('실전 시간 제한 없음: 오래 걸려도 진행 중, 걸린 시간은 기록만 (p.13-2)', () async {
+      final s = await startSession('cafe_m1', PracticeMode.real);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(s.isRunning, isTrue); // 시간 초과로 끝나지 않음
+      expect(s.elapsed.inMilliseconds, greaterThanOrEqualTo(250));
+      while (s.isRunning) {
+        pressCorrect(s);
+      }
+      final done = s.elapsed;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(s.elapsed, done); // 끝나면 시간이 멈춤
+    });
+  });
+
+  group('돌발 팝업 (p.12-C)', () {
+    test('배우기: 항상 뜨고 대처법·올바른 답 강조, 원치 않는 답은 막고 실수', () async {
+      final s = await startSession('cafe_m3', PracticeMode.learn); // 품절·포인트
+      s.onAction('start:dinein');
+      expect(s.pendingEvent, MissionEvent.soldOut); // 매장/포장 고른 뒤
+      expect(s.eventGuide, isNotNull);
+      expect(s.soldOutMenuName, isNotNull);
+      expect(s.highlightedAction, 'popup:sold_out=ok');
+      expect(s.onAction('popup:sold_out=no'), ActionResult.wrongBlocked);
+      expect(s.mistakeCounts[MistakeKind.popup], 1);
+      expect(s.onAction('popup:sold_out=ok'), ActionResult.correct);
+      expect(s.pendingEvent, isNull);
+    });
+
+    test('연습: 무작위 — 안 뜰 수도, 뜨면 다른 버튼은 기다림·대처법 없음', () async {
+      final quiet = await startSession('burger_m1', PracticeMode.practice);
+      for (final a in ['start:takeout', 'menu:bulgogi', 'opt:set=single']) {
+        quiet.onAction(a);
+      }
+      expect(quiet.pendingEvent, isNull); // 무작위로 안 뜸
+
+      final s = await startSession(
+        'burger_m1',
+        PracticeMode.practice,
+        popups: true,
+      );
+      for (final a in ['start:takeout', 'menu:bulgogi', 'opt:set=single']) {
+        s.onAction(a);
+      }
+      expect(s.pendingEvent, MissionEvent.setUpsell); // '단품' 고른 뒤 세트 권유
+      expect(s.eventGuide, isNull); // 연습은 대처법 안내 없음
+      expect(s.onAction('opt:add'), ActionResult.waitPopup); // 팝업 먼저
+      expect(ActionResult.waitPopup.applies, isFalse);
+      // 원치 않는 답 → 실수, 연습은 팝업을 닫고 넘어감
+      expect(s.onAction('popup:set_upsell=yes'), ActionResult.wrongAllowed);
+      expect(s.pendingEvent, isNull);
+      expect(s.onAction('opt:add'), ActionResult.correct);
+    });
+
+    test('같은 팝업은 세션마다 한 번, 미션에 없는 팝업은 안 뜸', () async {
+      // cafe_m1의 팝업은 포인트뿐 → 매장/포장 뒤 품절은 안 뜸
+      final s = await startSession('cafe_m1', PracticeMode.learn);
+      s.onAction('start:dinein');
+      expect(s.pendingEvent, isNull);
+      // 결제하기 뒤 포인트 한 번
+      while (s.currentStep!.expect != 'cart:pay') {
+        pressCorrect(s);
+      }
+      s.onAction('cart:pay');
+      expect(s.pendingEvent, MissionEvent.point);
+      pressCorrect(s);
+      expect(s.pendingEvent, isNull);
+    });
+  });
+}
+
+// ───────────────────────────── 파일 구조 ─────────────────────────────
+//
+// [import]
+//   dart:math                              Random (FixedRandom)
+//   package:flutter_test                   test·group·expect·바인딩
+//   models/mission.dart · store.dart       PracticeMode·MissionEvent·StoreLayout
+//   providers/session_provider.dart        테스트 대상
+//   services/data_loader.dart              실제 미션 읽기
+//
+// [동작 흐름]
+//   main
+//   ├─ group 정답 흐름      미션 8개 × 모드 3개 끝까지(팝업 포함·실수 0) · 옵션 순서 무관 · 다시 하기
+//   ├─ group 틀린 버튼      배우기 막기 · 연습/실전 실행 · 실수 단계마다 1번·종류별 · 실수 아닌 행동 · 수량 실수 · 세션 밖 free
+//   ├─ group 모드별 기능    배우기 안내·힌트 항상 · 연습 힌트 버튼 · 실전 안내 없음·반대 배치·대기 줄 · 시간 제한 없음
+//   └─ group 돌발 팝업      배우기 대처법·막기 · 연습 무작위·기다림 · 세션마다 한 번·미션에 없는 팝업
+//   ('제한 시간' 테스트는 기준이 바뀌어 '시간 제한 없음' 테스트로 바꿈 — p.13-2)
+//
+// [쓰는 곳]
+//   flutter test test/session_provider_test.dart
+
+// ───────────────────────────── 멤버 정리 ─────────────────────────────
+//
+// ✅ 구현됨   ⬜ 아직 빈 틀
+//
+// FixedRandom  늘 같은 답을 내는 무작위 (테스트용 Random)
+// ├─ 프로퍼티
+// │  └─ popups                        팝업을 띄울지
+// └─ 메서드
+//    ├─ nextBool()               ✅  고정 답
+//    ├─ nextDouble()             ✅  0
+//    └─ nextInt(max)             ✅  0
+//
+// (최상위 함수)
+// ├─ startSession(missionId, mode, popups)  ✅  세션 시작
+// ├─ pressCorrect(s)             ✅  정답(또는 팝업 올바른 답) 누르기
+// └─ main()                      ✅  테스트 16개 (그룹 4개)

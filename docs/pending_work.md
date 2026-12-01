@@ -19,9 +19,8 @@
 
 | 상태 | 위치 | 기다리는 파일 | 지금 처리 | 채울 때 할 일 |
 |---|---|---|---|---|
-| ⬜ | `lib/app/app_routes.dart` · `routes` | 각 화면 파일 (36~37, 41) | 화면 10개(`/start`·`/profile`·`/home`·`/settings`·`/kiosk/` 5개·`/result`)만 실제 화면, 나머지는 임시 화면 `_ComingSoonScreen` | 화면을 구현할 때마다 '구현된 화면'에 한 줄 추가 |
+| ⬜ | `lib/app/app_routes.dart` · `routes` | `screens/record_screen.dart` (임재혁 41) | `/record`만 임시 화면 `_ComingSoonScreen`, 나머지 12개는 실제 화면 | 화면을 구현할 때마다 '구현된 화면'에 한 줄 추가 |
 | ⬜ | `lib/screens/home_screen.dart` · `_TodayMissionCard` | 없음 (`mission.dart`·`DataLoader.missionById` 준비됨) | 흐린 '준비 중' 카드 (누를 수 없음) | 오늘의 미션 제목·난이도 표시, 누르면 `/mission`에 `argStore`·`argMissionId` 넘김 (오늘의 미션 고르는 규칙도 정하기) |
-| ⬜ | 키오스크 화면으로 들어오는 길 | `screens/mission_select_screen.dart` (이진우 36) · `screens/level_screen.dart` (37, 3주차) | 앱 안에서 세션을 시작해 `/kiosk/start`로 갈 버튼이 아직 없음 (위젯 테스트에서 세션을 직접 시작해 확인) | 연습 모드 화면에서 `CartProvider.clear` → `SessionProvider.start(미션, 모드)` → `/kiosk/start` |
 
 ## 코드 — 채운 것
 
@@ -41,6 +40,7 @@
 | `lib/screens/home_screen.dart` · 인사말 이름 | 33단계 |
 | `lib/screens/start_screen.dart` · 처음 실행이면 프로필로 | 34단계 |
 | 결과 화면 (채점·기록 저장·지난번과 비교·공유) — Record·RecordRepository를 앞당겨 구현 | 39단계 |
+| 키오스크 화면으로 들어오는 길 (홈 → 미션 고르기 → 연습 모드 → 키오스크) | 41·42단계 |
 
 | ⬜ | 결과 화면 [기록 보기] | `screens/record_screen.dart` (임재혁 41) | `/record`에 `{ResultScreen.argMissionId: 미션 ID}`를 넘기지만 임시 화면 | 기록 화면이 넘긴 미션을 바로 보여 주기 |
 | ⬜ | 결과 화면 [가족에게 자랑하기] 실제 공유 | 실제 기기 (Android) | 위젯 테스트에서는 공유창을 띄울 수 없어 버튼 표시까지만 확인 | 에뮬레이터·기기에서 결과 카드 그림 + 앱 소개 문장이 공유창에 나오는지 확인 |
@@ -56,7 +56,7 @@
 
 | 상태 | 위치 | 담당 | 지금 처리 | 할 일 |
 |---|---|---|---|---|
-| ⬜ | `test/session_provider_test.dart` | 임재혁 35 | 머리 주석만 있고 `main()`이 없어 `flutter test` 전체 실행 시 '불러오기 실패'로 나옴 | 각 파일 구현 (그 전까지는 `flutter test test/widget_test.dart test/cart_provider_test.dart test/grader_test.dart`처럼 따로 실행) |
+| ✅ | `test/session_provider_test.dart` | 임재혁 35 | 40단계 (16개) — 이제 `flutter test` 한 번으로 전체 44개 실행 | — |
 | ✅ | `test/cart_provider_test.dart` | 이진우 22 | 27단계 (14개) | — |
 | ✅ | `test/grader_test.dart` | 임재혁 32 | 37단계 (12개) | — |
 | ✅ | `test/widget_test.dart` | — | 34단계: 처음 실행(시작 → 글자 크기 → 이름 → 홈)·다시 실행(시작 → 홈) 2개 | — |
