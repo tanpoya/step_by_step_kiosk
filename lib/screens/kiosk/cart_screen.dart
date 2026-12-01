@@ -277,37 +277,44 @@ class _CartRow extends StatelessWidget {
               spacing: 8, // 가로 간격
               runSpacing: 8, // 줄 사이 간격
               children: [
+                // 작은 버튼은 IntrinsicWidth로 아이콘 크기만큼만 (없으면 줄 너비를 다 차지해 위아래로 쌓임)
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: 8,
                   children: [
                     // 수량 − (1개 아래로는 안 내려감, 실수 아님)
-                    KioskButton(
-                      action: 'cart:dec=$id',
-                      highlighted: fix == CartFix.decrease, // 많으면 − 빛내기
-                      onPressed: onDec,
-                      padding: const EdgeInsets.all(8),
-                      semanticLabel: '${item.menu.name} 수량 빼기',
-                      child: const Icon(Icons.remove_rounded),
+                    IntrinsicWidth(
+                      child: KioskButton(
+                        action: 'cart:dec=$id',
+                        highlighted: fix == CartFix.decrease, // 많으면 − 빛내기
+                        onPressed: onDec,
+                        padding: const EdgeInsets.all(8),
+                        semanticLabel: '${item.menu.name} 수량 빼기',
+                        child: const Icon(Icons.remove_rounded),
+                      ),
                     ),
                     // 지금 수량
                     Text('${item.qty}', style: textTheme.titleLarge),
                     // 수량 +
-                    KioskButton(
-                      action: 'cart:inc=$id',
-                      onPressed: onInc,
-                      padding: const EdgeInsets.all(8),
-                      semanticLabel: '${item.menu.name} 수량 더하기',
-                      child: const Icon(Icons.add_rounded),
+                    IntrinsicWidth(
+                      child: KioskButton(
+                        action: 'cart:inc=$id',
+                        onPressed: onInc,
+                        padding: const EdgeInsets.all(8),
+                        semanticLabel: '${item.menu.name} 수량 더하기',
+                        child: const Icon(Icons.add_rounded),
+                      ),
                     ),
                     // 삭제 ✕ (실수 아님 — 스스로 고치기)
-                    KioskButton(
-                      action: 'cart:remove=$id',
-                      highlighted: fix == CartFix.remove, // 미션에 없으면 ✕ 빛내기
-                      onPressed: onRemove,
-                      padding: const EdgeInsets.all(8),
-                      semanticLabel: '${item.menu.name} 빼기',
-                      child: const Icon(Icons.close_rounded),
+                    IntrinsicWidth(
+                      child: KioskButton(
+                        action: 'cart:remove=$id',
+                        highlighted: fix == CartFix.remove, // 미션에 없으면 ✕ 빛내기
+                        onPressed: onRemove,
+                        padding: const EdgeInsets.all(8),
+                        semanticLabel: '${item.menu.name} 빼기',
+                        child: const Icon(Icons.close_rounded),
+                      ),
                     ),
                   ],
                 ),

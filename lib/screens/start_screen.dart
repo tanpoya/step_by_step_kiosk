@@ -73,8 +73,10 @@ class _StartScreenState extends State<StartScreen> {
               padding: const EdgeInsets.all(AppTheme.pagePadding), // 가장자리 여백
               child: ConstrainedBox(
                 // 내용이 짧아도 화면 높이만큼은 차지 (버튼을 아래로 보내기 위해)
+                // 앱이 막 켜질 때 첫 그림은 화면 높이가 0이라 음수가 되지 않게 0 이상으로
                 constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight - AppTheme.pagePadding * 2,
+                  minHeight: (constraints.maxHeight - AppTheme.pagePadding * 2)
+                      .clamp(0.0, double.infinity),
                 ),
                 child: IntrinsicHeight(
                   child: Column(
