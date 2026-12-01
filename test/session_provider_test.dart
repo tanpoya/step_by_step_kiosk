@@ -302,6 +302,76 @@ void main() {
       pressCorrect(s);
       expect(s.pendingEvent, isNull);
     });
+
+    test('연습: 팝업에서 힌트를 보면 대처법·올바른 답 강조 (p.12-C 연습: 무작위 + 힌트)', () async {
+      final s = await startSession(
+        'cafe_m3',
+        PracticeMode.practice,
+        popups: true,
+      );
+      s.onAction('start:dinein');
+      expect(s.pendingEvent, MissionEvent.soldOut);
+      expect(s.eventGuide, isNull); // 힌트 전에는 대처법 없음
+      expect(s.highlightedAction, isNull);
+      expect(s.canUseHint, isTrue); // 팝업 중에도 힌트 버튼
+      s.showHint();
+      expect(s.eventGuide, isNotNull);
+      expect(s.highlightedAction, 'popup:sold_out=ok');
+      expect(s.usedHint, isTrue);
+      pressCorrect(s); // 팝업을 닫으면 힌트도 닫힘
+      expect(s.eventGuide, isNull);
+      expect(s.visibleHint, isNull);
+    });
+  });
+
+  group('고칠 버튼 빛내기 (p.10 실수 피드백)', () {
+    test('연습: 옵션을 다르게 고르면 맞는 옵션이 빛나고, 고치면 꺼짐', () async {
+      final s = await startSession('cafe_m2', PracticeMode.practice);
+      s.onAction('start:takeout');
+      s.onAction('menu:latte');
+      expect(s.highlightedAction, isNull); // 실수 전에는 없음
+      expect(s.onAction('opt:temp=hot'), ActionResult.wrongAllowed);
+      expect(s.highlightedAction, 'opt:temp=ice'); // 고칠 버튼
+      expect(s.onAction('opt:temp=ice'), ActionResult.correct);
+      expect(s.highlightedAction, isNull);
+    });
+
+    test('연습: 수량을 너무 늘리면 − 가 빛나고, 줄이면 꺼짐', () async {
+      final s = await startSession('cafe_m3', PracticeMode.practice);
+      for (final a in [
+        'start:dinein',
+        'menu:vanilla_latte',
+        'opt:temp=ice',
+        'opt:size=M',
+        'opt:add',
+        'cart:inc=vanilla_latte', // 2잔 (정답)
+      ]) {
+        s.onAction(a);
+      }
+      expect(
+        s.onAction('cart:inc=vanilla_latte'),
+        ActionResult.wrongAllowed,
+      ); // 3잔
+      expect(s.highlightedAction, 'cart:dec=vanilla_latte');
+      expect(s.onAction('cart:dec=vanilla_latte'), ActionResult.neutral);
+      expect(s.highlightedAction, isNull);
+    });
+
+    test('실전은 빛내지 않음 (안내 없이), 기본값(일반 우유)을 다시 눌러도 실수 아님', () async {
+      final s = await startSession('cafe_m2', PracticeMode.real);
+      s.onAction('start:takeout');
+      s.onAction('menu:latte');
+      s.onAction('opt:temp=hot');
+      expect(s.highlightedAction, isNull);
+      final before = s.mistakes;
+      expect(s.onAction('opt:milk=regular'), ActionResult.neutral);
+      expect(s.onAction('opt:syrup=none'), ActionResult.neutral);
+      expect(s.mistakes, before);
+      expect(
+        s.onAction('opt:milk=soy'),
+        ActionResult.wrongAllowed,
+      ); // 미션에 없는 두유는 실수
+    });
   });
 }
 
@@ -319,7 +389,8 @@ void main() {
 //   ├─ group 정답 흐름      미션 8개 × 모드 3개 끝까지(팝업 포함·실수 0) · 옵션 순서 무관 · 다시 하기
 //   ├─ group 틀린 버튼      배우기 막기 · 연습/실전 실행 · 실수 단계마다 1번·종류별 · 실수 아닌 행동 · 수량 실수 · 세션 밖 free
 //   ├─ group 모드별 기능    배우기 안내·힌트 항상 · 연습 힌트 버튼 · 실전 안내 없음·반대 배치·대기 줄 · 시간 제한 없음
-//   └─ group 돌발 팝업      배우기 대처법·막기 · 연습 무작위·기다림 · 세션마다 한 번·미션에 없는 팝업
+//   ├─ group 돌발 팝업      배우기 대처법·막기 · 연습 무작위·기다림 · 세션마다 한 번·미션에 없는 팝업 · 연습 팝업 힌트
+//   └─ group 고칠 버튼 빛내기  연습 옵션 실수 → 맞는 옵션 · 수량 많음 → − · 실전은 없음 · 기본값 다시 누르기
 //   ('제한 시간' 테스트는 기준이 바뀌어 '시간 제한 없음' 테스트로 바꿈 — p.13-2)
 //
 // [쓰는 곳]
@@ -340,4 +411,4 @@ void main() {
 // (최상위 함수)
 // ├─ startSession(missionId, mode, popups)  ✅  세션 시작
 // ├─ pressCorrect(s)             ✅  정답(또는 팝업 올바른 답) 누르기
-// └─ main()                      ✅  테스트 16개 (그룹 4개)
+// └─ main()                      ✅  테스트 20개 (그룹 5개)

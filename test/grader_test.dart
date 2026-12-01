@@ -32,6 +32,8 @@ import 'package:step_by_step_kiosk/models/mission.dart';
 import 'package:step_by_step_kiosk/models/store.dart';
 // 실수 종류 (실수 내역 전달 확인)
 import 'package:step_by_step_kiosk/providers/session_provider.dart';
+// 장바구니 화면의 고칠 버튼 판단 (채점과 같은 기준)
+import 'package:step_by_step_kiosk/screens/kiosk/cart_screen.dart';
 
 /// assets 파일을 JSON으로 읽기.
 dynamic readJson(String path) => jsonDecode(File(path).readAsStringSync());
@@ -243,6 +245,51 @@ void main() {
       ]);
     });
   });
+
+  group('기본값·고칠 버튼', () {
+    test('일반 우유·시럽 없음은 목표에 없어도 같은 주문, 두유는 다른 옵션', () {
+      final plain = CartItem.fromSelection(cafe, cafe.menuById('latte')!, {
+        'temp': 'ice',
+        'size': 'L',
+        'shot': '1',
+        'milk': 'regular', // 옵션 화면이 미리 고르는 값
+        'syrup': 'none',
+      });
+      expect(gradeWith(latteMission, [plain]).success, isTrue);
+      expect(plain.optionText, 'ICE · L · 1샷 추가'); // '일반'은 글자에서 뺌
+      final soy = CartItem.fromSelection(cafe, cafe.menuById('latte')!, {
+        'temp': 'ice',
+        'size': 'L',
+        'shot': '1',
+        'milk': 'soy',
+      });
+      expect(
+        gradeWith(latteMission, [soy]).diffs.single.kind,
+        GradeDiffKind.option,
+      );
+    });
+
+    test('장바구니 고칠 버튼 (p.10): 미션에 없는 줄 ✕, 많은 수량 −, 맞으면 없음', () {
+      final cake = CartItem.fromSelection(
+        cafe,
+        cafe.menuById('cheesecake')!,
+        {},
+      );
+      final items = [latte(qty: 2), cake];
+      expect(
+        CartScreen.fixFor(items[0], items, latteMission),
+        CartFix.decrease,
+      );
+      expect(CartScreen.fixFor(cake, items, latteMission), CartFix.remove);
+      expect(CartScreen.fixFor(latte(), [latte()], latteMission), isNull);
+      expect(
+        CartScreen.fixFor(latte(temp: 'hot'), [
+          latte(temp: 'hot'),
+        ], latteMission),
+        CartFix.remove, // 옵션이 다른 줄도 빼고 다시 담기
+      );
+    });
+  });
 }
 
 // ───────────────────────────── 파일 구조 ─────────────────────────────
@@ -253,12 +300,14 @@ void main() {
 //   engine/grader.dart                     테스트 대상
 //   models/cart_item·mission·store         테스트 데이터
 //   providers/session_provider.dart        MistakeKind
+//   screens/kiosk/cart_screen.dart         CartScreen.fixFor·CartFix
 //
 // [동작 흐름]
 //   main
 //   ├─ 실제 미션 8개·매장 2곳 읽기, perfectCart(미션) = 목표 그대로 담은 장바구니
 //   ├─ group 성공·별점   미션 8개 정답 → ★★★ · 별점 기준표 4단계 · 시간은 별점에 안 들어감 · 실수 내역 전달
-//   └─ group 틀린 주문   매장/포장 · 빠진 메뉴 · 미션에 없는 메뉴 · 옵션(카페·버거 요청사항) · 수량(두 줄 합산) · 결제·영수증 · 빈 장바구니
+//   ├─ group 틀린 주문   매장/포장 · 빠진 메뉴 · 미션에 없는 메뉴 · 옵션(카페·버거 요청사항) · 수량(두 줄 합산) · 결제·영수증 · 빈 장바구니
+//   └─ group 기본값·고칠 버튼  일반 우유·시럽 없음은 같은 주문 · 두유는 옵션 차이 · CartScreen.fixFor ✕/−
 //   ('시간 초과는 실패' 테스트는 기준이 바뀌어 두지 않음 — p.13-2)
 //
 // [쓰는 곳]
@@ -270,7 +319,7 @@ void main() {
 //
 // (최상위 함수)
 // ├─ readJson(path)              ✅  assets JSON 읽기
-// └─ main()                      ✅  테스트 12개 (그룹 2개)
+// └─ main()                      ✅  테스트 14개 (그룹 3개)
 //    ├─ missionOf(id)            ✅  ID로 미션 찾기
 //    ├─ perfectCart(m)           ✅  정답 장바구니
 //    ├─ gradeWith(m, items, mistakes, usedHint)  ✅  미션대로 결제한 채점

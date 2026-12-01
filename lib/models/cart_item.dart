@@ -51,8 +51,9 @@ class CartItem {
     return CartItem(menu: menu, options: options, qty: qty, groups: groups);
   }
 
-  /// '고르지 않은 것과 같은' 선택지 ID — 옵션 글자에서 뺀다 (요청 없음 'none', 샷 추가 안 함 '0').
-  static const Set<String> emptyChoiceIds = {'none', '0'};
+  /// '고르지 않은 것과 같은' 선택지 ID — 옵션 글자에서 빼고, 채점에서는 목표에 없어도 같은 주문으로 본다
+  /// (요청 없음·시럽 추가 안 함 'none', 샷 추가 안 함 '0', 일반 우유 'regular').
+  static const Set<String> emptyChoiceIds = {'none', '0', 'regular'};
 
   /// 담은 메뉴.
   final MenuItem menu;

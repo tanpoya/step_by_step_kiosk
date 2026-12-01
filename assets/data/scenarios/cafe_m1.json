@@ -15,7 +15,7 @@
       "screen": "menu",
       "guide": "'아메리카노'를 눌러 보세요",
       "expect": "menu:americano",
-      "hint": "커피 탭 첫째 줄 왼쪽에 있어요"
+      "hint": "위쪽 '커피' 탭에 있는 메뉴예요. '아메리카노' 이름을 찾아요"
     },
     {
       "id": "temp",

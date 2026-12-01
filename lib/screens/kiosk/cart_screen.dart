@@ -40,6 +40,15 @@ import '../../widgets/kiosk_button.dart';
 // 메뉴 화면 (좁은 화면 기준 compactHeight)
 import 'menu_screen.dart';
 
+/// 장바구니 줄에서 빛낼 고치는 버튼 (연습 모드, 기획서 p.10).
+enum CartFix {
+  /// ✕ — 미션에 없는 줄.
+  remove,
+
+  /// − — 수량이 미션보다 많음.
+  decrease,
+}
+
 /// [화면 9] 장바구니 화면 (StatefulWidget).
 /// 목록·합계는 CartProvider에서 읽고, 화면 안 상태는 '결제 전 확인' 안내를 닫았는지뿐이다.
 class CartScreen extends StatefulWidget {
@@ -76,6 +85,20 @@ class CartScreen extends StatefulWidget {
       if (!inGoal) return "'${item.menu.name}'은(는) 미션에 없어요. ✕로 빼 주세요";
     }
     return null; // 미션과 같음
+  }
+
+  /// 이 줄을 고치려면 빛낼 버튼 — 미션에 없는 줄은 ✕, 수량이 많으면 −, 맞으면 null (기획서 p.10).
+  static CartFix? fixFor(CartItem item, List<CartItem> items, Mission mission) {
+    // 이 줄과 짝이 되는 목표 메뉴 (같은 메뉴·같은 옵션)
+    final goal = mission.goal.items
+        .where((g) => g.menuId == item.menuId && Grader.sameOptions(item, g))
+        .firstOrNull;
+    if (goal == null) return CartFix.remove; // 미션에 없는 줄 → ✕
+    // 같은 목표에 짝지어진 줄들의 수량 합
+    final qty = items
+        .where((i) => i.menuId == goal.menuId && Grader.sameOptions(i, goal))
+        .fold(0, (sum, i) => sum + i.qty);
+    return qty > goal.qty ? CartFix.decrease : null; // 많으면 −
   }
 
   /// 화면 상태 객체 만들기.
@@ -118,6 +141,8 @@ class _CartScreenState extends State<CartScreen> {
         : null;
     // 닫은 문구와 같으면 숨김
     final shownAdvice = advice == _dismissedAdvice ? null : advice;
+    // 연습 모드: 고칠 버튼 빛내기 (배우기는 정답이 빛나고, 실전은 안내 없음)
+    final showFix = session.isRunning && session.mode == PracticeMode.practice;
 
     // 좁은 화면이면 아래 버튼 막대를 목록 끝에 넣어 스크롤 (메뉴 화면과 같은 규칙)
     final compact =
@@ -164,6 +189,9 @@ class _CartScreenState extends State<CartScreen> {
                   for (final item in cart.items)
                     _CartRow(
                       item: item,
+                      fix: showFix
+                          ? CartScreen.fixFor(item, cart.items, mission!)
+                          : null,
                       onInc: () => cart.increment(item.key),
                       onDec: () => cart.decrement(item.key),
                       onRemove: () => cart.remove(item.key),
@@ -190,7 +218,11 @@ class _CartRow extends StatelessWidget {
     required this.onInc,
     required this.onDec,
     required this.onRemove,
+    this.fix,
   });
+
+  /// 빛낼 고치는 버튼 (연습 모드에서 미션과 다를 때, 없으면 null).
+  final CartFix? fix;
 
   /// 보여 줄 줄.
   final CartItem item;
@@ -252,6 +284,7 @@ class _CartRow extends StatelessWidget {
                     // 수량 − (1개 아래로는 안 내려감, 실수 아님)
                     KioskButton(
                       action: 'cart:dec=$id',
+                      highlighted: fix == CartFix.decrease, // 많으면 − 빛내기
                       onPressed: onDec,
                       padding: const EdgeInsets.all(8),
                       semanticLabel: '${item.menu.name} 수량 빼기',
@@ -270,6 +303,7 @@ class _CartRow extends StatelessWidget {
                     // 삭제 ✕ (실수 아님 — 스스로 고치기)
                     KioskButton(
                       action: 'cart:remove=$id',
+                      highlighted: fix == CartFix.remove, // 미션에 없으면 ✕ 빛내기
                       onPressed: onRemove,
                       padding: const EdgeInsets.all(8),
                       semanticLabel: '${item.menu.name} 빼기',
@@ -393,7 +427,7 @@ class _BottomBar extends StatelessWidget {
 //      │  ├─ FeedbackBanner             '괜찮아요!' (목록과 함께 스크롤)
 //      │  ├─ (미션과 다르면) FeedbackBanner(message)   결제 전 확인 — [알겠어요]로 닫기
 //      │  ├─ (비었으면) '장바구니가 비었어요'
-//      │  ├─ _CartRow ×n
+//      │  ├─ _CartRow ×n               (연습: 미션에 없는 줄 ✕ · 많은 수량 − 빛내기, p.10)
 //      │  │  └─ Card › Column  이름 · 옵션 · '한 개 5,000원'
 //      │  │     └─ Wrap  [−] 수량 [+] [✕] … 줄 합계
 //      │  │         'cart:dec=latte' · 'cart:inc=latte' · 'cart:remove=latte'
@@ -415,9 +449,14 @@ class _BottomBar extends StatelessWidget {
 //
 // ✅ 구현됨   ⬜ 아직 빈 틀
 //
+// CartFix  빛낼 고치는 버튼 (enum)
+// └─ 프로퍼티
+//    └─ remove · decrease              ✕ · −
+//
 // CartScreen  [화면 9] 장바구니 화면 (StatefulWidget)
 // └─ 메서드
 //    ├─ adviceFor(items, mission)  ✅  결제 전 확인 문구
+//    ├─ fixFor(item, items, mission)  ✅  줄에서 빛낼 고치는 버튼
 //    └─ createState()            ✅  상태 객체 만들기
 //
 // _CartScreenState  장바구니 화면 상태
@@ -431,6 +470,7 @@ class _BottomBar extends StatelessWidget {
 // _CartRow  장바구니 한 줄 (StatelessWidget)
 // ├─ 프로퍼티
 // │  ├─ item                          보여 줄 줄
+// │  ├─ fix                           빛낼 고치는 버튼
 // │  └─ onInc · onDec · onRemove      +/−/✕
 // └─ 메서드
 //    └─ build()                  ✅  이름·옵션·수량 버튼·합계
