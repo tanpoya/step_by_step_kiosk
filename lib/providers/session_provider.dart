@@ -29,6 +29,8 @@ import 'package:flutter/foundation.dart';
 
 // 시나리오 로더 (미션의 단계 목록 읽기)
 import '../engine/scenario_loader.dart';
+// 장바구니 항목 (고르지 않은 것과 같은 선택지 ID — 기본값 다시 누르기)
+import '../models/cart_item.dart';
 // 미션 모델 (연습 모드·목표 주문·팝업 종류)
 import '../models/mission.dart';
 // 단계 정의 모델 (정답 판단·행동 문자열 나누기)
@@ -175,6 +177,10 @@ class SessionProvider extends ChangeNotifier {
   /// 힌트를 보여 주는 중인지 (연습 모드).
   bool _hintVisible = false;
 
+  /// 연습 모드에서 실수한 뒤 빛낼 '고치는 행동' (예: 맞는 옵션 'opt:temp=ice', 수량 − 'cart:dec=latte').
+  /// 고치거나 다음 단계로 가면 지움 (기획서 p.10 '고칠 버튼을 빛나게').
+  String? _fixAction;
+
   /// 힌트를 본 횟수.
   int _hintsUsed = 0;
 
@@ -257,9 +263,11 @@ class SessionProvider extends ChangeNotifier {
   /// 안내창을 보여 줄지 (배우기·연습, 실전은 미션 카드만) (게터).
   bool get showsGuide => isRunning && _mode.showsGuide;
 
-  /// 힌트 버튼을 쓸 수 있는지 (연습 모드에서 진행 중) (게터).
+  /// 힌트 버튼을 쓸 수 있는지 (연습 모드에서 진행 중, 팝업이 떠 있으면 팝업 대처법 힌트) (게터).
   bool get canUseHint =>
-      isRunning && _mode.canUseHint && (currentStep?.hasHint ?? false);
+      isRunning &&
+      _mode.canUseHint &&
+      (_pendingEvent != null || (currentStep?.hasHint ?? false));
 
   /// 지금 보여 줄 힌트 (배우기는 항상, 연습은 힌트를 눌렀을 때) (게터).
   String? get visibleHint {
@@ -269,28 +277,33 @@ class SessionProvider extends ChangeNotifier {
     return null;
   }
 
-  /// 굵은 테두리로 강조할 행동 — 배우기는 항상, 연습은 힌트를 봤을 때, 실전은 없음 (게터).
-  /// 팝업이 떠 있으면 팝업의 올바른 답 (배우기에서만).
+  /// 굵은 테두리로 강조할 행동 (게터).
+  /// - 배우기: 항상 지금 할 일 (팝업이면 올바른 답)
+  /// - 연습: 힌트를 봤을 때 지금 할 일·팝업 답, 실수한 뒤에는 고치는 행동 (p.10)
+  /// - 실전: 없음 (안내 없이)
   String? get highlightedAction {
     if (!isRunning) return null;
     final event = _pendingEvent;
     if (event != null) {
-      // 팝업 대처법은 배우기에서만 알려 줌
-      return _mode == PracticeMode.learn
+      // 팝업 대처법은 배우기, 또는 연습에서 힌트를 봤을 때 (p.12-C)
+      return _mode == PracticeMode.learn || _hintVisible
           ? popupAction(event, correctAnswers[event]!)
           : null;
     }
     if (_mode == PracticeMode.learn || _hintVisible) return currentStep?.expect;
+    // 연습: 실수한 뒤 고칠 버튼 빛내기
+    if (_mode == PracticeMode.practice) return _fixAction;
     return null;
   }
 
   /// 지금 떠 있는 돌발 팝업 (게터).
   MissionEvent? get pendingEvent => _pendingEvent;
 
-  /// 팝업 대처법 안내 (배우기에서만, 그 외 null) (게터).
+  /// 팝업 대처법 안내 — 배우기는 항상, 연습은 힌트를 봤을 때 (p.12-C '연습: 무작위 + 힌트'), 실전은 없음 (게터).
   String? get eventGuide {
     final event = _pendingEvent;
-    if (event == null || _mode != PracticeMode.learn) return null;
+    if (event == null) return null;
+    if (_mode != PracticeMode.learn && !_hintVisible) return null;
     return switch (event) {
       MissionEvent.setUpsell => "미션은 단품이에요. '아니요'를 눌러 주세요",
       MissionEvent.soldOut => "품절된 메뉴는 고를 수 없어요. '확인'을 누르고 미션 메뉴를 골라요",
@@ -388,7 +401,14 @@ class SessionProvider extends ChangeNotifier {
     if (matched != null) return _accept(matched, action);
 
     // 실수가 아닌 행동인지
-    if (_isNeutral(action)) return ActionResult.neutral;
+    if (_isNeutral(action)) {
+      // 빛내던 고치는 행동을 했으면 빛내기 끄기
+      if (action == _fixAction) {
+        _fixAction = null;
+        notifyListeners();
+      }
+      return ActionResult.neutral;
+    }
 
     // 틀린 행동
     return _reject(action);
@@ -418,6 +438,7 @@ class SessionProvider extends ChangeNotifier {
     _mistakeCounts.clear();
     _feedback = null;
     _hintVisible = false;
+    _fixAction = null;
     _hintsUsed = 0;
     _orderType = null;
     _pendingEvent = null;
@@ -458,8 +479,14 @@ class SessionProvider extends ChangeNotifier {
     final group = StepDef.optionGroupOf(action);
     if (group != null) {
       final choice = value.substring(group.length + 1);
-      return _mission?.goal.items.any((g) => g.options[group] == choice) ??
-          false;
+      final goals = _mission?.goal.items ?? const [];
+      // 목표에 적힌 값과 같거나, 목표에 없는 그룹에서 '고르지 않은 것과 같은' 값(일반 우유·시럽 없음 등)
+      return goals.any(
+        (g) =>
+            g.options[group] == choice ||
+            (!g.options.containsKey(group) &&
+                CartItem.emptyChoiceIds.contains(choice)),
+      );
     }
     return false;
   }
@@ -469,6 +496,7 @@ class SessionProvider extends ChangeNotifier {
     _done.add(index); // 단계 끝
     _feedback = null; // 고쳤으니 카드 닫기
     _hintVisible = false; // 다음 단계는 힌트 다시 숨김
+    _fixAction = null; // 고쳤으니 빛내기 끄기
     // 매장/포장 기억
     if (StepDef.typeOf(action) == 'start') _orderType = StepDef.valueOf(action);
     // 이 행동 뒤에 띄울 팝업
@@ -492,6 +520,8 @@ class SessionProvider extends ChangeNotifier {
     }
     // '괜찮아요' 카드 문구
     _feedback = _feedbackText(kind, step);
+    // 연습: 고칠 버튼을 빛내기 (배우기는 정답이 이미 빛나고, 실전은 안내 없음)
+    if (_mode == PracticeMode.practice) _fixAction = _fixFor(action);
     // 배우기는 막음 (힌트·강조는 이미 보임), 연습·실전은 실행
     final result = _mode.blocksWrong
         ? ActionResult.wrongBlocked
@@ -508,6 +538,7 @@ class SessionProvider extends ChangeNotifier {
     if (action == popupAction(event, correctAnswers[event]!)) {
       _pendingEvent = null;
       _feedback = null;
+      _hintVisible = false; // 팝업 힌트는 팝업과 함께 닫음
       notifyListeners();
       return ActionResult.correct;
     }
@@ -547,6 +578,27 @@ class SessionProvider extends ChangeNotifier {
     if (_mode.randomEvents && !_random.nextBool()) return;
     _shownEvents.add(event);
     _pendingEvent = event;
+  }
+
+  /// 틀린 행동을 고치는 행동 (연습 모드에서 빛낼 버튼, 없으면 null).
+  /// - 옵션을 다르게 고름 → 그 그룹의 목표 값 ('opt:temp=hot' → 'opt:temp=ice')
+  /// - 수량을 너무 많이 늘림 → 수량 − ('cart:inc=latte' → 'cart:dec=latte')
+  /// 미션에 없는 메뉴를 담은 경우의 ✕는 장바구니 화면이 장바구니를 보고 빛낸다.
+  String? _fixFor(String action) {
+    final group = StepDef.optionGroupOf(action);
+    if (group != null) {
+      // 목표에서 같은 그룹의 값
+      for (final g in _mission?.goal.items ?? const <GoalItem>[]) {
+        final want = g.options[group];
+        if (want != null) return 'opt:$group=$want';
+      }
+      return null;
+    }
+    final value = StepDef.valueOf(action);
+    if (StepDef.typeOf(action) == 'cart' && value.startsWith('inc=')) {
+      return 'cart:dec=${value.substring(4)}';
+    }
+    return null;
   }
 
   /// 틀린 행동의 실수 종류 (p.13-3).
@@ -627,6 +679,7 @@ class SessionProvider extends ChangeNotifier {
 //   dart:math                            Random (무작위 팝업)
 //   package:flutter/foundation.dart      ChangeNotifier
 //   ../engine/scenario_loader.dart       단계 목록 읽기
+//   ../models/cart_item.dart             emptyChoiceIds (기본값 다시 누르기는 실수 아님)
 //   ../models/mission.dart               PracticeMode·MissionEvent·목표 주문
 //   ../models/step_def.dart              matches·typeOf·optionGroupOf
 //   ../models/store.dart                 메뉴 이름·실전 배치 (withLayout)
@@ -647,14 +700,14 @@ class SessionProvider extends ChangeNotifier {
 //
 //   모드별 (PracticeMode)
 //   ├─ 배우기  안내창 + 힌트 항상 + 강조 항상 + 틀린 버튼 막음 + 팝업 항상·대처법 안내
-//   ├─ 연습    안내창 + 힌트 버튼(누르면 강조) + 틀려도 실행 + 팝업 무작위
+//   ├─ 연습    안내창 + 힌트 버튼(누르면 강조·팝업 대처법) + 틀려도 실행 + 고칠 버튼 빛내기(_fixAction) + 팝업 무작위
 //   └─ 실전    미션 카드만 + 처음 보는 배치(store 게터) + 대기 줄 + 팝업 무작위
 //
 // [저장 상태]  (앱이 켜져 있는 동안만, 기록은 결과 화면이 RecordRepository로 저장)
 //   _mission·_store·_mode·_steps   지금 연습
 //   _done · _mistakeSteps          끝낸 단계 · 실수한 단계 (번호 집합)
 //   _mistakeCounts                 실수 종류별 횟수
-//   _feedback · _hintVisible · _hintsUsed · _orderType · _pendingEvent · _shownEvents
+//   _feedback · _hintVisible · _fixAction · _hintsUsed · _orderType · _pendingEvent · _shownEvents
 //   _stopwatch                     걸린 시간
 //
 // [쓰는 곳]
@@ -695,6 +748,7 @@ class SessionProvider extends ChangeNotifier {
 // │  ├─ _mission · _store · _mode · _steps · _status   세션 값
 // │  ├─ _done · _mistakeSteps · _mistakeCounts         진행·실수
 // │  ├─ _feedback · _hintVisible · _hintsUsed          카드·힌트
+// │  ├─ _fixAction                    연습: 빛낼 고치는 행동
 // │  ├─ _orderType · _pendingEvent · _shownEvents      주문 방식·팝업
 // │  ├─ _stopwatch                        걸린 시간
 // │  ├─ mission · mode · steps · status   ✅  세션 값 (게터)
@@ -728,6 +782,7 @@ class SessionProvider extends ChangeNotifier {
 //    ├─ _reject(action)          ✅  틀림 처리
 //    ├─ _answerPopup(event, action)  ✅  팝업 답 처리
 //    ├─ _maybeRaiseEvent(action) ✅  팝업 띄우기 결정
+//    ├─ _fixFor(action)          ✅  고치는 행동 (연습 빛내기)
 //    ├─ _classify(action, step)  ✅  실수 종류
 //    ├─ _feedbackText(kind, step)  ✅  카드 문구
 //    ├─ _menuReason(step)        ✅  메뉴 실수 이유

@@ -15,7 +15,7 @@
       "screen": "menu",
       "guide": "'바닐라라떼'를 눌러 보세요",
       "expect": "menu:vanilla_latte",
-      "hint": "커피 탭 둘째 줄 왼쪽에 있어요"
+      "hint": "위쪽 '커피' 탭에 있는 메뉴예요. '바닐라라떼' 이름을 찾아요"
     },
     {
       "id": "temp",
@@ -43,7 +43,7 @@
       "screen": "cart",
       "guide": "'+' 버튼을 눌러 2잔으로 바꿔 주세요",
       "expect": "cart:inc=vanilla_latte",
-      "hint": "바닐라라떼 줄 오른쪽의 '+'를 한 번 눌러요"
+      "hint": "'바닐라라떼' 줄의 '+' 버튼을 한 번 눌러요"
     },
     {
       "id": "cart",

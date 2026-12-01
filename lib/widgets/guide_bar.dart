@@ -190,7 +190,7 @@ class _GuideBarState extends State<GuideBar> {
 
 /// 돌발 팝업 카드 — 실제 키오스크의 알림창처럼 문구와 답 버튼 (StatelessWidget, p.12-C).
 /// 답 버튼은 KioskButton('popup:{팝업}={답}')이라 엔진이 맞았는지 판단한다.
-/// 배우기에서는 대처법을 함께 보여 주고, 올바른 답 버튼이 강조된다.
+/// 배우기에서는 대처법을 함께 보여 주고 올바른 답 버튼이 강조된다. 연습은 '힌트 보기'를 누르면 같은 안내.
 class _EventPopup extends StatelessWidget {
   /// 팝업 카드를 만든다.
   const _EventPopup({required this.session, required this.event});
@@ -299,6 +299,16 @@ class _EventPopup extends StatelessWidget {
                 ),
               ),
             ),
+            // 연습: 대처법이 아직 안 보이면 '힌트 보기' (p.12-C '연습: 무작위 + 힌트')
+            if (guide == null && session.canUseHint)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: session.showHint, // 대처법 보이기·올바른 답 강조 (★★★ 조건에 반영)
+                  icon: const Icon(Icons.lightbulb_outline_rounded),
+                  label: const Text('힌트 보기'),
+                ),
+              ),
             const SizedBox(height: 12), // 문구와 버튼 사이 간격
             // 답 버튼 (나란히, 글자가 크면 다음 줄로)
             Wrap(
@@ -483,7 +493,8 @@ class _MissionCard extends StatelessWidget {
 //   ├─ (세션 없음·진행 중 아님) SizedBox.shrink
 //   ├─ [팝업이 떠 있음 · 모든 모드] _EventPopup   최대 높이 60%
 //   │  └─ Container (흰 알림창·굵은 파란 테두리) › Column
-//   │     ├─ Flexible › 스크롤 › '알림 · 세트 권유' · 팝업 문구 · (배우기) 💡 대처법
+//   │     ├─ Flexible › 스크롤 › '알림 · 세트 권유' · 팝업 문구 · (배우기·연습 힌트) 💡 대처법
+//   │     ├─ (연습·대처법 안 봄) TextButton '힌트 보기' → session.showHint
 //   │     └─ Wrap › KioskButton ×1~2   '예, 세트로'/'아니요' · '확인' · '적립하기'/'건너뛰기'
 //   ├─ [실전] _capHeight › Column
 //   │  ├─ _MissionCard                 '실전 미션 · 안내 없이 해 보세요' + 미션 문장 + 확인 목록

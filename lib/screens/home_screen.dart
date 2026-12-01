@@ -20,12 +20,18 @@ import 'package:flutter/material.dart';
 import '../app/app_routes.dart';
 // 앱 테마 상수 (여백·버튼 높이·모서리)
 import '../app/app_theme.dart';
+// 미션 모델 (오늘의 미션)
+import '../models/mission.dart';
+// 연습 기록 모델 (오늘의 미션 고르기)
+import '../models/record.dart';
 // 매장 모델 (매장 카드 내용)
 import '../models/store.dart';
 // 데이터 로더 (매장 JSON 읽기)
 import '../services/data_loader.dart';
 // 프로필 서비스 (인사말 이름)
 import '../services/profile_service.dart';
+// 연습 기록 저장소 (오늘의 미션 고르기)
+import '../services/record_repository.dart';
 
 /// [화면 2] 홈 화면 (StatefulWidget).
 /// 매장 목록을 한 번만 읽어 두고(Future 보관), 매장 카드·오늘의 미션·하단 탭을 보여 준다.
@@ -38,6 +44,37 @@ class HomeScreen extends StatefulWidget {
 
   /// 미션 고르기 화면에 넘기는 값의 키 — 오늘의 미션 ID (있으면 맨 위에 보여 줌).
   static const String argMissionId = 'missionId';
+
+  /// 오늘의 미션 고르기 (기록을 보고 다음에 연습하면 좋은 미션 하나).
+  /// 1. 아직 성공하지 못한 미션 중 가장 앞의 것 — 미션 파일 순서(카페 쉬움 → … → 버거 어려움)라 쉬운 것부터
+  /// 2. 모두 성공했다면 최고 별점이 가장 낮은 미션, 같으면 가장 오래 연습하지 않은 미션
+  /// 미션이 없으면 null.
+  static Mission? pickTodayMission(
+    List<Mission> missions,
+    List<PracticeRecord> records,
+  ) {
+    if (missions.isEmpty) return null;
+    // ① 아직 성공하지 못한 첫 미션
+    for (final m in missions) {
+      if (!records.any((r) => r.missionId == m.id && r.success)) return m;
+    }
+    // ② 모두 성공 → 최고 별점이 낮은 순, 같으면 마지막 연습이 오래된 순으로 첫 번째
+    int bestStars(Mission m) => records
+        .where((r) => r.missionId == m.id)
+        .fold(0, (best, r) => r.stars > best ? r.stars : best);
+    DateTime lastDate(Mission m) => records
+        .where((r) => r.missionId == m.id)
+        .fold(
+          DateTime(2000),
+          (last, r) => r.date.isAfter(last) ? r.date : last,
+        );
+    final sorted = [...missions]
+      ..sort((a, b) {
+        final byStars = bestStars(a).compareTo(bestStars(b));
+        return byStars != 0 ? byStars : lastDate(a).compareTo(lastDate(b));
+      });
+    return sorted.first;
+  }
 
   /// 화면 상태 객체 만들기.
   @override
@@ -52,6 +89,9 @@ class _HomeScreenState extends State<HomeScreen> {
   /// 부를 이름 (없거나 아직 못 읽었으면 null).
   String? _name;
 
+  /// 오늘의 미션 (읽는 중이거나 없으면 null).
+  Mission? _today;
+
   /// 화면이 처음 만들어질 때 매장 읽기 시작.
   @override
   void initState() {
@@ -61,6 +101,32 @@ class _HomeScreenState extends State<HomeScreen> {
     ProfileService.instance.loadName().then((name) {
       if (mounted && name != null) setState(() => _name = name);
     });
+    _loadToday(); // 오늘의 미션
+  }
+
+  /// 미션 목록·기록을 읽어 오늘의 미션을 고른다 (다른 화면에서 돌아오면 다시 — 기록이 바뀌었을 수 있음).
+  Future<void> _loadToday() async {
+    try {
+      final missions = await DataLoader.instance.loadMissions();
+      final records = await RecordRepository.instance.loadAll();
+      final today = HomeScreen.pickTodayMission(missions, records);
+      if (mounted) setState(() => _today = today);
+    } catch (_) {
+      // 미션을 못 읽으면 카드는 '불러오는 중' 그대로 (홈은 그대로 쓸 수 있음)
+    }
+  }
+
+  /// 오늘의 미션 카드를 눌렀을 때 — 그 매장의 미션 고르기 (오늘의 미션이 맨 위에).
+  void _openToday(Mission mission) {
+    Navigator.of(context)
+        .pushNamed(
+          AppRoutes.mission,
+          arguments: <String, String>{
+            HomeScreen.argStore: mission.storeId,
+            HomeScreen.argMissionId: mission.id,
+          },
+        )
+        .then((_) => _loadToday()); // 돌아오면 다시 고름
   }
 
   /// 매장 읽기를 다시 시도 (실패한 매장은 로더 캐시에서 빠져 있어 파일을 새로 읽음).
@@ -71,10 +137,12 @@ class _HomeScreenState extends State<HomeScreen> {
   /// 매장 카드를 눌렀을 때 — 그 매장의 미션 고르기 화면으로.
   void _openStore(Store store) {
     // 매장 ID를 넘겨 미션 고르기 화면이 그 매장의 미션만 보여 주게 함
-    Navigator.of(context).pushNamed(
-      AppRoutes.mission,
-      arguments: <String, String>{HomeScreen.argStore: store.id},
-    );
+    Navigator.of(context)
+        .pushNamed(
+          AppRoutes.mission,
+          arguments: <String, String>{HomeScreen.argStore: store.id},
+        )
+        .then((_) => _loadToday()); // 돌아오면 오늘의 미션 다시 고름
   }
 
   /// 하단 탭을 눌렀을 때 — 기록·설정은 각자 화면으로 이동 (홈은 그대로).
@@ -86,7 +154,9 @@ class _HomeScreenState extends State<HomeScreen> {
       _ => null, // 홈 탭은 이동하지 않음
     };
     // 이동할 화면이 있으면 그 화면을 위에 띄움 (뒤로 가기로 홈에 돌아옴)
-    if (route != null) Navigator.of(context).pushNamed(route);
+    if (route != null) {
+      Navigator.of(context).pushNamed(route).then((_) => _loadToday());
+    }
   }
 
   /// 화면 그리기 — 인사말·매장 카드·오늘의 미션·하단 탭.
@@ -116,8 +186,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 // 읽기 상태에 따라 매장 카드 / 기다림 / 오류
                 ..._buildStoreArea(snapshot),
                 const SizedBox(height: 16), // 매장 카드와 오늘의 미션 사이 간격
-                // 오늘의 미션 카드 (⬜ 오늘의 미션 고르는 규칙을 정한 뒤 실제 미션)
-                const _TodayMissionCard(),
+                // 오늘의 미션 카드 (기록을 보고 고른 미션)
+                _TodayMissionCard(
+                  mission: _today,
+                  onTap: _today == null ? null : () => _openToday(_today!),
+                ),
               ],
             );
           },
@@ -250,47 +323,82 @@ class _StoreCard extends StatelessWidget {
   }
 }
 
-/// 오늘의 미션 카드 (StatelessWidget).
-/// ⬜ 오늘의 미션을 어떻게 고를지(예: 아직 성공 못 한 가장 쉬운 미션) 정하지 않아 지금은 '준비 중' 안내만 보여 준다.
-///    구현 후: 오늘의 미션 제목·난이도를 보여 주고, 누르면 미션 고르기로 (argStore·argMissionId 함께).
+/// 오늘의 미션 카드 (StatelessWidget) — 기록을 보고 고른 미션 하나, 누르면 바로 그 미션으로.
+/// 미션을 아직 못 읽었으면 흐린 '불러오는 중' 카드 (누를 수 없음).
 class _TodayMissionCard extends StatelessWidget {
   /// 오늘의 미션 카드를 만든다.
-  const _TodayMissionCard();
+  const _TodayMissionCard({required this.mission, required this.onTap});
 
-  /// 카드 그리기 — 깃발 아이콘·'오늘의 미션'·준비 중 문구.
+  /// 오늘의 미션 (없으면 null).
+  final Mission? mission;
+
+  /// 눌렀을 때 할 일 (없으면 누를 수 없음).
+  final VoidCallback? onTap;
+
+  /// 카드 그리기 — 깃발 아이콘·'오늘의 미션 · 쉬움'·매장·미션 문장·화살표.
   @override
   Widget build(BuildContext context) {
     // 테마의 색 조합과 글자 스타일
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final m = mission;
 
     return Card(
       margin: EdgeInsets.zero, // 바깥 여백 없음 (목록 간격으로 충분)
-      color: scheme.surfaceContainerHighest, // 아직 누를 수 없어 흐린 배경
-      child: Padding(
-        padding: const EdgeInsets.all(16), // 카드 안쪽 여백
-        child: Row(
-          children: [
-            // 깃발 아이콘 (미션 표시)
-            Icon(Icons.flag_rounded, size: 36, color: scheme.onSurfaceVariant),
-            const SizedBox(width: 16), // 아이콘과 글자 사이 간격
-            // 제목과 안내 문구
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start, // 왼쪽 정렬
-                children: [
-                  Text('오늘의 미션', style: textTheme.titleMedium), // 카드 제목
-                  const SizedBox(height: 4), // 제목과 안내 사이 간격
-                  Text(
-                    '준비 중이에요. 위에서 매장을 골라 연습해 보세요.',
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
+      // 미션이 있으면 대표색 테두리, 없으면 흐린 배경
+      color: m == null ? scheme.surfaceContainerHighest : null,
+      shape: m == null
+          ? null
+          : RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppTheme.radius),
+              side: BorderSide(color: scheme.primary, width: 2),
             ),
-          ],
+      clipBehavior: Clip.antiAlias, // 누름 물결이 모서리 밖으로 나가지 않게
+      child: InkWell(
+        onTap: onTap, // 오늘의 미션으로 (없으면 반응 없음)
+        child: Padding(
+          padding: const EdgeInsets.all(16), // 카드 안쪽 여백
+          child: Row(
+            children: [
+              // 깃발 아이콘 (미션 표시)
+              Icon(
+                Icons.flag_rounded,
+                size: 36,
+                color: m == null ? scheme.onSurfaceVariant : scheme.primary,
+              ),
+              const SizedBox(width: 16), // 아이콘과 글자 사이 간격
+              // 제목과 미션 문장
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start, // 왼쪽 정렬
+                  children: [
+                    // '오늘의 미션 · 보통'
+                    Text(
+                      m == null ? '오늘의 미션' : '오늘의 미션 · ${m.level.label}',
+                      style: textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4), // 제목과 문장 사이 간격
+                    // '차근 카페 · 아이스 카페라떼 …' (못 읽었으면 불러오는 중)
+                    Text(
+                      m == null
+                          ? '미션을 불러오는 중이에요.'
+                          : '${m.storeId == 'cafe' ? '차근 카페' : '차근 버거'} · ${m.title}',
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // 누를 수 있으면 화살표
+              if (m != null)
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 32,
+                  color: scheme.primary,
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -303,9 +411,12 @@ class _TodayMissionCard extends StatelessWidget {
 //   package:flutter/material.dart     Scaffold·Card·NavigationBar·FutureBuilder 등
 //   ../app/app_routes.dart            /mission·/record·/settings 이동
 //   ../app/app_theme.dart             pagePadding
+//   ../models/mission.dart            Mission (오늘의 미션)
+//   ../models/record.dart             PracticeRecord (오늘의 미션 고르기)
 //   ../models/store.dart              Store (매장 이름·카테고리)
 //   ../services/data_loader.dart      DataLoader.instance.loadStores()
 //   ../services/profile_service.dart  인사말 이름
+//   ../services/record_repository.dart  기록 (오늘의 미션 고르기)
 //
 // [위젯 트리 (build)]
 //   Scaffold
@@ -316,7 +427,7 @@ class _TodayMissionCard extends StatelessWidget {
 //   │        ├─ Text ×2                 '김영희님, 안녕하세요!' · '어느 매장에서 연습할까요?'
 //   │        ├─ _StoreCard ×2           카페·버거 (읽는 중: 동그라미 / 실패: 다시 시도)
 //   │        │  └─ Card › InkWell › Row  아이콘 · 이름/파는 것 · 화살표
-//   │        └─ _TodayMissionCard       ⬜ 준비 중 카드
+//   │        └─ _TodayMissionCard       '오늘의 미션 · 보통' · 매장 · 미션 문장 · ›
 //   └─ NavigationBar                    홈 · 기록 · 설정
 //
 // [화면 흐름]
@@ -324,7 +435,9 @@ class _TodayMissionCard extends StatelessWidget {
 //   ├─ 매장 카드 → /mission  arguments {argStore: 'cafe' | 'burger'}
 //   ├─ 하단 탭 '기록' → /record   (뒤로 가기로 홈)
 //   ├─ 하단 탭 '설정' → /settings (뒤로 가기로 홈)
-//   └─ (⬜) 오늘의 미션 → /mission  arguments {argStore, argMissionId}
+//   └─ 오늘의 미션 → /mission  arguments {argStore, argMissionId} (그 미션이 맨 위)
+//   다른 화면에서 돌아오면 _loadToday로 다시 고름 (기록이 바뀌었을 수 있음)
+//   고르는 규칙 pickTodayMission: ① 아직 성공 못 한 첫 미션(쉬운 것부터) ② 모두 성공이면 최고 별점 낮은 → 오래 연습 안 한
 //
 // [쓰는 곳]
 //   lib/app/app_routes.dart                  AppRoutes.home → HomeScreen
@@ -339,14 +452,18 @@ class _TodayMissionCard extends StatelessWidget {
 // │  ├─ argStore                      넘기는 값 키: 매장 ID
 // │  └─ argMissionId                  넘기는 값 키: 오늘의 미션 ID
 // └─ 메서드
+//    ├─ pickTodayMission(missions, records)  ✅  오늘의 미션 고르기
 //    └─ createState()            ✅  상태 객체 만들기
 //
 // _HomeScreenState  홈 화면 상태
 // ├─ 프로퍼티
 // │  ├─ _storesFuture                 매장 목록 읽기
-// │  └─ _name                         부를 이름
+// │  ├─ _name                         부를 이름
+// │  └─ _today                        오늘의 미션
 // └─ 메서드
-//    ├─ initState()              ✅  매장·이름 읽기 시작
+//    ├─ initState()              ✅  매장·이름·오늘의 미션 읽기 시작
+//    ├─ _loadToday()             ✅  미션·기록 읽어 오늘의 미션 고르기
+//    ├─ _openToday(mission)      ✅  오늘의 미션으로 이동
 //    ├─ _retry()                 ✅  매장 다시 읽기
 //    ├─ _openStore(store)        ✅  미션 고르기로 이동
 //    ├─ _onTabSelected(index)    ✅  기록·설정 이동
@@ -362,5 +479,8 @@ class _TodayMissionCard extends StatelessWidget {
 //    └─ build()                  ✅  아이콘·이름·파는 것·화살표
 //
 // _TodayMissionCard  오늘의 미션 카드 (StatelessWidget)
+// ├─ 프로퍼티
+// │  ├─ mission                       오늘의 미션
+// │  └─ onTap                         누를 때 할 일
 // └─ 메서드
-//    └─ build()                  ⬜  지금은 준비 중 안내 (고르는 규칙 대기)
+//    └─ build()                  ✅  깃발·난이도·매장·미션 문장·화살표

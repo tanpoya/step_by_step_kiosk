@@ -1,7 +1,7 @@
 {
   "scenarioId": "cafe_m4",
   "store": "cafe",
-  "title": "따뜻한 카푸치노 1잔과 치즈케이크 1개 포장 — 카드 결제 · 영수증 받기",
+  "title": "따뜻한 카푸치노 1잔(두유로 변경)과 치즈케이크 1개 포장 — 카드 결제 · 영수증 받기",
   "steps": [
     {
       "id": "start",
@@ -15,7 +15,7 @@
       "screen": "menu",
       "guide": "'카푸치노'를 눌러 보세요",
       "expect": "menu:cappuccino",
-      "hint": "커피 탭 둘째 줄 오른쪽에 있어요"
+      "hint": "위쪽 '커피' 탭에 있는 메뉴예요. '카푸치노' 이름을 찾아요"
     },
     {
       "id": "temp",
@@ -30,6 +30,13 @@
       "guide": "작은 사이즈 'S'를 골라 주세요",
       "expect": "opt:size=S",
       "hint": "S는 작은 컵이에요. 이미 골라져 있어도 한 번 눌러 확인해요"
+    },
+    {
+      "id": "milk",
+      "screen": "option",
+      "guide": "우유 변경에서 '두유'를 골라 주세요",
+      "expect": "opt:milk=soy",
+      "hint": "처음에는 '일반'이 골라져 있어요. 옆의 '두유'를 눌러요"
     },
     {
       "id": "add",
@@ -57,7 +64,7 @@
       "screen": "menu",
       "guide": "'치즈케이크'를 눌러 보세요",
       "expect": "menu:cheesecake",
-      "hint": "디저트 탭 첫째 줄 왼쪽에 있어요"
+      "hint": "위쪽 '디저트' 탭에 있는 메뉴예요. '치즈케이크' 이름을 찾아요"
     },
     {
       "id": "add2",

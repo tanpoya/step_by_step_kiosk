@@ -60,6 +60,8 @@ AI 도우미에게 파일 단위로 작업을 요청할 때 맨 앞에 붙여 �
   - 돌발 팝업이 떠 있으면 팝업 답(`popup:…`) 말고는 `waitPopup`으로 막는다 (실수 아님). 팝업은 품절=매장/포장 고른 뒤, 세트 권유='단품' 고른 뒤, 포인트='결제하기' 뒤에 뜬다 — 배우기는 항상(대처법 안내), 연습·실전은 무작위
   - 실수 종류(`MistakeKind`): 매장/포장·메뉴·옵션·수량·결제 방법·영수증·팝업·순서 건너뜀 — 결과 화면에 종류별 횟수 표시 (p.13-3)
   - 실전 모드는 `SessionProvider.store`가 반대 배치 매장을 돌려준다 (처음 보는 테마, p.12-A)
+  - 연습 모드는 실수하면 고칠 버튼을 빛낸다(p.10): 옵션을 다르게 고르면 맞는 옵션, 수량을 늘리면 `cart:dec=`, 장바구니에서는 미션에 없는 줄의 ✕·많은 수량의 −(`CartScreen.fixFor`). 연습에서 팝업이 뜨면 '힌트 보기'로 대처법·올바른 답 강조 (p.12-C)
+  - 시나리오 메뉴 힌트는 위치('첫째 줄 왼쪽') 대신 분류 이름('위쪽 「커피」 탭에 있는 메뉴예요')으로 쓴다 — 사이드형·1열·3~4열에서도 맞게
   - 옵션 화면에서 연달아 고르는 옵션(온도·사이즈·샷 등)은 순서가 바뀌어도 정답
 - 키오스크 화면은 맨 위에 `const GuideBar()`와 `const FeedbackBanner()`를 둔다. 음성 안내(자동 읽기·🔊)는 GuideBar가 맡는다. 실전 모드는 안내창 대신 미션 카드만 보이고 시간 제한은 없다 (걸린 시간은 기록만, p.13-2).
 - 좁은 화면(글자 1.5배 초과 또는 높이 760 미만, `MenuScreen.compactHeight`)에서는 화면 아래 고정 상자를 목록 안에 넣어 스크롤한다.
@@ -74,6 +76,8 @@ AI 도우미에게 파일 단위로 작업을 요청할 때 맨 앞에 붙여 �
 | `assets/data/scenarios/{missionId}.json` | 미션별 단계 목록 (steps: screen, guide, expect, hint) | StepDef |
 
 - 매장 JSON의 `layout`: `"tab"`(위쪽 분류 탭) | `"side"`(왼쪽 분류 목록). 카페는 tab, 버거는 side가 기본이고, 실전 모드는 반대 배치로 보여 준다 (기획서 p.12-A)
+- 카페 `optionGroups.milk`(우유 변경: 일반 `regular` 기본·저지방·두유 +500, 필수)·`syrup`(시럽 추가: `none` 기본·바닐라·헤이즐넛 +500, 선택) — 라떼류·카푸치노·딸기라떼에 우유, 아메리카노·카페라떼·카푸치노에 시럽 (p.8)
+  - `none`·`0`·`regular`는 '고르지 않은 것과 같은 값'(`CartItem.emptyChoiceIds`): 장바구니 옵션 글자에서 빼고, 목표에 없어도 채점·엔진에서 같은 주문·실수 아님
 - 버거 `optionGroups.request` (요청사항): 선택 안 해도 되는 그룹(`required: false`, 기본 `none`), 한 가지만 고름 — `none`·`no_pickle`·`no_onion`·`extra_sauce` → onAction 예 `opt:request=no_pickle` (기획서 p.12-B)
 - 미션 `goal.payment`: `"card"` | `"barcode"`, `goal.receipt`: true/false (p.12-D) — 시나리오 결제 단계는 `cart:pay` → `pay:method=…` → `pay:insert` | `pay:scan` → `pay:receipt=…` → `done:ok`
 - 미션 `stars`: `{"two": {"maxMistakes": 2}, "three": {"maxMistakes": 0, "noHint": true}}` — 걸린 시간은 별점에 넣지 않음 (p.13-1), `realMode`: `{"queue": 3}` — 시간 제한 없음 (p.13-2)

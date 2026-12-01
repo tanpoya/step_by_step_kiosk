@@ -16,7 +16,8 @@
           "options": [
             "temp",
             "size",
-            "shot"
+            "shot",
+            "syrup"
           ]
         },
         {
@@ -27,7 +28,9 @@
           "options": [
             "temp",
             "size",
-            "shot"
+            "shot",
+            "milk",
+            "syrup"
           ]
         },
         {
@@ -38,7 +41,8 @@
           "options": [
             "temp",
             "size",
-            "shot"
+            "shot",
+            "milk"
           ]
         },
         {
@@ -49,7 +53,9 @@
           "options": [
             "temp",
             "size",
-            "shot"
+            "shot",
+            "milk",
+            "syrup"
           ]
         }
       ]
@@ -74,7 +80,8 @@
           "price": 4300,
           "image": "assets/images/menu/cafe_strawberry_latte.png",
           "options": [
-            "size"
+            "size",
+            "milk"
           ],
           "description": "얼음이 들어간 차가운 음료"
         },
@@ -170,6 +177,50 @@
         {
           "id": "1",
           "label": "1샷 추가",
+          "price": 500
+        }
+      ]
+    },
+    "milk": {
+      "name": "우유 변경",
+      "required": true,
+      "default": "regular",
+      "choices": [
+        {
+          "id": "regular",
+          "label": "일반",
+          "price": 0
+        },
+        {
+          "id": "lowfat",
+          "label": "저지방",
+          "price": 0
+        },
+        {
+          "id": "soy",
+          "label": "두유",
+          "price": 500
+        }
+      ]
+    },
+    "syrup": {
+      "name": "시럽 추가",
+      "required": false,
+      "default": "none",
+      "choices": [
+        {
+          "id": "none",
+          "label": "추가 안 함",
+          "price": 0
+        },
+        {
+          "id": "vanilla",
+          "label": "바닐라 시럽",
+          "price": 500
+        },
+        {
+          "id": "hazelnut",
+          "label": "헤이즐넛 시럽",
           "price": 500
         }
       ]
