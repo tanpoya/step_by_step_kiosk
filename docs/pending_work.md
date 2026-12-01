@@ -19,7 +19,6 @@
 
 | 상태 | 위치 | 기다리는 파일 | 지금 처리 | 채울 때 할 일 |
 |---|---|---|---|---|
-| ⬜ | `lib/app/app_routes.dart` · `routes` | `screens/record_screen.dart` (임재혁 41) | `/record`만 임시 화면 `_ComingSoonScreen`, 나머지 12개는 실제 화면 | 화면을 구현할 때마다 '구현된 화면'에 한 줄 추가 |
 | ⬜ | `lib/screens/home_screen.dart` · `_TodayMissionCard` | 없음 (`mission.dart`·`DataLoader.missionById` 준비됨) | 흐린 '준비 중' 카드 (누를 수 없음) | 오늘의 미션 제목·난이도 표시, 누르면 `/mission`에 `argStore`·`argMissionId` 넘김 (오늘의 미션 고르는 규칙도 정하기) |
 
 ## 코드 — 채운 것
@@ -41,8 +40,9 @@
 | `lib/screens/start_screen.dart` · 처음 실행이면 프로필로 | 34단계 |
 | 결과 화면 (채점·기록 저장·지난번과 비교·공유) — Record·RecordRepository를 앞당겨 구현 | 39단계 |
 | 키오스크 화면으로 들어오는 길 (홈 → 미션 고르기 → 연습 모드 → 키오스크) | 41·42단계 |
+| `lib/app/app_routes.dart` · 13개 라우트 모두 실제 화면, 결과 화면 [기록 보기] → 그 미션 기록 | 44단계 |
+| 실전 모드 대기 줄 (`CountdownBar`, GuideBar 미션 카드 아래) | 45단계 |
 
-| ⬜ | 결과 화면 [기록 보기] | `screens/record_screen.dart` (임재혁 41) | `/record`에 `{ResultScreen.argMissionId: 미션 ID}`를 넘기지만 임시 화면 | 기록 화면이 넘긴 미션을 바로 보여 주기 |
 | ⬜ | 결과 화면 [가족에게 자랑하기] 실제 공유 | 실제 기기 (Android) | 위젯 테스트에서는 공유창을 띄울 수 없어 버튼 표시까지만 확인 | 에뮬레이터·기기에서 결과 카드 그림 + 앱 소개 문장이 공유창에 나오는지 확인 |
 
 ## 데이터

@@ -108,8 +108,9 @@ class StepByStepKioskApp extends StatelessWidget {
 //         └─ builder › MediaQuery   글자 배율 = 기기 × 앱 설정 (100% ~ 200%)
 //
 // [화면 흐름]
-//   앱 실행 → /start → /home → (⬜ /mission → /level) → /kiosk/start → /kiosk/menu
-//   → /kiosk/option → /kiosk/cart → /kiosk/payment → (⬜ /result)
+//   앱 실행 → /start → (처음 실행) /profile → /home → /mission → /level → /kiosk/start
+//   → /kiosk/menu → /kiosk/option → /kiosk/cart → /kiosk/payment → /result → (/record)
+//   홈 아래 탭 → /record · /settings
 //
 // [쓰는 곳]
 //   flutter run (앱 시작점) · test/widget_test.dart
