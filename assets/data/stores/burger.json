@@ -12,7 +12,7 @@
           "id": "bulgogi",
           "name": "불고기버거",
           "price": 4500,
-          "image": "assets/images/menu/burger_bulgogi.png",
+          "image": "assets/images/menu/burger_bulgogi.jpg",
           "options": [
             "set",
             "drink",
@@ -25,7 +25,7 @@
           "id": "cheese",
           "name": "치즈버거",
           "price": 5000,
-          "image": "assets/images/menu/burger_cheese.png",
+          "image": "assets/images/menu/burger_cheese.jpg",
           "options": [
             "set",
             "drink",
@@ -38,7 +38,7 @@
           "id": "shrimp",
           "name": "새우버거",
           "price": 4800,
-          "image": "assets/images/menu/burger_shrimp.png",
+          "image": "assets/images/menu/burger_shrimp.jpg",
           "options": [
             "set",
             "drink",
@@ -50,7 +50,7 @@
           "id": "chicken",
           "name": "치킨버거",
           "price": 5200,
-          "image": "assets/images/menu/burger_chicken.png",
+          "image": "assets/images/menu/burger_chicken.jpg",
           "options": [
             "set",
             "drink",
@@ -62,7 +62,7 @@
           "id": "double_bulgogi",
           "name": "더블 불고기버거",
           "price": 6500,
-          "image": "assets/images/menu/burger_double_bulgogi.png",
+          "image": "assets/images/menu/burger_double_bulgogi.jpg",
           "options": [
             "set",
             "drink",
@@ -74,7 +74,7 @@
           "id": "bacon_cheese",
           "name": "베이컨 치즈버거",
           "price": 6000,
-          "image": "assets/images/menu/burger_bacon_cheese.png",
+          "image": "assets/images/menu/burger_bacon_cheese.jpg",
           "options": [
             "set",
             "drink",
@@ -86,7 +86,7 @@
           "id": "spicy_chicken",
           "name": "매운 치킨버거",
           "price": 5500,
-          "image": "assets/images/menu/burger_spicy_chicken.png",
+          "image": "assets/images/menu/burger_spicy_chicken.jpg",
           "options": [
             "set",
             "drink",
@@ -98,7 +98,7 @@
           "id": "fish",
           "name": "피시버거",
           "price": 4800,
-          "image": "assets/images/menu/burger_fish.png",
+          "image": "assets/images/menu/burger_fish.jpg",
           "options": [
             "set",
             "drink",
@@ -110,7 +110,7 @@
           "id": "veggie",
           "name": "채소버거",
           "price": 4500,
-          "image": "assets/images/menu/burger_veggie.png",
+          "image": "assets/images/menu/burger_veggie.jpg",
           "options": [
             "set",
             "drink",
@@ -122,7 +122,7 @@
           "id": "double_cheese",
           "name": "더블 치즈버거",
           "price": 6800,
-          "image": "assets/images/menu/burger_double_cheese.png",
+          "image": "assets/images/menu/burger_double_cheese.jpg",
           "options": [
             "set",
             "drink",
@@ -140,7 +140,7 @@
           "id": "fries",
           "name": "감자튀김",
           "price": 2000,
-          "image": "assets/images/menu/burger_fries.png",
+          "image": "assets/images/menu/burger_fries.jpg",
           "options": [],
           "best": true
         },
@@ -148,49 +148,49 @@
           "id": "cheese_stick",
           "name": "치즈스틱",
           "price": 2500,
-          "image": "assets/images/menu/burger_cheese_stick.png",
+          "image": "assets/images/menu/burger_cheese_stick.jpg",
           "options": []
         },
         {
           "id": "nugget",
           "name": "치킨너겟",
           "price": 3000,
-          "image": "assets/images/menu/burger_nugget.png",
+          "image": "assets/images/menu/burger_nugget.jpg",
           "options": []
         },
         {
           "id": "onion_rings",
           "name": "어니언링",
           "price": 2800,
-          "image": "assets/images/menu/burger_onion_rings.png",
+          "image": "assets/images/menu/burger_onion_rings.jpg",
           "options": []
         },
         {
           "id": "coleslaw",
           "name": "코울슬로",
           "price": 2000,
-          "image": "assets/images/menu/burger_coleslaw.png",
+          "image": "assets/images/menu/burger_coleslaw.jpg",
           "options": []
         },
         {
           "id": "corn_salad",
           "name": "콘샐러드",
           "price": 2200,
-          "image": "assets/images/menu/burger_corn_salad.png",
+          "image": "assets/images/menu/burger_corn_salad.jpg",
           "options": []
         },
         {
           "id": "chicken_tenders",
           "name": "치킨텐더",
           "price": 3500,
-          "image": "assets/images/menu/burger_chicken_tenders.png",
+          "image": "assets/images/menu/burger_chicken_tenders.jpg",
           "options": []
         },
         {
           "id": "hash_brown",
           "name": "해시브라운",
           "price": 1800,
-          "image": "assets/images/menu/burger_hash_brown.png",
+          "image": "assets/images/menu/burger_hash_brown.jpg",
           "options": []
         }
       ]
@@ -203,42 +203,42 @@
           "id": "coke",
           "name": "콜라",
           "price": 2000,
-          "image": "assets/images/menu/burger_coke.png",
+          "image": "assets/images/menu/burger_coke.jpg",
           "options": []
         },
         {
           "id": "cider",
           "name": "사이다",
           "price": 2000,
-          "image": "assets/images/menu/burger_cider.png",
+          "image": "assets/images/menu/burger_cider.jpg",
           "options": []
         },
         {
           "id": "orange_juice",
           "name": "오렌지주스",
           "price": 2500,
-          "image": "assets/images/menu/burger_orange_juice.png",
+          "image": "assets/images/menu/burger_orange_juice.jpg",
           "options": []
         },
         {
           "id": "coke_zero",
           "name": "제로 콜라",
           "price": 2000,
-          "image": "assets/images/menu/burger_coke_zero.png",
+          "image": "assets/images/menu/burger_coke_zero.jpg",
           "options": []
         },
         {
           "id": "iced_tea",
           "name": "아이스티",
           "price": 2300,
-          "image": "assets/images/menu/burger_iced_tea.png",
+          "image": "assets/images/menu/burger_iced_tea.jpg",
           "options": []
         },
         {
           "id": "vanilla_shake",
           "name": "바닐라 쉐이크",
           "price": 3000,
-          "image": "assets/images/menu/burger_vanilla_shake.png",
+          "image": "assets/images/menu/burger_vanilla_shake.jpg",
           "options": []
         }
       ]

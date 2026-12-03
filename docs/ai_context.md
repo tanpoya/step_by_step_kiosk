@@ -82,7 +82,7 @@ AI 도우미에게 파일 단위로 작업을 요청할 때 맨 앞에 붙여 �
   - `none`·`0`·`regular`는 '고르지 않은 것과 같은 값'(`CartItem.emptyChoiceIds`): 장바구니 옵션 글자에서 빼고, 목표에 없어도 채점·엔진에서 같은 주문·실수 아님
 - 메뉴 수 (실제 매장처럼): 카페 커피 10 · 음료 8 · 디저트 8 / 버거 버거 10 · 사이드 8 · 음료 6 — 미션이 쓰는 메뉴 ID는 그대로 두고 새 메뉴는 분류 뒤에 덧붙임
   - 새 메뉴의 옵션은 기존 그룹만 씀 (예: 콜드브루·복숭아 아이스티는 ICE만이라 `temp` 없음, 에스프레소는 `shot`만, 디저트·사이드·음료는 옵션 없음)
-  - 그림 경로는 `assets/images/menu/{storeId}_{menuId}.png` (빈 파일 — 그림을 넣기 전까지 아이콘)
+  - 그림 경로는 `assets/images/menu/{storeId}_{menuId}.jpg` — 카페·버거 50장은 위키미디어 공용 자유 라이선스 사진(출처 `docs/image_credits.md`), 병원·주민센터는 빈 `.png`라 종류별 아이콘. 메뉴 칸은 사진으로 꽉 채움(`BoxFit.cover`)
   - 버거 세트 선택지: 음료 콜라·사이다·제로 콜라·오렌지주스(+500), 사이드 감자튀김(기본)·치즈스틱·어니언링으로 변경(+500)
 - 버거 `optionGroups.request` (요청사항): 선택 안 해도 되는 그룹(`required: false`, 기본 `none`), 한 가지만 고름 — `none`·`no_pickle`·`no_onion`·`extra_sauce` → onAction 예 `opt:request=no_pickle` (기획서 p.12-B)
 - 음식점이 아닌 키오스크 (기획서 '향후 과제' 확장): 매장 JSON `kiosk` 값으로 종류별 흐름·글자를 정함 (`lib/models/kiosk_config.dart`, 없으면 음식점)

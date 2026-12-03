@@ -12,7 +12,7 @@
           "id": "americano",
           "name": "아메리카노",
           "price": 3000,
-          "image": "assets/images/menu/cafe_americano.png",
+          "image": "assets/images/menu/cafe_americano.jpg",
           "options": [
             "temp",
             "size",
@@ -26,7 +26,7 @@
           "id": "latte",
           "name": "카페라떼",
           "price": 3500,
-          "image": "assets/images/menu/cafe_latte.png",
+          "image": "assets/images/menu/cafe_latte.jpg",
           "options": [
             "temp",
             "size",
@@ -41,7 +41,7 @@
           "id": "vanilla_latte",
           "name": "바닐라라떼",
           "price": 4000,
-          "image": "assets/images/menu/cafe_vanilla_latte.png",
+          "image": "assets/images/menu/cafe_vanilla_latte.jpg",
           "options": [
             "temp",
             "size",
@@ -54,7 +54,7 @@
           "id": "cappuccino",
           "name": "카푸치노",
           "price": 3800,
-          "image": "assets/images/menu/cafe_cappuccino.png",
+          "image": "assets/images/menu/cafe_cappuccino.jpg",
           "options": [
             "temp",
             "size",
@@ -68,7 +68,7 @@
           "id": "caramel_macchiato",
           "name": "카라멜마키아토",
           "price": 4300,
-          "image": "assets/images/menu/cafe_caramel_macchiato.png",
+          "image": "assets/images/menu/cafe_caramel_macchiato.jpg",
           "options": [
             "temp",
             "size",
@@ -82,7 +82,7 @@
           "id": "cafe_mocha",
           "name": "카페모카",
           "price": 4300,
-          "image": "assets/images/menu/cafe_cafe_mocha.png",
+          "image": "assets/images/menu/cafe_cafe_mocha.jpg",
           "options": [
             "temp",
             "size",
@@ -95,7 +95,7 @@
           "id": "hazelnut_latte",
           "name": "헤이즐넛라떼",
           "price": 4000,
-          "image": "assets/images/menu/cafe_hazelnut_latte.png",
+          "image": "assets/images/menu/cafe_hazelnut_latte.jpg",
           "options": [
             "temp",
             "size",
@@ -108,7 +108,7 @@
           "id": "cold_brew",
           "name": "콜드브루",
           "price": 3800,
-          "image": "assets/images/menu/cafe_cold_brew.png",
+          "image": "assets/images/menu/cafe_cold_brew.jpg",
           "options": [
             "size",
             "syrup"
@@ -119,7 +119,7 @@
           "id": "espresso",
           "name": "에스프레소",
           "price": 2500,
-          "image": "assets/images/menu/cafe_espresso.png",
+          "image": "assets/images/menu/cafe_espresso.jpg",
           "options": [
             "shot"
           ],
@@ -129,7 +129,7 @@
           "id": "einspanner",
           "name": "아인슈페너",
           "price": 4500,
-          "image": "assets/images/menu/cafe_einspanner.png",
+          "image": "assets/images/menu/cafe_einspanner.jpg",
           "options": [
             "size"
           ],
@@ -145,7 +145,7 @@
           "id": "lemonade",
           "name": "레몬에이드",
           "price": 4000,
-          "image": "assets/images/menu/cafe_lemonade.png",
+          "image": "assets/images/menu/cafe_lemonade.jpg",
           "options": [
             "size"
           ],
@@ -156,7 +156,7 @@
           "id": "strawberry_latte",
           "name": "딸기라떼",
           "price": 4300,
-          "image": "assets/images/menu/cafe_strawberry_latte.png",
+          "image": "assets/images/menu/cafe_strawberry_latte.jpg",
           "options": [
             "size",
             "milk"
@@ -169,7 +169,7 @@
           "id": "green_tea",
           "name": "녹차",
           "price": 3000,
-          "image": "assets/images/menu/cafe_green_tea.png",
+          "image": "assets/images/menu/cafe_green_tea.jpg",
           "options": [
             "temp",
             "size"
@@ -180,7 +180,7 @@
           "id": "grapefruit_ade",
           "name": "자몽에이드",
           "price": 4300,
-          "image": "assets/images/menu/cafe_grapefruit_ade.png",
+          "image": "assets/images/menu/cafe_grapefruit_ade.jpg",
           "options": [
             "size"
           ],
@@ -190,7 +190,7 @@
           "id": "chocolate_latte",
           "name": "초코라떼",
           "price": 4000,
-          "image": "assets/images/menu/cafe_chocolate_latte.png",
+          "image": "assets/images/menu/cafe_chocolate_latte.jpg",
           "options": [
             "temp",
             "size",
@@ -202,7 +202,7 @@
           "id": "green_tea_latte",
           "name": "녹차라떼",
           "price": 4300,
-          "image": "assets/images/menu/cafe_green_tea_latte.png",
+          "image": "assets/images/menu/cafe_green_tea_latte.jpg",
           "options": [
             "temp",
             "size",
@@ -214,7 +214,7 @@
           "id": "peach_iced_tea",
           "name": "복숭아 아이스티",
           "price": 3300,
-          "image": "assets/images/menu/cafe_peach_iced_tea.png",
+          "image": "assets/images/menu/cafe_peach_iced_tea.jpg",
           "options": [
             "size"
           ],
@@ -224,7 +224,7 @@
           "id": "yuja_tea",
           "name": "유자차",
           "price": 3500,
-          "image": "assets/images/menu/cafe_yuja_tea.png",
+          "image": "assets/images/menu/cafe_yuja_tea.jpg",
           "options": [
             "size"
           ],
@@ -240,7 +240,7 @@
           "id": "cheesecake",
           "name": "치즈케이크",
           "price": 4500,
-          "image": "assets/images/menu/cafe_cheesecake.png",
+          "image": "assets/images/menu/cafe_cheesecake.jpg",
           "options": [],
           "desc": "진한 치즈 맛",
           "best": true
@@ -249,7 +249,7 @@
           "id": "croissant",
           "name": "크루아상",
           "price": 3200,
-          "image": "assets/images/menu/cafe_croissant.png",
+          "image": "assets/images/menu/cafe_croissant.jpg",
           "options": [],
           "desc": "버터 향 가득"
         },
@@ -257,7 +257,7 @@
           "id": "cookie",
           "name": "초코쿠키",
           "price": 2000,
-          "image": "assets/images/menu/cafe_cookie.png",
+          "image": "assets/images/menu/cafe_cookie.jpg",
           "options": [],
           "desc": "초코칩 듬뿍"
         },
@@ -265,7 +265,7 @@
           "id": "tiramisu",
           "name": "티라미수",
           "price": 5000,
-          "image": "assets/images/menu/cafe_tiramisu.png",
+          "image": "assets/images/menu/cafe_tiramisu.jpg",
           "options": [],
           "desc": "커피 향 케이크"
         },
@@ -273,7 +273,7 @@
           "id": "macaron",
           "name": "마카롱",
           "price": 2500,
-          "image": "assets/images/menu/cafe_macaron.png",
+          "image": "assets/images/menu/cafe_macaron.jpg",
           "options": [],
           "desc": "쫀득한 과자"
         },
@@ -281,7 +281,7 @@
           "id": "waffle",
           "name": "와플",
           "price": 4000,
-          "image": "assets/images/menu/cafe_waffle.png",
+          "image": "assets/images/menu/cafe_waffle.jpg",
           "options": [],
           "desc": "바삭한 와플"
         },
@@ -289,7 +289,7 @@
           "id": "bagel",
           "name": "크림치즈 베이글",
           "price": 3800,
-          "image": "assets/images/menu/cafe_bagel.png",
+          "image": "assets/images/menu/cafe_bagel.jpg",
           "options": [],
           "desc": "크림치즈 포함"
         },
@@ -297,7 +297,7 @@
           "id": "brownie",
           "name": "브라우니",
           "price": 3500,
-          "image": "assets/images/menu/cafe_brownie.png",
+          "image": "assets/images/menu/cafe_brownie.jpg",
           "options": [],
           "desc": "진한 초콜릿"
         }

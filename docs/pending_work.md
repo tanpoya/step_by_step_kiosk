@@ -55,7 +55,7 @@
 | 상태 | 위치 | 할 일 |
 |---|---|---|
 | ✅ | `assets/data/missions.json` · `events`·결제 목표·별점/실전 시간·어려움 미션 | 18단계에서 반영 (p.12-B·C·D, p.13-1·2) |
-| ⬜ | `assets/images/menu/*.png` | 0바이트 → 그림 채우기 (그 전까지 화면은 그림을 못 읽으면 아이콘으로 대신) |
+| ✅ | `assets/images/menu/` | 카페·버거 사진 50장 (위키미디어 공용, 출처 `docs/image_credits.md`) — 병원·주민센터는 아이콘 그대로 |
 
 ## 코드 밖 (기획서 p.17~18, implementation_plan '코드 밖 작업')
 

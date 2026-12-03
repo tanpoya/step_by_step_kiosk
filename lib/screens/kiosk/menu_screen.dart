@@ -723,8 +723,11 @@ class _MenuTile extends StatelessWidget {
                     child: Center(
                       child: menu.hasImage
                           ? Image.asset(
-                              menu.image, // 메뉴 그림
-                              fit: BoxFit.contain, // 틀 안에 다 보이게
+                              menu.image, // 메뉴 사진
+                              // 틀을 꽉 채우고 넘치는 가장자리는 잘라냄 (실제 키오스크처럼)
+                              width: double.infinity,
+                              height: double.infinity,
+                              fit: BoxFit.cover,
                               // 그림 파일이 비어 있거나 없으면 아이콘으로 대신
                               errorBuilder: (_, _, _) => fallback,
                             )
@@ -864,11 +867,17 @@ class _SideMenuTile extends StatelessWidget {
               children: [
                 Center(
                   child: menu.hasImage
-                      ? Image.asset(
-                          menu.image, // 메뉴 그림
-                          fit: BoxFit.contain, // 자리 안에 다 보이게
-                          // 그림 파일이 비어 있거나 없으면 아이콘으로 대신
-                          errorBuilder: (_, _, _) => fallback,
+                      // 사진은 둥근 모서리로 자리를 꽉 채움 (넘치는 가장자리는 잘라냄)
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.asset(
+                            menu.image, // 메뉴 사진
+                            width: double.infinity,
+                            height: double.infinity,
+                            fit: BoxFit.cover,
+                            // 그림 파일이 비어 있거나 없으면 아이콘으로 대신
+                            errorBuilder: (_, _, _) => fallback,
+                          ),
                         )
                       : fallback,
                 ),
@@ -1176,6 +1185,7 @@ class _OrderPanel extends StatelessWidget {
 //   열 수: 기기 폭 600 미만 2열 · 840 미만 3열 · 그 이상 4열 (p.13-4)
 //          칸 폭이 '메뉴 이름 네 글자'보다 좁아지면 열을 줄임 (글자 200%·사이드형)
 //   그림 높이: 칸 폭에 비례 (탭형 틀 = 칸 폭 55%를 88~168 + 배지 자리 12, 사이드형 = 칸 폭 60%를 72~150)
+//   사진: 틀(사이드형은 둥근 자리)을 꽉 채움 (BoxFit.cover, 넘치는 가장자리는 잘라냄), 빈 파일이면 종류별 아이콘
 //   칸 높이: 그림 + 이름 두 줄 + 설명 한 줄 + 가격 한 줄을 글자 배율에 맞춰 계산
 //   메뉴 칸은 테두리 없는 KioskButton — 엔진이 강조할 때만 칸 전체에 굵은 테두리
 //
