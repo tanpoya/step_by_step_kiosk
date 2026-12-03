@@ -27,6 +27,8 @@ import 'dart:math';
 // ChangeNotifier (값이 바뀌면 화면에 알림)
 import 'package:flutter/foundation.dart';
 
+// 미션 변형기 (바뀐 주문에 맞춰 단계 고치기)
+import '../engine/mission_variator.dart';
 // 시나리오 로더 (미션의 단계 목록 읽기)
 import '../engine/scenario_loader.dart';
 // 장바구니 항목 (고르지 않은 것과 같은 선택지 ID — 기본값 다시 누르기)
@@ -340,6 +342,7 @@ class SessionProvider extends ChangeNotifier {
   // ───────── 세션 시작·끝 ─────────
 
   /// 세션 시작 — 매장·단계 목록을 읽고 처음 상태로 돌린 뒤 시간을 잰다.
+  /// [mission]이 MissionVariator로 값을 바꾼 미션이면, 원래 미션과 비교해 단계를 그 주문에 맞춘다.
   /// 파일을 못 읽으면 오류를 던지고 시작 전 상태로 남는다.
   Future<void> start(Mission mission, PracticeMode mode) async {
     // 읽는 동안은 시작 전 상태
@@ -349,11 +352,16 @@ class SessionProvider extends ChangeNotifier {
       _dataLoader.loadStore(mission.storeId),
       _scenarioLoader.load(mission.id),
     ]);
+    final store = results[0] as Store;
+    final steps = results[1] as List<StepDef>;
+    // 원래 미션 (미션 파일의 것, 못 찾으면 받은 미션 그대로 = 바꾸지 않음)
+    final base = await _dataLoader.missionById(mission.id) ?? mission;
     // 값 채우기
     _mission = mission;
     _mode = mode;
-    _store = results[0] as Store;
-    _steps = results[1] as List<StepDef>;
+    _store = store;
+    // 바뀐 주문이면 단계의 행동·문구를 맞춤 (같은 주문이면 그대로)
+    _steps = MissionVariator.adaptSteps(base, mission, steps, store);
     _reset(); // 진행 상태 비우기
     _status = SessionStatus.running; // 진행 중
     _stopwatch.start(); // 시간 재기 시작 (기록용)
@@ -504,24 +512,41 @@ class SessionProvider extends ChangeNotifier {
     return ActionResult.neutral;
   }
 
-  /// 연습·실전에서 지금 단계를 틀린 채로 진행했을 때, 이 행동과 맞는 뒤쪽 단계 번호 (없으면 null).
-  /// 배우기는 틀린 행동을 막으므로 건너뛸 일이 없고, 지금 단계에서 틀린 적이 없으면 순서대로만 받는다.
+  /// 이 행동과 맞는 뒤쪽 단계 번호 (없으면 null). 두 경우에만 앞 단계를 건너뛰고 받는다.
+  /// 1. 사이의 안 끝낸 단계가 모두 화면 이동 단계(탭·메뉴 더 담기)일 때 — 모든 모드, 실수 아님
+  ///    (예: 장바구니에서 '메뉴 더 담기' 대신 뒤로 가기로 메뉴 화면에 와서 치즈케이크를 누름)
+  /// 2. 연습·실전에서 지금 단계를 이미 틀린 채로 진행했을 때 (배우기는 틀린 행동을 막음)
   int? _matchingAheadStep(String action) {
-    if (_mode.blocksWrong) return null; // 배우기
     final i = stepIndex;
-    if (!_mistakeSteps.contains(i)) return null; // 지금 단계는 아직 틀린 적 없음
     // 뒤쪽의 안 끝낸 단계 중 처음 맞는 것
     for (var j = i + 1; j < _steps.length; j++) {
-      if (!_done.contains(j) && _steps[j].matches(action)) return j;
+      if (_done.contains(j) || !_steps[j].matches(action)) continue;
+      // 사이에 남은 단계들
+      final between = [
+        for (var k = i; k < j; k++)
+          if (!_done.contains(k)) _steps[k],
+      ];
+      // 1. 화면 이동 단계만 남았으면 건너뛰어도 됨
+      if (between.every(_isNavigationStep)) return j;
+      // 2. 연습·실전에서 지금 단계를 이미 틀렸으면 건너뛰어도 됨
+      if (!_mode.blocksWrong && _mistakeSteps.contains(i)) return j;
+      return null; // 그 밖에는 순서대로만
     }
     return null;
   }
 
-  /// 앞의 안 끝낸 단계들을 '건너뜀'으로 표시하고 [index] 단계를 정답 처리한다.
-  /// 건너뛴 단계의 실수는 이미 1번 기록되어 있고, 결과는 채점기가 실제 주문으로 판단한다.
+  /// 화면만 옮기는 단계인지 — 분류 탭('tab:dessert')·'메뉴 더 담기'('cart:more').
+  /// 다른 길(뒤로 가기·이미 열린 탭)로 같은 화면에 와도 주문은 같으므로 건너뛰어도 실수가 아니다.
+  static bool _isNavigationStep(StepDef step) =>
+      step.actionType == 'tab' || step.expect == 'cart:more';
+
+  /// 앞의 안 끝낸 단계들을 끝낸 것으로 두고 [index] 단계를 정답 처리한다.
+  /// 화면 이동 단계가 아닌 것은 '건너뜀'으로 표시 — 그 실수는 이미 1번 기록되어 있고,
+  /// 결과는 채점기가 실제 주문으로 판단한다.
   ActionResult _skipTo(int index, String action) {
     for (var k = stepIndex; k < index; k++) {
-      if (_done.add(k)) _skipped.add(k); // 끝낸 것으로 두되 건너뜀 표시
+      // 끝낸 것으로 두되, 화면 이동 단계가 아니면 건너뜀 표시
+      if (_done.add(k) && !_isNavigationStep(_steps[k])) _skipped.add(k);
     }
     return _accept(index, action);
   }
@@ -756,6 +781,7 @@ class SessionProvider extends ChangeNotifier {
 // [import]
 //   dart:math                            Random (무작위 팝업)
 //   package:flutter/foundation.dart      ChangeNotifier
+//   ../engine/mission_variator.dart      바뀐 주문에 맞춰 단계 고치기 (adaptSteps)
 //   ../engine/scenario_loader.dart       단계 목록 읽기
 //   ../models/cart_item.dart             emptyChoiceIds (기본값 다시 누르기는 실수 아님)
 //   ../models/mission.dart               PracticeMode·MissionEvent·목표 주문
@@ -765,7 +791,8 @@ class SessionProvider extends ChangeNotifier {
 //
 // [동작 흐름]
 //   연습 모드 화면 → start(미션, 모드)
-//   ├─ 매장·단계 목록 읽기 → _reset → running, 시간 재기 (기록만, 제한 없음)
+//   ├─ 매장·단계 목록·원래 미션 읽기 → MissionVariator.adaptSteps(바뀐 주문이면 단계 맞춤)
+//   │  → _reset → running, 시간 재기 (기록만, 제한 없음)
 //   화면 버튼 → KioskButton → onAction('menu:latte')
 //   ├─ 세션 밖                  → free (그대로 실행)
 //   ├─ 팝업이 떠 있음           → _answerPopup (팝업 답만 받음, 다른 행동은 waitPopup)
@@ -774,7 +801,8 @@ class SessionProvider extends ChangeNotifier {
 //   │                              └─ _maybeRaiseEvent  품절(매장/포장 뒤)·세트 권유('단품' 뒤)·포인트('결제하기' 뒤)
 //   │                              └─ 마지막 단계면 finish
 //   ├─ _matchingDoneStep 맞음   → _redo     neutral  (끝낸 단계 다시 하기·건너뛴 단계 고치기, '수량 +'는 제외)
-//   ├─ _matchingAheadStep 맞음  → _skipTo   correct  (연습·실전: 지금 단계를 틀린 채 진행 → 앞 단계는 건너뜀 표시)
+//   ├─ _matchingAheadStep 맞음  → _skipTo   correct  (사이가 탭·메뉴 더 담기뿐이면 모든 모드에서 실수 없이,
+//   │                                                  연습·실전은 지금 단계를 틀린 채 진행했을 때도 → 건너뜀 표시)
 //   ├─ _isNeutral               → neutral  (탭·✕·수량 −·메뉴 더 담기·맞는 옵션 다시 누르기)
 //   └─ 그 밖                    → _reject  실수 기록(단계마다 1번)·'괜찮아요' 문구
 //                                    배우기 wrongBlocked / 연습·실전 wrongAllowed
@@ -850,7 +878,7 @@ class SessionProvider extends ChangeNotifier {
 // │  └─ queue                    ✅  실전 대기 줄 (게터)
 // └─ 메서드
 //    ├─ popupAction(event, answer)  ✅  팝업 답 행동 문자열
-//    ├─ start(mission, mode)     ✅  세션 시작
+//    ├─ start(mission, mode)     ✅  세션 시작 (바뀐 주문이면 단계 맞춤)
 //    ├─ restart()                ✅  다시 하기
 //    ├─ finish()                 ✅  세션 끝
 //    ├─ clear()                  ✅  세션 비우기
@@ -861,8 +889,9 @@ class SessionProvider extends ChangeNotifier {
 //    ├─ _matchingStep(action)    ✅  맞는 단계 찾기
 //    ├─ _matchingDoneStep(action)  ✅  끝낸 단계 중 맞는 것
 //    ├─ _redo(index, action)     ✅  끝낸 단계 다시 하기·건너뛴 단계 고치기
-//    ├─ _matchingAheadStep(action)  ✅  틀린 채 진행 뒤 맞는 뒤쪽 단계
-//    ├─ _skipTo(index, action)   ✅  앞 단계 건너뜀 표시 + 정답 처리
+//    ├─ _matchingAheadStep(action)  ✅  화면 이동 단계 건너뛰기·틀린 채 진행 뒤 맞는 뒤쪽 단계
+//    ├─ _isNavigationStep(step)  ✅  화면 이동 단계인지 (탭·메뉴 더 담기)
+//    ├─ _skipTo(index, action)   ✅  앞 단계 끝냄 처리(이동 단계 외 건너뜀 표시) + 정답 처리
 //    ├─ _onWrongMenuOptions(index, action)  ✅  잘못 고른 메뉴의 옵션을 누르는 중인지
 //    ├─ _isNeutral(action)       ✅  실수 아님 판단
 //    ├─ _accept(index, action)   ✅  정답 처리

@@ -449,6 +449,33 @@ void main() {
       expect(s.feedback, isNull);
     });
   });
+
+  group('화면 이동 단계 건너뛰기 (메뉴 여러 개 미션)', () {
+    for (final mode in PracticeMode.values) {
+      test('${mode.name}: \'메뉴 더 담기\' 대신 뒤로 가서 두 번째 메뉴 → 실수 아님', () async {
+        final s = await startSession('cafe_m4', mode);
+        // 첫 메뉴(카푸치노) 담기까지 정답대로
+        while (s.currentStep!.expect != 'cart:more') {
+          pressCorrect(s);
+        }
+        // '메뉴 더 담기'를 누르지 않고 뒤로 가기 → 디저트 탭(이 단계로 진행) → 치즈케이크
+        expect(s.onAction('tab:dessert'), ActionResult.correct);
+        expect(s.onAction('menu:cheesecake'), ActionResult.correct);
+        expect(s.feedback, isNull);
+        // 나머지 정답대로 끝내면 실수 0
+        while (s.isRunning) {
+          pressCorrect(s);
+        }
+        expect(s.mistakes, 0);
+      });
+    }
+
+    test('화면 이동이 아닌 단계는 건너뛸 수 없음 (배우기: 메뉴 고르기 전 결제하기)', () async {
+      final s = await startSession('cafe_m1', PracticeMode.learn);
+      s.onAction('start:dinein');
+      expect(s.onAction('cart:pay'), ActionResult.wrongBlocked);
+    });
+  });
 }
 
 // ───────────────────────────── 파일 구조 ─────────────────────────────
@@ -467,8 +494,9 @@ void main() {
 //   ├─ group 모드별 기능    배우기 안내·힌트 항상 · 연습 힌트 버튼 · 실전 안내 없음·반대 배치·대기 줄 · 시간 제한 없음
 //   ├─ group 돌발 팝업      배우기 대처법·막기 · 연습 무작위·기다림 · 세션마다 한 번·미션에 없는 팝업 · 연습 팝업 힌트
 //   ├─ group 고칠 버튼 빛내기  연습 옵션 실수 → 맞는 옵션 · 수량 많음 → − · 실전은 없음 · 기본값 다시 누르기
-//   └─ group 틀린 채로 진행한 뒤  포장 실수 뒤 맞는 메뉴 · 건너뛴 단계 고치기 · 다른 메뉴 빼고 다시 담기
+//   ├─ group 틀린 채로 진행한 뒤  포장 실수 뒤 맞는 메뉴 · 건너뛴 단계 고치기 · 다른 메뉴 빼고 다시 담기
 //                              · 다른 메뉴의 옵션에서도 '뒤로' 카드 유지 · 포장 실수 뒤 옵션은 카드 없음
+//   └─ group 화면 이동 단계 건너뛰기  메뉴 더 담기 대신 뒤로 가기(모드 3개) · 이동 단계가 아니면 그대로 막힘
 //   ('제한 시간' 테스트는 기준이 바뀌어 '시간 제한 없음' 테스트로 바꿈 — p.13-2)
 //
 // [쓰는 곳]
@@ -489,4 +517,4 @@ void main() {
 // (최상위 함수)
 // ├─ startSession(missionId, mode, popups)  ✅  세션 시작
 // ├─ pressCorrect(s)             ✅  정답(또는 팝업 올바른 답) 누르기
-// └─ main()                      ✅  테스트 23개 (그룹 6개)
+// └─ main()                      ✅  테스트 29개 (그룹 7개)

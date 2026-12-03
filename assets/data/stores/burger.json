@@ -18,7 +18,8 @@
             "drink",
             "side",
             "request"
-          ]
+          ],
+          "best": true
         },
         {
           "id": "cheese",
@@ -30,7 +31,8 @@
             "drink",
             "side",
             "request"
-          ]
+          ],
+          "best": true
         },
         {
           "id": "shrimp",
@@ -67,7 +69,8 @@
           "name": "감자튀김",
           "price": 2000,
           "image": "assets/images/menu/burger_fries.png",
-          "options": []
+          "options": [],
+          "best": true
         },
         {
           "id": "cheese_stick",
