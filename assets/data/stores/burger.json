@@ -57,6 +57,78 @@
             "side",
             "request"
           ]
+        },
+        {
+          "id": "double_bulgogi",
+          "name": "더블 불고기버거",
+          "price": 6500,
+          "image": "assets/images/menu/burger_double_bulgogi.png",
+          "options": [
+            "set",
+            "drink",
+            "side",
+            "request"
+          ]
+        },
+        {
+          "id": "bacon_cheese",
+          "name": "베이컨 치즈버거",
+          "price": 6000,
+          "image": "assets/images/menu/burger_bacon_cheese.png",
+          "options": [
+            "set",
+            "drink",
+            "side",
+            "request"
+          ]
+        },
+        {
+          "id": "spicy_chicken",
+          "name": "매운 치킨버거",
+          "price": 5500,
+          "image": "assets/images/menu/burger_spicy_chicken.png",
+          "options": [
+            "set",
+            "drink",
+            "side",
+            "request"
+          ]
+        },
+        {
+          "id": "fish",
+          "name": "피시버거",
+          "price": 4800,
+          "image": "assets/images/menu/burger_fish.png",
+          "options": [
+            "set",
+            "drink",
+            "side",
+            "request"
+          ]
+        },
+        {
+          "id": "veggie",
+          "name": "채소버거",
+          "price": 4500,
+          "image": "assets/images/menu/burger_veggie.png",
+          "options": [
+            "set",
+            "drink",
+            "side",
+            "request"
+          ]
+        },
+        {
+          "id": "double_cheese",
+          "name": "더블 치즈버거",
+          "price": 6800,
+          "image": "assets/images/menu/burger_double_cheese.png",
+          "options": [
+            "set",
+            "drink",
+            "side",
+            "request"
+          ]
         }
       ]
     },
@@ -85,6 +157,41 @@
           "price": 3000,
           "image": "assets/images/menu/burger_nugget.png",
           "options": []
+        },
+        {
+          "id": "onion_rings",
+          "name": "어니언링",
+          "price": 2800,
+          "image": "assets/images/menu/burger_onion_rings.png",
+          "options": []
+        },
+        {
+          "id": "coleslaw",
+          "name": "코울슬로",
+          "price": 2000,
+          "image": "assets/images/menu/burger_coleslaw.png",
+          "options": []
+        },
+        {
+          "id": "corn_salad",
+          "name": "콘샐러드",
+          "price": 2200,
+          "image": "assets/images/menu/burger_corn_salad.png",
+          "options": []
+        },
+        {
+          "id": "chicken_tenders",
+          "name": "치킨텐더",
+          "price": 3500,
+          "image": "assets/images/menu/burger_chicken_tenders.png",
+          "options": []
+        },
+        {
+          "id": "hash_brown",
+          "name": "해시브라운",
+          "price": 1800,
+          "image": "assets/images/menu/burger_hash_brown.png",
+          "options": []
         }
       ]
     },
@@ -111,6 +218,27 @@
           "name": "오렌지주스",
           "price": 2500,
           "image": "assets/images/menu/burger_orange_juice.png",
+          "options": []
+        },
+        {
+          "id": "coke_zero",
+          "name": "제로 콜라",
+          "price": 2000,
+          "image": "assets/images/menu/burger_coke_zero.png",
+          "options": []
+        },
+        {
+          "id": "iced_tea",
+          "name": "아이스티",
+          "price": 2300,
+          "image": "assets/images/menu/burger_iced_tea.png",
+          "options": []
+        },
+        {
+          "id": "vanilla_shake",
+          "name": "바닐라 쉐이크",
+          "price": 3000,
+          "image": "assets/images/menu/burger_vanilla_shake.png",
           "options": []
         }
       ]
@@ -151,6 +279,11 @@
           "price": 0
         },
         {
+          "id": "coke_zero",
+          "label": "제로 콜라",
+          "price": 0
+        },
+        {
           "id": "orange_juice",
           "label": "오렌지주스",
           "price": 500
@@ -173,6 +306,11 @@
         {
           "id": "cheese_stick",
           "label": "치즈스틱으로 변경",
+          "price": 500
+        },
+        {
+          "id": "onion_rings",
+          "label": "어니언링으로 변경",
           "price": 500
         }
       ]
