@@ -29,6 +29,8 @@ import '../providers/settings_provider.dart';
 import '../services/profile_service.dart';
 // 음성 안내 서비스 (속도·크기 들어 보기)
 import '../services/tts_service.dart';
+// 내용 폭 제한 안전 영역 (태블릿에서 가운데 640만)
+import '../widgets/content_safe_area.dart';
 
 /// [화면 4] 설정 화면 (StatefulWidget).
 /// 스위치는 누르면 바로 저장하고, 슬라이더는 움직이는 동안 미리 보기만 바꾸다가 손을 뗄 때 한 번만 저장한다.
@@ -131,7 +133,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('설정')), // 뒤로 가기 = 홈
-      body: SafeArea(
+      body: ContentSafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppTheme.pagePadding), // 가장자리 여백
           children: [
@@ -342,11 +344,12 @@ class _TextPreview extends StatelessWidget {
 //   ../providers/settings_provider.dart  update·reset
 //   ../services/profile_service.dart     resetAll (이름·기록·설정)
 //   ../services/tts_service.dart         들어 보기
+//   ../widgets/content_safe_area.dart  ContentSafeArea (태블릿에서 가운데 640만)
 //
 // [위젯 트리 (build)]
 //   Scaffold
 //   ├─ AppBar                          '설정'
-//   └─ SafeArea › ListView              글자 200%면 스크롤
+//   └─ ContentSafeArea › ListView              글자 200%면 스크롤
 //      ├─ _SectionTitle                '글자 크기 150%'
 //      ├─ _TextPreview                 '아메리카노 1잔 주세요' (고른 배율)
 //      ├─ Slider                       100% ~ 200%, 25%씩 (손을 뗄 때 저장)

@@ -43,6 +43,8 @@ import '../../widgets/kiosk_button.dart';
 import 'identity_screen.dart';
 // 메뉴 화면 (좁은 화면 기준 compactHeight)
 import 'menu_screen.dart';
+// 내용 폭 제한 안전 영역 (태블릿에서 가운데 640만)
+import '../../widgets/content_safe_area.dart';
 
 /// 장바구니 줄에서 빛낼 고치는 버튼 (연습 모드, 기획서 p.10).
 enum CartFix {
@@ -186,7 +188,7 @@ class _CartScreenState extends State<CartScreen> {
       appBar: AppBar(
         title: Text(config.cartTitle),
       ), // '장바구니' · '접수 내용' (뒤로 = 메뉴)
-      body: SafeArea(
+      body: ContentSafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, // 가로로 꽉 채움
           children: [
@@ -474,11 +476,12 @@ class _BottomBar extends StatelessWidget {
 //   ../../widgets/kiosk_button.dart     +/−/✕·메뉴 더 담기·결제하기
 //   menu_screen.dart                    compactHeight
 //   identity_screen.dart                argNext (무인민원발급기: 결제 전 본인 확인)
+//   ../../widgets/content_safe_area.dart  ContentSafeArea (태블릿에서 가운데 640만)
 //
 // [위젯 트리 (build)]
 //   Scaffold
 //   ├─ AppBar                          '장바구니'
-//   └─ SafeArea › Column
+//   └─ ContentSafeArea › Column
 //      ├─ GuideBar                     (고정)
 //      ├─ Expanded › ListView
 //      │  ├─ FeedbackBanner             '괜찮아요!' (목록과 함께 스크롤)

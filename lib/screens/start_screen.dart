@@ -23,6 +23,8 @@ import '../app/app_routes.dart';
 import '../app/app_theme.dart';
 // 프로필 서비스 (처음 실행인지)
 import '../services/profile_service.dart';
+// 내용 폭 제한 안전 영역 (태블릿에서 가운데 640만)
+import '../widgets/content_safe_area.dart';
 
 /// [화면 1] 시작 화면 (StatefulWidget).
 /// 앱 이름과 '바로 시작하기' 버튼 하나만 보여 준다. 가입·로그인 없이 한 번 누르면 시작 (p.18).
@@ -65,7 +67,7 @@ class _StartScreenState extends State<StartScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      body: SafeArea(
+      body: ContentSafeArea(
         // 화면 높이를 알아야 글자가 작을 땐 버튼을 아래에 붙이고, 클 땐 스크롤할 수 있음
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -152,10 +154,11 @@ class _StartScreenState extends State<StartScreen> {
 //   ../app/app_routes.dart          AppRoutes.home · AppRoutes.profile
 //   ../app/app_theme.dart           primaryButtonHeight·pagePadding
 //   ../services/profile_service.dart  isFirstRun
+//   ../widgets/content_safe_area.dart  ContentSafeArea (태블릿에서 가운데 640만)
 //
 // [위젯 트리 (build)]
 //   Scaffold
-//   └─ SafeArea                          상태 표시줄·제스처 영역 피하기
+//   └─ ContentSafeArea                          상태 표시줄·제스처 영역 피하기
 //      └─ LayoutBuilder                  화면 높이 알아내기
 //         └─ SingleChildScrollView       글자 200%면 스크롤
 //            └─ ConstrainedBox           최소 높이 = 화면 높이 (버튼을 아래로)

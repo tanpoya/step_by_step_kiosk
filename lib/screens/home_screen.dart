@@ -32,6 +32,8 @@ import '../services/data_loader.dart';
 import '../services/profile_service.dart';
 // 연습 기록 저장소 (오늘의 미션 고르기)
 import '../services/record_repository.dart';
+// 내용 폭 제한 안전 영역 (태블릿에서 가운데 640만)
+import '../widgets/content_safe_area.dart';
 
 /// [화면 2] 홈 화면 (StatefulWidget).
 /// 매장 목록을 한 번만 읽어 두고(Future 보관), 매장 카드·오늘의 미션·하단 탭을 보여 준다.
@@ -179,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('홈')), // 위쪽 제목줄
-      body: SafeArea(
+      body: ContentSafeArea(
         // 매장 목록이 다 읽히면 다시 그림
         child: FutureBuilder<List<Store>>(
           future: _storesFuture,
@@ -439,11 +441,12 @@ class _TodayMissionCard extends StatelessWidget {
 //   ../services/data_loader.dart      DataLoader.instance.loadStores()
 //   ../services/profile_service.dart  인사말 이름
 //   ../services/record_repository.dart  기록 (오늘의 미션 고르기)
+//   ../widgets/content_safe_area.dart  ContentSafeArea (태블릿에서 가운데 640만)
 //
 // [위젯 트리 (build)]
 //   Scaffold
 //   ├─ AppBar                           '홈'
-//   ├─ SafeArea
+//   ├─ ContentSafeArea
 //   │  └─ FutureBuilder<List<Store>>    매장 목록 읽기 기다리기
 //   │     └─ ListView                   글자 200%면 스크롤
 //   │        ├─ Text ×2                 '김영희님, 안녕하세요!' · '어디에서 연습할까요?'

@@ -43,6 +43,8 @@ import '../../widgets/feedback_banner.dart';
 import '../../widgets/guide_bar.dart';
 // 키오스크 공통 버튼 (엔진에 묻기)
 import '../../widgets/kiosk_button.dart';
+// 내용 폭 제한 안전 영역 (태블릿에서 가운데 640만)
+import '../../widgets/content_safe_area.dart';
 
 /// 결제 단계 (실제 키오스크의 마지막 단계 순서, p.12-D).
 enum PaymentPhase {
@@ -171,7 +173,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           title: Text(_config.payment ? '결제' : '완료'), // 결제 없는 키오스크는 '완료'
           automaticallyImplyLeading: _phase == PaymentPhase.choose, // 뒤로 화살표
         ),
-        body: SafeArea(
+        body: ContentSafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch, // 가로로 꽉 채움
             children: [
@@ -261,7 +263,12 @@ class _MethodChoice extends StatelessWidget {
         KioskButton(
           action: 'pay:method=${method.id}', // 엔진에 보낼 행동
           onPressed: () => onChoose(method),
-          minHeight: 140, // 큰 버튼
+          minHeight: AppTheme.bigButtonHeight(
+            context,
+            fraction: 0.16,
+            min: 110,
+            max: 180,
+          ), // 큰 버튼 (화면 높이에 비례)
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -333,7 +340,12 @@ class _CardSlot extends StatelessWidget {
             child: KioskButton(
               action: 'pay:insert', // 엔진에 보낼 행동
               onPressed: onInsert,
-              minHeight: 110,
+              minHeight: AppTheme.bigButtonHeight(
+                context,
+                fraction: 0.13,
+                min: 96,
+                max: 150,
+              ), // 카드 그림 (화면 높이에 비례)
               semanticLabel: '카드 꽂기',
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -402,7 +414,12 @@ class _BarcodeWait extends StatelessWidget {
             child: KioskButton(
               action: 'pay:scan', // 엔진에 보낼 행동
               onPressed: onScan,
-              minHeight: 140,
+              minHeight: AppTheme.bigButtonHeight(
+                context,
+                fraction: 0.16,
+                min: 110,
+                max: 180,
+              ), // 휴대폰 그림 (화면 높이에 비례)
               semanticLabel: '휴대폰 바코드 대기',
               child: const Column(
                 mainAxisSize: MainAxisSize.min,
@@ -553,6 +570,7 @@ class _OrderDone extends StatelessWidget {
 //   ../../widgets/feedback_banner.dart  '괜찮아요!'
 //   ../../widgets/guide_bar.dart        '지금 할 일'·포인트 팝업
 //   ../../widgets/kiosk_button.dart     결제 버튼들 (엔진에 묻기)
+//   ../../widgets/content_safe_area.dart  ContentSafeArea (태블릿에서 가운데 640만)
 //
 // [위젯 트리 (build)]
 //   PopScope (결제 수단 고르기 전에만 뒤로)

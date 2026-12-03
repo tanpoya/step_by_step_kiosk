@@ -553,26 +553,31 @@ class _MenuGrid extends StatelessWidget {
     );
     // 메뉴 이름(titleMedium 21) 네 글자가 한 줄에 들어갈 최소 칸 폭
     final minTileWidth = scaler.scale(21) * 4 + 24;
-    // 칸 높이 (글자 배율 반영)
-    // 탭형: 그림 틀 + 여백 + 이름 두 줄 + 설명 한 줄 + 가격 한 줄
-    // 사이드형: 가격 한 줄 + 그림 + 여백 + 이름 두 줄
-    final tileHeight = side
-        ? scaler.scale(19 * 1.35) +
-              _SideMenuTile.imageHeight +
-              _SideMenuTile.gaps +
-              scaler.scale(21 * 1.35) * 2
-        : _MenuTile.imageHeight +
-              _MenuTile.gaps +
-              scaler.scale(21 * 1.35) * 2 +
-              scaler.scale(16 * 1.45) +
-              scaler.scale(19 * 1.35);
-
     return LayoutBuilder(
       builder: (context, constraints) {
         // 격자 안쪽 폭 (양옆 여백 빼기)
         final innerWidth = constraints.maxWidth - 16 * 2;
         // 칸이 너무 좁아지면 열 수를 줄임 (글자 200%·사이드형에서 넘치지 않게)
         final fit = (innerWidth / minTileWidth).floor().clamp(1, baseColumns);
+        // 칸 하나의 폭 (칸 사이 간격 12 빼기)
+        final tileWidth = (innerWidth - 12 * (fit - 1)) / fit;
+        // 그림 높이는 칸 폭에 비례 (작은 폰은 작게, 태블릿은 크게, 최소·최대 사이)
+        final imageHeight = side
+            ? _SideMenuTile.imageHeightFor(tileWidth)
+            : _MenuTile.imageHeightFor(tileWidth);
+        // 칸 높이 (글자 배율 반영)
+        // 탭형: 그림 틀 + 여백 + 이름 두 줄 + 설명 한 줄 + 가격 한 줄
+        // 사이드형: 가격 한 줄 + 그림 + 여백 + 이름 두 줄
+        final tileHeight = side
+            ? scaler.scale(19 * 1.35) +
+                  imageHeight +
+                  _SideMenuTile.gaps +
+                  scaler.scale(21 * 1.35) * 2
+            : imageHeight +
+                  _MenuTile.gaps +
+                  scaler.scale(21 * 1.35) * 2 +
+                  scaler.scale(16 * 1.45) +
+                  scaler.scale(19 * 1.35);
 
         return CustomScrollView(
           slivers: [
@@ -605,12 +610,14 @@ class _MenuGrid extends StatelessWidget {
                           menu: items[index],
                           showPrice: showPrice,
                           kind: kind,
+                          imageHeight: imageHeight,
                           onTap: () => onTap(items[index]),
                         )
                       : _MenuTile(
                           menu: items[index],
                           showPrice: showPrice,
                           kind: kind,
+                          imageHeight: imageHeight,
                           onTap: () => onTap(items[index]),
                         ),
                   childCount: items.length, // 메뉴 개수만큼
@@ -635,10 +642,18 @@ class _MenuTile extends StatelessWidget {
     required this.onTap,
     this.showPrice = true,
     this.kind = KioskConfig.food,
+    this.imageHeight = defaultImageHeight,
   });
 
-  /// 그림 틀 자리 높이 (BEST 배지가 걸치는 윗부분 포함).
-  static const double imageHeight = 124;
+  /// 그림 자리 높이 (격자가 칸 폭에 맞춰 정해 줌).
+  final double imageHeight;
+
+  /// 그림 틀 자리 기본 높이 (BEST 배지가 걸치는 윗부분 포함, 칸 폭을 모를 때).
+  static const double defaultImageHeight = 124;
+
+  /// 칸 폭에 맞는 그림 틀 자리 높이 — 틀은 칸 폭의 55%를 88~168 사이로, 그 위에 배지 자리.
+  static double imageHeightFor(double tileWidth) =>
+      (tileWidth * 0.55).clamp(88.0, 168.0) + badgeOverlap;
 
   /// 그림 틀이 아래로 내려 시작하는 높이 — BEST 배지가 틀 위쪽 테두리에 반쯤 걸치게.
   static const double badgeOverlap = 12;
@@ -774,10 +789,18 @@ class _SideMenuTile extends StatelessWidget {
     required this.onTap,
     this.showPrice = true,
     this.kind = KioskConfig.food,
+    this.imageHeight = defaultImageHeight,
   });
 
-  /// 그림 자리 높이.
-  static const double imageHeight = 96;
+  /// 그림 자리 높이 (격자가 칸 폭에 맞춰 정해 줌).
+  final double imageHeight;
+
+  /// 그림 자리 기본 높이 (칸 폭을 모를 때).
+  static const double defaultImageHeight = 96;
+
+  /// 칸 폭에 맞는 그림 자리 높이 — 칸 폭의 60%를 72~150 사이로.
+  static double imageHeightFor(double tileWidth) =>
+      (tileWidth * 0.6).clamp(72.0, 150.0);
 
   /// 칸 안 여백·간격을 모두 더한 높이 (안쪽 여백 6×2 + 가격과 그림 사이 4 + 그림과 이름 사이 6 + 반올림 여유 4).
   static const double gaps = 26;
@@ -1152,7 +1175,8 @@ class _OrderPanel extends StatelessWidget {
 //
 //   열 수: 기기 폭 600 미만 2열 · 840 미만 3열 · 그 이상 4열 (p.13-4)
 //          칸 폭이 '메뉴 이름 네 글자'보다 좁아지면 열을 줄임 (글자 200%·사이드형)
-//   칸 높이: 그림 틀 124(배지 자리 12 포함) + 이름 두 줄 + 설명 한 줄 + 가격 한 줄을 글자 배율에 맞춰 계산
+//   그림 높이: 칸 폭에 비례 (탭형 틀 = 칸 폭 55%를 88~168 + 배지 자리 12, 사이드형 = 칸 폭 60%를 72~150)
+//   칸 높이: 그림 + 이름 두 줄 + 설명 한 줄 + 가격 한 줄을 글자 배율에 맞춰 계산
 //   메뉴 칸은 테두리 없는 KioskButton — 엔진이 강조할 때만 칸 전체에 굵은 테두리
 //
 // [화면 흐름]
@@ -1235,23 +1259,27 @@ class _OrderPanel extends StatelessWidget {
 //
 // _MenuTile  메뉴 칸 (StatelessWidget)
 // ├─ 프로퍼티
-// │  ├─ imageHeight                   그림 틀 자리 높이 124
+// │  ├─ defaultImageHeight            그림 틀 자리 기본 높이 124
 // │  ├─ badgeOverlap                  배지가 걸치는 높이 12
+// │  ├─ imageHeight                   그림 틀 자리 높이 (격자가 정함)
 // │  ├─ gaps                          칸 안 여백 합 24
 // │  ├─ menu                          메뉴
 // │  ├─ onTap                         눌렀을 때
 // │  └─ showPrice · kind              가격 표시·대신할 아이콘
 // └─ 메서드
+//    ├─ imageHeightFor(tileWidth)  ✅  칸 폭에 맞는 그림 틀 높이
 //    └─ build()                  ✅  그림 틀(+ BEST)·이름·설명·가격
 //
 // _SideMenuTile  사이드형 메뉴 칸 (StatelessWidget)
 // ├─ 프로퍼티
-// │  ├─ imageHeight                   그림 자리 높이 96
+// │  ├─ defaultImageHeight            그림 자리 기본 높이 96
+// │  ├─ imageHeight                   그림 자리 높이 (격자가 정함)
 // │  ├─ gaps                          칸 안 여백 합 26
 // │  ├─ menu                          메뉴
 // │  ├─ onTap                         눌렀을 때
 // │  └─ showPrice · kind              가격 표시·대신할 아이콘
 // └─ 메서드
+//    ├─ imageHeightFor(tileWidth)  ✅  칸 폭에 맞는 그림 높이
 //    └─ build()                  ✅  가격(오른쪽 위)·그림(+ BEST)·이름
 //
 // _BestBadge  'BEST' 배지 (StatelessWidget)

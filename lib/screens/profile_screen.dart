@@ -32,6 +32,8 @@ import '../providers/settings_provider.dart';
 import '../services/profile_service.dart';
 // 음성 안내 서비스 (켜기를 고르면 예시 문장 읽기)
 import '../services/tts_service.dart';
+// 내용 폭 제한 안전 영역 (태블릿에서 가운데 640만)
+import '../widgets/content_safe_area.dart';
 
 /// 프로필 화면 (StatefulWidget) — 처음 실행 때만 나온다.
 /// ① 글자 크기 고르기 (누르면 화면 글자가 바로 바뀜, p.7·p.17) → ② 음성 안내 켜기/끄기
@@ -130,7 +132,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               )
             : null,
       ),
-      body: SafeArea(
+      body: ContentSafeArea(
         // 글자 200%에서도 넘치지 않게 스크롤
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppTheme.pagePadding), // 가장자리 여백
@@ -375,11 +377,12 @@ class _ChoiceButton extends StatelessWidget {
 //   ../providers/settings_provider.dart   글자 크기 바로 반영·저장
 //   ../services/profile_service.dart      이름 저장·maxNameLength
 //   ../services/tts_service.dart          음성 안내를 켜면 예시 문장 읽기
+//   ../widgets/content_safe_area.dart  ContentSafeArea (태블릿에서 가운데 640만)
 //
 // [위젯 트리 (build)]
 //   Scaffold
 //   ├─ AppBar                       '글자 크기' / '음성 안내' / '부를 이름' (② ③ 단계는 ← 이전)
-//   └─ SafeArea › SingleChildScrollView
+//   └─ ContentSafeArea › SingleChildScrollView
 //      ├─ [① 글자 크기] Column
 //      │  ├─ Text ×2                 제목 · 미리 보기 문장 (고르면 바로 커짐)
 //      │  ├─ _ScaleButton ×5         보통 100% · 조금 크게 125% · 크게 150% · 더 크게 175% · 아주 크게 200%
