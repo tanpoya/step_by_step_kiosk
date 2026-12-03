@@ -4,7 +4,7 @@
 // Grader 단위 테스트 — 장바구니와 미션 비교 결과(성공·빠진 메뉴·잘못 담은 메뉴·별점)를 검증한다.
 //
 // 주요 구성
-//   - 성공·별점: 미션 8개 정답 장바구니 → 별 3개, 별점 기준별 개수
+//   - 성공·별점: 미션 12개 정답 장바구니 → 별 3개, 별점 기준별 개수
 //   - 틀린 주문: 매장/포장 다름, 빠진 메뉴, 미션에 없는 메뉴, 옵션·수량 다름
 //
 // 담당     : 임재혁 (안내 · 미션 · 기록 시스템)
@@ -40,12 +40,12 @@ dynamic readJson(String path) => jsonDecode(File(path).readAsStringSync());
 
 /// 테스트 시작점.
 void main() {
-  // 실제 미션 8개와 매장 2곳
+  // 실제 미션 12개와 매장 4곳 (카페·버거·병원·주민센터)
   final missions = Mission.listFromJson(
     readJson('assets/data/missions.json') as List<dynamic>,
   );
   final stores = {
-    for (final id in ['cafe', 'burger'])
+    for (final id in ['cafe', 'burger', 'hospital', 'civil'])
       id: Store.fromJson(
         readJson('assets/data/stores/$id.json') as Map<String, dynamic>,
       ),
@@ -98,8 +98,8 @@ void main() {
   );
 
   group('성공·별점', () {
-    test('미션 8개 모두 정답 장바구니 → 성공·별 3개·다른 점 없음', () {
-      expect(missions.length, 8);
+    test('미션 12개 모두 정답 장바구니 → 성공·별 3개·다른 점 없음', () {
+      expect(missions.length, 12);
       for (final m in missions) {
         final r = gradeWith(m, perfectCart(m));
         expect(r.success, isTrue, reason: m.id);
@@ -304,8 +304,8 @@ void main() {
 //
 // [동작 흐름]
 //   main
-//   ├─ 실제 미션 8개·매장 2곳 읽기, perfectCart(미션) = 목표 그대로 담은 장바구니
-//   ├─ group 성공·별점   미션 8개 정답 → ★★★ · 별점 기준표 4단계 · 시간은 별점에 안 들어감 · 실수 내역 전달
+//   ├─ 실제 미션 12개·매장 4곳 읽기, perfectCart(미션) = 목표 그대로 담은 장바구니
+//   ├─ group 성공·별점   미션 12개 정답 → ★★★ · 별점 기준표 4단계 · 시간은 별점에 안 들어감 · 실수 내역 전달
 //   ├─ group 틀린 주문   매장/포장 · 빠진 메뉴 · 미션에 없는 메뉴 · 옵션(카페·버거 요청사항) · 수량(두 줄 합산) · 결제·영수증 · 빈 장바구니
 //   └─ group 기본값·고칠 버튼  일반 우유·시럽 없음은 같은 주문 · 두유는 옵션 차이 · CartScreen.fixFor ✕/−
 //   ('시간 초과는 실패' 테스트는 기준이 바뀌어 두지 않음 — p.13-2)

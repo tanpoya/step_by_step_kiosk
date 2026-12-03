@@ -4,7 +4,7 @@
 // SessionProvider 단위 테스트 — onAction이 expect와 맞으면 다음 단계, 틀리면 실수·피드백인지 검증한다.
 //
 // 주요 구성
-//   - 정답 흐름: 미션 8개 × 모드 3개, 옵션 순서가 바뀌어도 정답
+//   - 정답 흐름: 미션 12개 × 모드 3개, 옵션 순서가 바뀌어도 정답
 //   - 틀린 버튼: 배우기는 막고 힌트, 연습·실전은 실행, 고치는 동작은 실수 아님
 //   - 모드별 기능: 단계 안내·힌트 버튼·제한 시간
 //
@@ -83,9 +83,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('정답 흐름', () {
-    test('미션 8개 × 모드 3개: 정답대로 누르면 실수 0으로 끝남 (팝업 포함)', () async {
+    test('미션 12개 × 모드 3개: 정답대로 누르면 실수 0으로 끝남 (팝업 포함)', () async {
       final missions = await DataLoader.instance.loadMissions();
-      expect(missions.length, 8);
+      expect(missions.length, 12);
       for (final m in missions) {
         for (final mode in PracticeMode.values) {
           final s = await startSession(m.id, mode, popups: true);
@@ -476,6 +476,35 @@ void main() {
       expect(s.onAction('cart:pay'), ActionResult.wrongBlocked);
     });
   });
+
+  group('병원 접수 · 무인민원발급기 본인 확인', () {
+    test('연습: 다른 생년월일 → 실수 \'생년월일·주민번호를 다르게 입력함\'', () async {
+      final s = await startSession('hospital_m1', PracticeMode.practice);
+      expect(s.onAction('start:return'), ActionResult.correct);
+      expect(s.onAction('id:number=450313'), ActionResult.wrongAllowed);
+      expect(s.mistakeCounts[MistakeKind.identity], 1);
+      expect(s.feedback, contains('입력한 숫자가 미션과 달라요'));
+    });
+
+    test('배우기: 다른 숫자는 막고, 맞는 숫자 → 진료과 단계', () async {
+      final s = await startSession('hospital_m1', PracticeMode.learn);
+      s.onAction('start:return');
+      expect(s.onAction('id:number=111111'), ActionResult.wrongBlocked);
+      expect(s.onAction('id:number=450312'), ActionResult.correct);
+      expect(s.currentStep!.expect, 'menu:internal_medicine');
+    });
+
+    test('무인민원발급기: 결제 전 주민번호 → 지문 → 결제', () async {
+      final s = await startSession('civil_m1', PracticeMode.practice);
+      while (s.currentStep!.expect != 'id:number=450312') {
+        expect(pressCorrect(s), ActionResult.correct);
+      }
+      expect(s.onAction('id:number=450312'), ActionResult.correct);
+      expect(s.onAction('id:finger'), ActionResult.correct);
+      expect(s.currentStep!.expect, 'pay:method=card');
+      expect(s.mistakes, 0);
+    });
+  });
 }
 
 // ───────────────────────────── 파일 구조 ─────────────────────────────
@@ -489,14 +518,15 @@ void main() {
 //
 // [동작 흐름]
 //   main
-//   ├─ group 정답 흐름      미션 8개 × 모드 3개 끝까지(팝업 포함·실수 0) · 옵션 순서 무관 · 다시 하기
+//   ├─ group 정답 흐름      미션 12개 × 모드 3개 끝까지(팝업 포함·실수 0) · 옵션 순서 무관 · 다시 하기
 //   ├─ group 틀린 버튼      배우기 막기 · 연습/실전 실행 · 실수 단계마다 1번·종류별 · 실수 아닌 행동 · 수량 실수 · 세션 밖 free
 //   ├─ group 모드별 기능    배우기 안내·힌트 항상 · 연습 힌트 버튼 · 실전 안내 없음·반대 배치·대기 줄 · 시간 제한 없음
 //   ├─ group 돌발 팝업      배우기 대처법·막기 · 연습 무작위·기다림 · 세션마다 한 번·미션에 없는 팝업 · 연습 팝업 힌트
 //   ├─ group 고칠 버튼 빛내기  연습 옵션 실수 → 맞는 옵션 · 수량 많음 → − · 실전은 없음 · 기본값 다시 누르기
 //   ├─ group 틀린 채로 진행한 뒤  포장 실수 뒤 맞는 메뉴 · 건너뛴 단계 고치기 · 다른 메뉴 빼고 다시 담기
 //                              · 다른 메뉴의 옵션에서도 '뒤로' 카드 유지 · 포장 실수 뒤 옵션은 카드 없음
-//   └─ group 화면 이동 단계 건너뛰기  메뉴 더 담기 대신 뒤로 가기(모드 3개) · 이동 단계가 아니면 그대로 막힘
+//   ├─ group 화면 이동 단계 건너뛰기  메뉴 더 담기 대신 뒤로 가기(모드 3개) · 이동 단계가 아니면 그대로 막힘
+//   └─ group 병원 접수·무인민원발급기 본인 확인  다른 생년월일 = 실수 · 배우기는 막음 · 주민번호 → 지문 → 결제
 //   ('제한 시간' 테스트는 기준이 바뀌어 '시간 제한 없음' 테스트로 바꿈 — p.13-2)
 //
 // [쓰는 곳]
@@ -517,4 +547,4 @@ void main() {
 // (최상위 함수)
 // ├─ startSession(missionId, mode, popups)  ✅  세션 시작
 // ├─ pressCorrect(s)             ✅  정답(또는 팝업 올바른 답) 누르기
-// └─ main()                      ✅  테스트 29개 (그룹 7개)
+// └─ main()                      ✅  테스트 32개 (그룹 8개)

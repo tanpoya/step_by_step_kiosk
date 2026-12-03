@@ -2,6 +2,7 @@
 // lib/screens/kiosk/kiosk_start_screen.dart
 //
 // [화면 6] 키오스크 시작 화면 — 환영 인사와 함께 매장에서 먹을지 포장할지 고른다 (실제 키오스크의 첫 화면).
+// 병원 접수·무인민원발급기는 매장 JSON "kiosk"의 첫 선택지(처음/다시 방문, 본인/가족)와 글자를 쓴다.
 //
 // 주요 구성
 //   - KioskStartScreen : 버튼은 KioskButton이 엔진에 묻고, 실행되면 메뉴 화면으로
@@ -21,6 +22,8 @@ import 'package:provider/provider.dart';
 import '../../app/app_routes.dart';
 // 앱 테마 상수 (여백)
 import '../../app/app_theme.dart';
+// 키오스크 설정 모델 (첫 선택지·글자·본인 확인 위치)
+import '../../models/kiosk_config.dart';
 // 매장 모델 (환영 인사에 매장 이름)
 import '../../models/store.dart';
 // 장바구니 공유 상태 (고른 매장/포장 저장)
@@ -35,6 +38,8 @@ import '../../widgets/feedback_banner.dart';
 // 공통 안내창 ('지금 할 일'·실전 미션 카드)
 import '../../widgets/guide_bar.dart';
 import '../../widgets/kiosk_button.dart';
+// 본인 확인 화면 (병원: 첫 선택 다음)
+import 'identity_screen.dart';
 
 /// [화면 6] 키오스크 시작 화면 (StatefulWidget).
 /// '○○에 오신 것을 환영합니다'와 매장/포장 큰 버튼 두 개. 고르면 메뉴 화면으로 간다.
@@ -56,6 +61,17 @@ class KioskStartScreen extends StatefulWidget {
 
   /// 주문 방식 값 — 포장 (onAction 'start:takeout', 미션 goal.orderType).
   static const String takeout = 'takeout';
+
+  /// 선택지 그림 이름 → 아이콘 (매장 JSON의 "icon" 값, 모르면 손가락 아이콘).
+  static IconData iconFor(String name) => switch (name) {
+    'restaurant' => Icons.restaurant_rounded, // 식탁
+    'takeout' => Icons.takeout_dining_rounded, // 포장 상자
+    'person_add' => Icons.person_add_alt_1_rounded, // 처음 방문
+    'replay' => Icons.event_repeat_rounded, // 다시 방문
+    'person' => Icons.person_rounded, // 본인
+    'family' => Icons.family_restroom_rounded, // 가족
+    _ => Icons.touch_app_rounded,
+  };
 
   /// 화면 상태 객체 만들기.
   @override
@@ -88,17 +104,24 @@ class _KioskStartScreenState extends State<KioskStartScreen> {
     _storeFuture = DataLoader.instance.loadStore(_storeId);
   }
 
-  /// 매장/포장을 골랐을 때 — 장바구니에 주문 방식을 저장하고 메뉴 화면으로.
-  void _choose(String orderType) {
-    // 실제로 고른 매장/포장 (채점에 씀 — 틀리게 골라도 그대로 저장)
+  /// 첫 선택(매장/포장 등)을 골랐을 때 — 장바구니에 저장하고 메뉴 화면으로.
+  /// 본인 확인이 첫 화면 다음인 키오스크(병원 접수)는 본인 확인 화면을 거쳐 메뉴로.
+  void _choose(String orderType, KioskConfig config) {
+    // 실제로 고른 값 (채점에 씀 — 틀리게 골라도 그대로 저장)
     context.read<CartProvider>().setOrderType(orderType);
-    Navigator.of(context).pushNamed(
-      AppRoutes.kioskMenu,
-      arguments: <String, String>{
-        KioskStartScreen.argStore: _storeId, // 어느 매장 메뉴판인지
-        KioskStartScreen.argOrderType: orderType, // 매장 / 포장
-      },
-    );
+    final args = <String, String>{
+      KioskStartScreen.argStore: _storeId, // 어느 매장 메뉴판인지
+      KioskStartScreen.argOrderType: orderType, // 매장 / 포장 / 처음 방문 …
+    };
+    if (config.identity == KioskConfig.identityAfterStart) {
+      // 본인 확인 → 메뉴
+      Navigator.of(context).pushNamed(
+        AppRoutes.kioskIdentity,
+        arguments: {...args, IdentityScreen.argNext: AppRoutes.kioskMenu},
+      );
+    } else {
+      Navigator.of(context).pushNamed(AppRoutes.kioskMenu, arguments: args);
+    }
   }
 
   /// 화면 그리기 — 안내창 · 환영 인사 · 매장/포장 버튼.
@@ -110,26 +133,53 @@ class _KioskStartScreenState extends State<KioskStartScreen> {
     // 글자가 1.5배를 넘으면 버튼을 위아래로 (좌우로 두면 글자가 너무 좁아짐)
     final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.5;
 
-    // 매장/포장 버튼 두 개 (배치는 아래에서 결정)
-    final buttons = [
-      _OrderTypeButton(
-        action: 'start:${KioskStartScreen.dineIn}', // 엔진에 보낼 행동
-        icon: Icons.restaurant_rounded, // 식탁 그림
-        label: '매장', // 큰 글자
-        description: '여기서 먹어요', // 작은 설명
-        onPressed: () => _choose(KioskStartScreen.dineIn),
-      ),
-      _OrderTypeButton(
-        action: 'start:${KioskStartScreen.takeout}', // 엔진에 보낼 행동
-        icon: Icons.takeout_dining_rounded, // 포장 상자 그림
-        label: '포장', // 큰 글자
-        description: '가지고 가요', // 작은 설명
-        onPressed: () => _choose(KioskStartScreen.takeout),
-      ),
-    ];
+    // 매장을 읽기 전에는 세션 매장 설정 (없으면 음식점 기본값)
+    final sessionConfig =
+        context.read<SessionProvider>().store?.kiosk ?? const KioskConfig();
 
+    return FutureBuilder<Store>(
+      future: _storeFuture,
+      builder: (context, snapshot) {
+        // 읽은 매장의 설정·이름
+        final config = snapshot.data?.kiosk ?? sessionConfig;
+        final name = snapshot.data?.name;
+        // 첫 선택 버튼들 (매장 JSON 순서, 배치는 아래에서 결정)
+        final buttons = [
+          for (final c in config.startChoices)
+            _OrderTypeButton(
+              action: 'start:${c.id}', // 엔진에 보낼 행동
+              icon: KioskStartScreen.iconFor(c.icon), // 그림
+              label: c.label, // 큰 글자
+              description: c.description, // 작은 설명
+              onPressed: () => _choose(c.id, config),
+            ),
+        ];
+        return _buildScaffold(
+          config: config,
+          name: name,
+          buttons: buttons,
+          stacked: stacked,
+          scheme: scheme,
+          textTheme: textTheme,
+        );
+      },
+    );
+  }
+
+  /// 화면 틀 — 제목줄·안내창·환영 인사·질문·선택 버튼.
+  Widget _buildScaffold({
+    required KioskConfig config,
+    required String? name,
+    required List<Widget> buttons,
+    required bool stacked,
+    required ColorScheme scheme,
+    required TextTheme textTheme,
+  }) {
+    // 환영 인사 (매장 설정에 있으면 그것, 없으면 '○○에 오신 것을 환영합니다')
+    final welcome =
+        config.welcome ?? (name == null ? '어서 오세요' : '$name에 오신 것을 환영합니다');
     return Scaffold(
-      appBar: AppBar(title: const Text('주문 시작')), // 위쪽 제목줄 (뒤로 가기)
+      appBar: AppBar(title: Text(config.startTitle)), // 위쪽 제목줄 (뒤로 가기)
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, // 가로로 꽉 채움
@@ -145,45 +195,40 @@ class _KioskStartScreenState extends State<KioskStartScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch, // 가로로 꽉 채움
                   children: [
-                    // 환영 인사 (매장 이름을 읽으면 '차근 카페에 오신 것을…')
-                    FutureBuilder<Store>(
-                      future: _storeFuture,
-                      builder: (context, snapshot) {
-                        // 아직 못 읽었거나 실패하면 매장 이름 없이 인사
-                        final name = snapshot.data?.name;
-                        return Text(
-                          name == null ? '어서 오세요' : '$name에 오신 것을 환영합니다',
-                          style: textTheme.headlineSmall,
-                          textAlign: TextAlign.center,
-                        );
-                      },
+                    // 환영 인사 ('차근 카페에 오신 것을 환영합니다')
+                    Text(
+                      welcome,
+                      style: textTheme.headlineSmall,
+                      textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8), // 인사와 질문 사이 간격
                     // 질문
                     Text(
-                      '어디에서 드시나요?',
+                      config.question, // '어디에서 드시나요?' · '처음 오셨나요?'
                       style: textTheme.titleMedium?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 32), // 질문과 버튼 사이 간격
-                    // 글자가 크면 위아래, 아니면 좌우로 버튼 두 개
+                    // 글자가 크면 위아래, 아니면 좌우로 선택 버튼
                     if (stacked)
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          buttons[0],
-                          const SizedBox(height: 16), // 버튼 사이 간격
-                          buttons[1],
+                          for (var i = 0; i < buttons.length; i++) ...[
+                            if (i > 0) const SizedBox(height: 16), // 버튼 사이 간격
+                            buttons[i],
+                          ],
                         ],
                       )
                     else
                       Row(
                         children: [
-                          Expanded(child: buttons[0]), // 왼쪽 매장
-                          const SizedBox(width: 16), // 버튼 사이 간격
-                          Expanded(child: buttons[1]), // 오른쪽 포장
+                          for (var i = 0; i < buttons.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 16), // 버튼 사이 간격
+                            Expanded(child: buttons[i]), // 왼쪽부터 선택지
+                          ],
                         ],
                       ),
                   ],
@@ -255,6 +300,7 @@ class _OrderTypeButton extends StatelessWidget {
 //   package:provider/provider.dart    context.read
 //   ../../app/app_routes.dart         /kiosk/menu 이동
 //   ../../app/app_theme.dart          pagePadding
+//   ../../models/kiosk_config.dart    KioskConfig (첫 선택지·글자·본인 확인 위치)
 //   ../../models/store.dart           Store (매장 이름)
 //   ../../providers/cart_provider.dart     setOrderType
 //   ../../providers/session_provider.dart  연습 중인 매장
@@ -262,27 +308,29 @@ class _OrderTypeButton extends StatelessWidget {
 //   ../../widgets/feedback_banner.dart  실수 피드백 카드
 //   ../../widgets/guide_bar.dart      공통 안내창
 //   ../../widgets/kiosk_button.dart   매장/포장 버튼
+//   identity_screen.dart              argNext (병원: 본인 확인 → 메뉴)
 //
 // [위젯 트리 (build)]
-//   Scaffold
-//   ├─ AppBar                           '주문 시작'
+//   FutureBuilder<Store>                매장 설정 (kiosk)
+//   └─ Scaffold (_buildScaffold)
+//   ├─ AppBar                           '주문 시작' / '접수 시작' / '민원 발급' (startTitle)
 //   └─ SafeArea
 //      └─ Column
 //         ├─ GuideBar · FeedbackBanner  '지금 할 일' / 실전 미션 카드 · '괜찮아요!' 카드
 //         └─ Expanded
 //            └─ SingleChildScrollView   글자 200%면 스크롤
 //               └─ Column
-//                  ├─ FutureBuilder › Text   '차근 카페에 오신 것을 환영합니다'
-//                  ├─ Text                   '어디에서 드시나요?'
+//                  ├─ Text                   '차근 카페에 오신 것을 환영합니다' (welcome)
+//                  ├─ Text                   '어디에서 드시나요?' / '처음 오셨나요?' (question)
 //                  └─ Row (글자 1.5배 넘으면 Column)
-//                     ├─ _OrderTypeButton   매장 · 여기서 먹어요 ('start:dinein')
-//                     └─ _OrderTypeButton   포장 · 가지고 가요 ('start:takeout')
+//                     └─ _OrderTypeButton ×n   startChoices — 매장·포장 / 처음 왔어요·다시 왔어요 / 본인 것·가족 것
 //                        └─ KioskButton › Column  그림·큰 글자·설명
 //
 // [화면 흐름]
 //   /level 연습 모드 화면 '○○ 시작' (세션 시작) → /kiosk/start (이 화면) — 매장은 세션에서
-//   매장/포장 → KioskButton (엔진에 묻기) → _choose → CartProvider.setOrderType
-//   → /kiosk/menu  arguments {argStore, argOrderType: 'dinein' | 'takeout'}
+//   선택 → KioskButton (엔진에 묻기 'start:{id}') → _choose → CartProvider.setOrderType
+//   → /kiosk/menu  arguments {argStore, argOrderType: 'dinein' | 'takeout' | 'first' …}
+//   (병원처럼 identity가 afterStart면 → /kiosk/identity {…, argNext: /kiosk/menu} → 메뉴)
 //   뒤로 가기 → 이전 화면
 //
 // [쓰는 곳]
@@ -302,6 +350,7 @@ class _OrderTypeButton extends StatelessWidget {
 // │  ├─ dineIn                        주문 방식 값: 매장
 // │  └─ takeout                       주문 방식 값: 포장
 // └─ 메서드
+//    ├─ iconFor(name)            ✅  선택지 그림 이름 → 아이콘
 //    └─ createState()            ✅  상태 객체 만들기
 //
 // _KioskStartScreenState  키오스크 시작 화면 상태
@@ -310,8 +359,9 @@ class _OrderTypeButton extends StatelessWidget {
 // │  └─ _storeFuture                  매장 읽기
 // └─ 메서드
 //    ├─ didChangeDependencies()  ✅  세션·넘긴 값으로 매장 읽기 시작
-//    ├─ _choose(orderType)       ✅  주문 방식 저장·메뉴 화면으로
-//    └─ build()                  ✅  안내창·환영 인사·매장/포장 버튼
+//    ├─ _choose(orderType, config)  ✅  첫 선택 저장·메뉴(또는 본인 확인) 화면으로
+//    ├─ build()                  ✅  매장 설정 읽기 → 선택 버튼 만들기
+//    └─ _buildScaffold(…)        ✅  안내창·환영 인사·질문·선택 버튼
 //
 // _OrderTypeButton  매장/포장 큰 버튼 (StatelessWidget)
 // ├─ 프로퍼티

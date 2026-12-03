@@ -92,6 +92,9 @@ class _HomeScreenState extends State<HomeScreen> {
   /// 오늘의 미션 (읽는 중이거나 없으면 null).
   Mission? _today;
 
+  /// 오늘의 미션 매장 이름 (예: '차근 병원', 읽는 중이면 null).
+  String? _todayStore;
+
   /// 화면이 처음 만들어질 때 매장 읽기 시작.
   @override
   void initState() {
@@ -110,7 +113,16 @@ class _HomeScreenState extends State<HomeScreen> {
       final missions = await DataLoader.instance.loadMissions();
       final records = await RecordRepository.instance.loadAll();
       final today = HomeScreen.pickTodayMission(missions, records);
-      if (mounted) setState(() => _today = today);
+      // 오늘의 미션의 매장 이름 (카드에 '차근 병원 · …')
+      final store = today == null
+          ? null
+          : await DataLoader.instance.loadStore(today.storeId);
+      if (mounted) {
+        setState(() {
+          _today = today;
+          _todayStore = store?.name;
+        });
+      }
     } catch (_) {
       // 미션을 못 읽으면 카드는 '불러오는 중' 그대로 (홈은 그대로 쓸 수 있음)
     }
@@ -181,7 +193,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 4), // 인사와 질문 사이 간격
-                Text('어느 매장에서 연습할까요?', style: textTheme.bodyLarge),
+                Text('어디에서 연습할까요?', style: textTheme.bodyLarge),
                 const SizedBox(height: 16), // 인사말과 매장 카드 사이 간격
                 // 읽기 상태에 따라 매장 카드 / 기다림 / 오류
                 ..._buildStoreArea(snapshot),
@@ -189,6 +201,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 // 오늘의 미션 카드 (기록을 보고 고른 미션)
                 _TodayMissionCard(
                   mission: _today,
+                  storeName: _todayStore,
                   onTap: _today == null ? null : () => _openToday(_today!),
                 ),
               ],
@@ -260,6 +273,8 @@ class _StoreCard extends StatelessWidget {
   IconData get _icon => switch (store.id) {
     'cafe' => Icons.local_cafe_rounded, // 카페: 커피잔
     'burger' => Icons.lunch_dining_rounded, // 버거: 햄버거
+    'hospital' => Icons.local_hospital_rounded, // 병원: 십자
+    'civil' => Icons.account_balance_rounded, // 무인민원발급기: 관공서
     _ => Icons.storefront_rounded, // 그 밖의 매장: 가게
   };
 
@@ -327,7 +342,14 @@ class _StoreCard extends StatelessWidget {
 /// 미션을 아직 못 읽었으면 흐린 '불러오는 중' 카드 (누를 수 없음).
 class _TodayMissionCard extends StatelessWidget {
   /// 오늘의 미션 카드를 만든다.
-  const _TodayMissionCard({required this.mission, required this.onTap});
+  const _TodayMissionCard({
+    required this.mission,
+    required this.onTap,
+    this.storeName,
+  });
+
+  /// 오늘의 미션 매장 이름 (모르면 null — 매장 ID로 대신).
+  final String? storeName;
 
   /// 오늘의 미션 (없으면 null).
   final Mission? mission;
@@ -382,7 +404,7 @@ class _TodayMissionCard extends StatelessWidget {
                     Text(
                       m == null
                           ? '미션을 불러오는 중이에요.'
-                          : '${m.storeId == 'cafe' ? '차근 카페' : '차근 버거'} · ${m.title}',
+                          : '${storeName ?? m.storeId} · ${m.title}',
                       style: textTheme.bodyMedium?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -424,7 +446,7 @@ class _TodayMissionCard extends StatelessWidget {
 //   ├─ SafeArea
 //   │  └─ FutureBuilder<List<Store>>    매장 목록 읽기 기다리기
 //   │     └─ ListView                   글자 200%면 스크롤
-//   │        ├─ Text ×2                 '김영희님, 안녕하세요!' · '어느 매장에서 연습할까요?'
+//   │        ├─ Text ×2                 '김영희님, 안녕하세요!' · '어디에서 연습할까요?'
 //   │        ├─ _StoreCard ×2           카페·버거 (읽는 중: 동그라미 / 실패: 다시 시도)
 //   │        │  └─ Card › InkWell › Row  아이콘 · 이름/파는 것 · 화살표
 //   │        └─ _TodayMissionCard       '오늘의 미션 · 보통' · 매장 · 미션 문장 · ›
@@ -459,7 +481,8 @@ class _TodayMissionCard extends StatelessWidget {
 // ├─ 프로퍼티
 // │  ├─ _storesFuture                 매장 목록 읽기
 // │  ├─ _name                         부를 이름
-// │  └─ _today                        오늘의 미션
+// │  ├─ _today                        오늘의 미션
+// │  └─ _todayStore                   오늘의 미션 매장 이름
 // └─ 메서드
 //    ├─ initState()              ✅  매장·이름·오늘의 미션 읽기 시작
 //    ├─ _loadToday()             ✅  미션·기록 읽어 오늘의 미션 고르기
@@ -481,6 +504,7 @@ class _TodayMissionCard extends StatelessWidget {
 // _TodayMissionCard  오늘의 미션 카드 (StatelessWidget)
 // ├─ 프로퍼티
 // │  ├─ mission                       오늘의 미션
-// │  └─ onTap                         누를 때 할 일
+// │  ├─ onTap                         누를 때 할 일
+// │  └─ storeName                     매장 이름
 // └─ 메서드
 //    └─ build()                  ✅  깃발·난이도·매장·미션 문장·화살표

@@ -15,6 +15,8 @@
 //   - [3주차 · UI 테마 2종] 매장 JSON에 "layout": "tab" | "side" 값 추가 → 같은 메뉴판을 두 배치로 표시 (p.12-A)
 // ======================================================================
 
+// 키오스크 설정 모델 (병원·무인민원발급기 화면 글자·흐름)
+import 'kiosk_config.dart';
 // 메뉴 모델 (카테고리 안의 메뉴 한 칸)
 import 'menu_item.dart';
 // 옵션 그룹 모델 (매장의 옵션 줄 모음)
@@ -85,6 +87,7 @@ class Store {
     this.layout = StoreLayout.tab,
     this.defaultCategoryId,
     this.optionGroups = const {},
+    this.kiosk = const KioskConfig(),
   });
 
   /// 매장 JSON 전체 → 매장.
@@ -105,6 +108,8 @@ class Store {
       optionGroups: OptionGroup.mapFromJson(
         json['optionGroups'] as Map<String, dynamic>?,
       ),
+      // 키오스크 종류별 설정 (없으면 음식점 기본값)
+      kiosk: KioskConfig.fromJson(json['kiosk'] as Map<String, dynamic>?),
     );
   }
 
@@ -125,6 +130,9 @@ class Store {
 
   /// 매장의 옵션 그룹 모음 {그룹 ID: OptionGroup}.
   final Map<String, OptionGroup> optionGroups;
+
+  /// 키오스크 종류별 설정 (첫 화면 선택지·화면 글자·본인 확인·결제 여부).
+  final KioskConfig kiosk;
 
   /// 처음 보일 카테고리 — 기본값이 없거나 틀리면 첫 카테고리, 카테고리가 없으면 null (게터).
   MenuCategory? get defaultCategory {
@@ -182,6 +190,7 @@ class Store {
       defaultCategoryId: defaultCategoryId,
       categories: categories,
       optionGroups: optionGroups,
+      kiosk: kiosk,
     );
   }
 }
@@ -190,6 +199,7 @@ class Store {
 //
 // [import]
 //   menu_item.dart      MenuItem (카테고리 안의 메뉴)
+//   kiosk_config.dart   KioskConfig (키오스크 종류별 글자·흐름, json 'kiosk')
 //   option_group.dart   OptionGroup (매장 옵션 그룹 맵 변환·메뉴별 옵션 줄)
 //
 // [데이터 모양]  assets/data/stores/{storeId}.json
@@ -245,6 +255,7 @@ class Store {
 // │  ├─ defaultCategoryId             처음 열 카테고리 ID
 // │  ├─ categories                    카테고리 목록
 // │  ├─ optionGroups                  옵션 그룹 맵
+// │  ├─ kiosk                         키오스크 종류별 설정
 // │  ├─ defaultCategory          ✅  처음 열 카테고리 (게터)
 // │  └─ allItems                 ✅  모든 메뉴 (게터)
 // └─ 메서드

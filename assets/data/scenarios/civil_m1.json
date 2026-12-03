@@ -1,0 +1,77 @@
+{
+  "scenarioId": "civil_m1",
+  "store": "civil",
+  "title": "주민등록등본 1부, 본인 것 — 주민번호 앞자리 450312",
+  "steps": [
+    {
+      "id": "start",
+      "screen": "kiosk_start",
+      "guide": "누구의 서류를 뗄지 골라 주세요",
+      "expect": "start:self",
+      "hint": "오늘은 '본인 것'을 눌러 보세요"
+    },
+    {
+      "id": "doc",
+      "screen": "menu",
+      "guide": "'주민등록등본'을 눌러 보세요",
+      "expect": "menu:resident_copy",
+      "hint": "왼쪽 '주민등록' 목록에 있어요. '주민등록등본' 이름을 찾아요"
+    },
+    {
+      "id": "add",
+      "screen": "option",
+      "guide": "그대로 '담기'를 눌러 주세요",
+      "expect": "opt:add",
+      "hint": "주소 변동·뒷자리는 처음 골라진 그대로 두면 돼요"
+    },
+    {
+      "id": "pay",
+      "screen": "cart",
+      "guide": "발급 목록을 확인하고 '결제하기'를 눌러 주세요",
+      "expect": "cart:pay",
+      "hint": "주민등록등본 1부가 맞는지 봐요"
+    },
+    {
+      "id": "idnum",
+      "screen": "identity",
+      "guide": "주민번호 앞자리 '450312'를 입력하고 '확인'을 눌러 주세요",
+      "expect": "id:number=450312",
+      "hint": "숫자판에서 4, 5, 0, 3, 1, 2를 차례로 눌러요"
+    },
+    {
+      "id": "finger",
+      "screen": "identity",
+      "guide": "지문 그림을 눌러 주세요",
+      "expect": "id:finger",
+      "hint": "실제 기계에서는 지문 인식기에 손가락을 올려요"
+    },
+    {
+      "id": "method",
+      "screen": "payment",
+      "guide": "결제 방법에서 '카드 결제'를 골라 주세요",
+      "expect": "pay:method=card",
+      "hint": "카드 그림이 있는 버튼이에요"
+    },
+    {
+      "id": "insert",
+      "screen": "payment",
+      "guide": "카드를 꽂아 주세요",
+      "expect": "pay:insert",
+      "hint": "IC칩이 있는 쪽이 투입구로 가게, 화면의 카드 그림을 눌러 보세요. 실제 결제는 되지 않아요"
+    },
+    {
+      "id": "receipt",
+      "screen": "payment",
+      "guide": "영수증은 필요 없어요. '받지 않기'를 눌러 주세요",
+      "expect": "pay:receipt=no",
+      "hint": "결제가 끝나면 영수증을 받을지 물어봐요"
+    },
+    {
+      "id": "done",
+      "screen": "payment",
+      "guide": "발급 번호를 확인하고 '확인'을 눌러 주세요",
+      "expect": "done:ok",
+      "hint": "서류는 아래 출력구에서 나와요"
+    }
+  ]
+}

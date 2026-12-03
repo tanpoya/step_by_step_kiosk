@@ -34,8 +34,8 @@ class DataLoader {
   /// 앱 전체가 같이 쓰는 로더 하나.
   static final DataLoader instance = DataLoader();
 
-  /// 앱에 들어 있는 매장 ID 목록 (홈 화면 매장 카드 순서).
-  static const List<String> storeIds = ['cafe', 'burger'];
+  /// 앱에 들어 있는 매장 ID 목록 (홈 화면 매장 카드 순서) — 음식점 2곳 + 병원 접수 + 무인민원발급기.
+  static const List<String> storeIds = ['cafe', 'burger', 'hospital', 'civil'];
 
   /// 매장 JSON이 들어 있는 assets 폴더.
   static const String storesPath = 'assets/data/stores';
@@ -163,7 +163,7 @@ class DataLoader {
 //                    ├─ rootBundle.loadString('assets/data/stores/cafe.json')
 //                    ├─ jsonDecode → Store.fromJson
 //                    └─ 실패하면 _forgetOnError로 캐시에서 빼고 오류를 호출한 쪽으로
-//   홈 화면 → loadStores()  storeIds 순서대로 [카페, 버거]
+//   홈 화면 → loadStores()  storeIds 순서대로 [카페, 버거, 병원, 주민센터]
 //
 //   미션 고르기 → missionsFor('cafe')
 //   └─ loadMissions (같은 캐시 방식) → _readMissions

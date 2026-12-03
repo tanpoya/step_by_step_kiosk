@@ -66,7 +66,7 @@ flutter:
   # 앱에 넣을 데이터·그림 폴더 (폴더 단위 등록 — 하위 폴더는 따로 적어야 함)
   assets:
     - assets/data/              # 미션 목록 missions.json
-    - assets/data/stores/       # 매장 메뉴판 cafe.json · burger.json
+    - assets/data/stores/       # 매장 메뉴판 cafe.json · burger.json · hospital.json · civil.json
     - assets/data/scenarios/    # 미션별 단계 시나리오 JSON
     - assets/images/menu/       # 메뉴 그림
     - assets/images/app/        # 앱 아이콘·로고 그림

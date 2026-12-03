@@ -184,7 +184,10 @@ class MissionGoal {
       items: rawItems
           .map((e) => GoalItem.fromJson(e as Map<String, dynamic>))
           .toList(growable: false), // 목표 메뉴 하나하나 변환
-      payment: PaymentMethod.fromId(json['payment']), // 결제 방식 (p.12-D)
+      // 결제 방식 (p.12-D) — "none"이면 결제 단계가 없는 키오스크 (병원 접수)
+      payment: json['payment'] == 'none'
+          ? null
+          : PaymentMethod.fromId(json['payment']),
       receipt: json['receipt'] as bool? ?? false, // 영수증 받기 (p.12-D)
     );
   }
@@ -195,8 +198,8 @@ class MissionGoal {
   /// 담아야 할 메뉴들.
   final List<GoalItem> items;
 
-  /// 결제 방식.
-  final PaymentMethod payment;
+  /// 결제 방식 (결제 단계가 없는 키오스크면 null — 결제·영수증은 채점하지 않음).
+  final PaymentMethod? payment;
 
   /// 영수증을 받아야 하는지.
   final bool receipt;
@@ -367,7 +370,7 @@ class Mission {
 //     "goal": {
 //       "orderType": "dinein",
 //       "items": [ {"menu": "vanilla_latte", "options": {"temp": "ice", "size": "M", "shot": "0"}, "qty": 2} ],
-//       "payment": "barcode",            ← card | barcode (p.12-D, 없으면 card)
+//       "payment": "barcode",            ← card | barcode | none(결제 없는 키오스크) (p.12-D, 없으면 card)
 //       "receipt": false                 ← 영수증 받기 (p.12-D, 없으면 false)
 //     },
 //     "stars": { "two": {"maxMistakes": 2}, "three": {"maxMistakes": 0, "noHint": true} },  ← p.13-1
@@ -443,7 +446,7 @@ class Mission {
 // ├─ 프로퍼티
 // │  ├─ orderType                        매장/포장
 // │  ├─ items                            목표 메뉴들
-// │  ├─ payment                          결제 방식
+// │  ├─ payment                          결제 방식 (없으면 null)
 // │  ├─ receipt                          영수증 받기
 // │  └─ totalQty                 ✅  전체 개수 (게터)
 // └─ 메서드
