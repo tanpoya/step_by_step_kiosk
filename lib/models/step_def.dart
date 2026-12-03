@@ -55,6 +55,9 @@ class StepDef {
   /// 결제 화면.
   static const String screenPayment = 'payment';
 
+  /// 화면 이름 — 본인 확인 (병원 접수·무인민원발급기의 생년월일·주민번호·지문).
+  static const String screenIdentity = 'identity';
+
   // ───────── 값 ─────────
 
   /// 단계 ID — 시나리오 안에서 단계를 구분 (예: 'temp', 'add2').
@@ -162,6 +165,7 @@ class StepDef {
 // │  ├─ screenKioskStart · screenMenu    화면 이름 상수
 // │  ├─ screenOption · screenCart        화면 이름 상수
 // │  ├─ screenPayment                    화면 이름 상수
+// │  ├─ screenIdentity                   화면 이름 상수 (본인 확인)
 // │  ├─ id                               단계 ID
 // │  ├─ screen                           화면 이름
 // │  ├─ guide                            안내 문구

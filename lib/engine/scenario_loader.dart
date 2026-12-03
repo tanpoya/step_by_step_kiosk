@@ -43,18 +43,26 @@ class ScenarioLoader {
     'cart': StepDef.screenCart,
     'pay': StepDef.screenPayment,
     'done': StepDef.screenPayment,
+    'id': StepDef.screenIdentity, // 본인 확인 (병원·무인민원발급기)
   };
 
   /// 화면 사이에 이어질 수 있는 흐름 {이전 화면: 다음에 올 수 있는 화면들}.
   /// 실제 키오스크 순서: 시작 → 메뉴 → 옵션 → 장바구니 → (메뉴 더 담기 → 메뉴) → 결제.
+  /// 병원 접수는 시작 → 본인 확인 → 진료과, 무인민원발급기는 장바구니 → 본인 확인 → 결제.
   static const Map<String, Set<String>> nextScreens = {
-    StepDef.screenKioskStart: {StepDef.screenMenu},
+    StepDef.screenKioskStart: {StepDef.screenMenu, StepDef.screenIdentity},
+    StepDef.screenIdentity: {
+      StepDef.screenIdentity,
+      StepDef.screenMenu,
+      StepDef.screenPayment,
+    },
     StepDef.screenMenu: {StepDef.screenMenu, StepDef.screenOption},
     StepDef.screenOption: {StepDef.screenOption, StepDef.screenCart},
     StepDef.screenCart: {
       StepDef.screenCart,
       StepDef.screenMenu,
       StepDef.screenPayment,
+      StepDef.screenIdentity,
     },
     StepDef.screenPayment: {StepDef.screenPayment},
   };
@@ -172,13 +180,14 @@ class ScenarioLoader {
 //     "steps": [ StepDef, StepDef, … ] }        ← 미션 ID = 파일 이름
 //
 //   행동 종류 → 화면 (screenOfType)
-//   start → kiosk_start · tab·menu → menu · opt → option · cart → cart · pay·done → payment
+//   start → kiosk_start · tab·menu → menu · opt → option · cart → cart · pay·done → payment · id → identity
 //
 //   화면 흐름 (nextScreens)
 //   kiosk_start → menu ⇄ (menu) → option ⇄ (option) → cart ⇄ (cart)
 //                  ↑                                    │
 //                  └──────────── 메뉴 더 담기 ───────────┤
 //                                                       └→ payment → (payment)
+//   본인 확인(identity): 병원 kiosk_start → identity → menu, 무인민원발급기 cart → identity → payment
 //
 // [동작 흐름]
 //   SessionProvider가 세션 시작 때 → ScenarioLoader.instance.load(mission.id)

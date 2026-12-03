@@ -84,11 +84,11 @@ enum ActionResult {
 
 /// 실수 종류 (p.13-3) — 결과 화면에 '어떤 실수를 몇 번' 보여 줄 때 쓴다.
 enum MistakeKind {
-  /// 매장/포장을 반대로 고름.
-  orderType('매장/포장을 반대로 고름'),
+  /// 첫 화면에서 다르게 고름 (매장/포장, 병원의 처음/다시 방문 등).
+  orderType('처음 선택(매장/포장 등)을 다르게 고름'),
 
-  /// 미션에 없는 메뉴를 고름.
-  menu('미션에 없는 메뉴를 고름'),
+  /// 미션에 없는 메뉴(진료과·서류)를 고름.
+  menu('미션에 없는 메뉴(진료과·서류)를 고름'),
 
   /// 미션과 다른 옵션을 고름.
   option('미션과 다른 옵션을 고름'),
@@ -104,6 +104,9 @@ enum MistakeKind {
 
   /// 돌발 팝업에서 원치 않는 선택.
   popup('팝업에서 원치 않는 선택'),
+
+  /// 본인 확인 숫자(생년월일·주민번호)를 다르게 입력함.
+  identity('생년월일·주민번호를 다르게 입력함'),
 
   /// 순서가 다름 (아직 할 일이 남았는데 다음으로 넘어가려 함).
   order('순서를 건너뜀');
@@ -718,6 +721,8 @@ class SessionProvider extends ChangeNotifier {
         MistakeKind.quantity, // 수량을 안 바꾸고 결제
       'pay' when value.startsWith('receipt=') => MistakeKind.receipt,
       'pay' => MistakeKind.payment, // 결제 방법이 다름
+      'id' when value.startsWith('number=') =>
+        MistakeKind.identity, // 다른 숫자를 입력함
       _ => MistakeKind.order, // 아직 할 일이 남음
     };
   }
@@ -727,38 +732,43 @@ class SessionProvider extends ChangeNotifier {
     // 무엇이 다른지
     final reason = switch (kind) {
       MistakeKind.orderType =>
-        "이번 미션은 '${_mission?.goal.orderType == 'takeout' ? '포장' : '매장'}'이에요.",
+        "이번 미션은 '${_store?.kiosk.startLabel(_mission?.goal.orderType) ?? ''}'이에요.",
       MistakeKind.menu => _menuReason(step),
       MistakeKind.option => '미션과 다른 옵션이에요.',
       MistakeKind.quantity => '수량을 확인해 주세요.',
       MistakeKind.payment =>
-        "이번 미션은 '${_mission?.goal.payment.label ?? '카드 결제'}'예요.",
+        "이번 미션은 '${_mission?.goal.payment?.label ?? '카드 결제'}'예요.",
       MistakeKind.receipt =>
         _mission?.goal.receipt ?? false
             ? '이번 미션은 영수증을 받아요.'
             : '이번 미션은 영수증을 받지 않아요.',
       MistakeKind.popup => '미션에 없는 선택이에요.',
       MistakeKind.order => '아직 할 일이 남았어요.',
+      MistakeKind.identity => '입력한 숫자가 미션과 달라요.',
     };
     // 어떻게 고칠지: 막는 모드는 지금 할 일, 실행되는 모드는 되돌리는 방법
     final fix = _mode.blocksWrong || step == null
         ? (step == null ? '' : '지금 할 일: ${step.guide}')
         : switch (kind) {
-            MistakeKind.menu => "'뒤로'를 눌러 메뉴를 다시 골라 주세요.",
+            MistakeKind.menu => "'뒤로'를 눌러 $_itemWord를 다시 골라 주세요.",
             MistakeKind.option => '맞는 옵션을 다시 눌러 주세요.',
             MistakeKind.orderType => "'뒤로'를 눌러 다시 골라 주세요.",
+            MistakeKind.identity => "'뒤로'를 눌러 다시 입력해 주세요.",
             _ => '지금 할 일: ${step.guide}',
           };
     return '괜찮아요! $reason $fix'.trim();
   }
 
+  /// 고르는 것의 이름 — 음식점 '메뉴', 병원 '진료과', 무인민원발급기 '서류'.
+  String get _itemWord => _store?.kiosk.itemWord ?? '메뉴';
+
   /// 메뉴 실수 이유 — 지금 단계가 메뉴 고르기면 그 메뉴 이름을 알려 줌.
   String _menuReason(StepDef? step) {
     if (step != null && step.actionType == 'menu') {
       final name = _store?.menuById(step.actionValue)?.name;
-      if (name != null) return "미션 메뉴는 '$name'이에요.";
+      if (name != null) return "미션 $_itemWord는 '$name'이에요.";
     }
-    return '미션에 없는 메뉴예요. 장바구니에서 ✕로 뺄 수 있어요.';
+    return '미션에 없는 $_itemWord예요. ${_store?.kiosk.cartTitle ?? '장바구니'}에서 ✕로 뺄 수 있어요.';
   }
 
   /// 팝업에서 다르게 골랐을 때 고치는 방법.
@@ -848,6 +858,7 @@ class SessionProvider extends ChangeNotifier {
 // └─ 프로퍼티
 //    ├─ orderType · menu · option · quantity   매장/포장 · 메뉴 · 옵션 · 수량
 //    ├─ payment · receipt · popup · order      결제 · 영수증 · 팝업 · 순서
+//    ├─ identity                               본인 확인 숫자 (병원·무인민원발급기)
 //    └─ label                              결과 화면 설명
 //
 // SessionProvider  연습 세션 = 시나리오 엔진 (ChangeNotifier)
@@ -901,6 +912,7 @@ class SessionProvider extends ChangeNotifier {
 //    ├─ _fixFor(action)          ✅  고치는 행동 (연습 빛내기)
 //    ├─ _classify(action, step)  ✅  실수 종류
 //    ├─ _feedbackText(kind, step)  ✅  카드 문구
+//    ├─ _itemWord                ✅  고르는 것 이름 (메뉴·진료과·서류) (게터)
 //    ├─ _menuReason(step)        ✅  메뉴 실수 이유
 //    ├─ _popupFix(event)         ✅  팝업 고치는 방법
 //    └─ dispose()                ✅  시간 재기 멈춤

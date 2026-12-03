@@ -2,7 +2,7 @@
 // test/mission_variator_test.dart
 //
 // MissionVariator 테스트 — 값을 바꾼 미션도 단계대로 누르면 실수 없이 끝나고, 채점에서 성공하는지 확인한다.
-//   - 미션 8개 × 무작위 40가지: 바뀐 단계대로 누르면 세션 끝·실수 0
+//   - 미션 12개(음식점·병원·주민센터) × 무작위 40가지: 바뀐 단계대로 누르면 세션 끝·실수 0
 //   - 단계대로 고른 값으로 장바구니를 만들어 채점 → 성공 · 별 3개
 //   - 구조 유지: 메뉴 개수·수량·단품/세트·단계 수 그대로
 //   - 주문이 실제로 여러 가지로 바뀌는지, 같은 주문이면 원래 문구 그대로인지
@@ -76,7 +76,7 @@ List<CartItem> cartFromSteps(List<StepDef> steps, Store store) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('미션 8개 × 무작위 40가지 — 바뀐 단계대로 누르면 실수 0, 채점 성공 · 별 3개', () async {
+  test('미션 12개 × 무작위 40가지 — 바뀐 단계대로 누르면 실수 0, 채점 성공 · 별 3개', () async {
     final missions = await DataLoader.instance.loadMissions();
     for (final base in missions) {
       final store = await DataLoader.instance.loadStore(base.storeId);
@@ -145,6 +145,17 @@ void main() {
     expect(variants.map((v) => v.title).toSet().length, greaterThan(5));
   });
 
+  test('본인 확인 숫자는 바뀐 주문의 문장·확인 목록에도 남음', () async {
+    final base = (await DataLoader.instance.missionById('hospital_m1'))!;
+    final store = await DataLoader.instance.loadStore('hospital');
+    final steps = await ScenarioLoader.instance.load('hospital_m1');
+    for (var seed = 0; seed < 20; seed++) {
+      final v = MissionVariator(Random(seed)).vary(base, store, steps: steps);
+      expect(v.title, contains('450312'), reason: v.title);
+      expect(v.checklist.join(), contains('생년월일 450312'));
+    }
+  });
+
   test('같은 주문이면 원래 미션(손으로 쓴 문구) 그대로 · 단계도 그대로', () async {
     final base = (await DataLoader.instance.missionById('cafe_m1'))!;
     final store = await DataLoader.instance.loadStore('cafe');
@@ -195,7 +206,7 @@ void main() {
 //
 // [동작 흐름]
 //   main
-//   ├─ 미션 8개 × 40가지   구조 유지 · 단계 수 유지 · 세션 실수 0으로 끝 · 단계대로 만든 장바구니 채점 성공·별 3개
+//   ├─ 미션 12개 × 40가지   구조 유지 · 단계 수 유지 · 세션 실수 0으로 끝 · 단계대로 만든 장바구니 채점 성공·별 3개
 //   ├─ 여러 가지로 바뀜     메뉴·매장/포장·결제·제목
 //   ├─ 같은 주문이면 그대로  adaptSteps가 같은 목록을 돌려줌
 //   └─ 문구                 titleFor·checklistFor 예시

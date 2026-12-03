@@ -126,8 +126,8 @@ class Grader {
       diffs.add(
         GradeDiff(
           GradeDiffKind.orderType,
-          "미션은 '${_orderTypeLabel(goal.orderType)}'인데 "
-          "'${_orderTypeLabel(orderType)}'(으)로 골랐어요",
+          "미션은 '${_orderTypeLabel(goal.orderType, store)}'인데 "
+          "'${_orderTypeLabel(orderType, store)}'(으)로 골랐어요",
         ),
       );
     }
@@ -174,17 +174,18 @@ class Grader {
       );
     }
 
-    // ③ 결제 방법·영수증 (p.12-D)
-    if (payment != goal.payment) {
+    // ③ 결제 방법·영수증 (p.12-D) — 결제 단계가 없는 키오스크(병원 접수)는 보지 않음
+    final goalPayment = goal.payment;
+    if (goalPayment != null && payment != goalPayment) {
       diffs.add(
         GradeDiff(
           GradeDiffKind.payment,
-          "미션은 '${goal.payment.label}'인데 "
+          "미션은 '${goalPayment.label}'인데 "
           "'${payment?.label ?? '고르지 않음'}'(으)로 결제했어요",
         ),
       );
     }
-    if (receipt != goal.receipt) {
+    if (goalPayment != null && receipt != goal.receipt) {
       diffs.add(
         GradeDiff(
           GradeDiffKind.receipt,
@@ -245,12 +246,16 @@ class Grader {
       store?.menuById(menuId)?.name ??
       menuId;
 
-  /// 매장/포장 글자.
-  static String _orderTypeLabel(String? orderType) => switch (orderType) {
-    'dinein' => '매장',
-    'takeout' => '포장',
-    _ => '고르지 않음',
-  };
+  /// 첫 선택 글자 — 매장이 있으면 그 매장의 선택지 이름 (처음 왔어요 등), 없으면 매장/포장.
+  static String _orderTypeLabel(String? orderType, Store? store) {
+    if (orderType == null) return '고르지 않음';
+    if (store != null) return store.kiosk.startLabel(orderType);
+    return switch (orderType) {
+      'dinein' => '매장',
+      'takeout' => '포장',
+      _ => orderType,
+    };
+  }
 }
 
 // ───────────────────────────── 파일 구조 ─────────────────────────────
@@ -305,4 +310,4 @@ class Grader {
 //    ├─ sameOptions(item, goal)  ✅  옵션이 목표와 같은지
 //    ├─ goalOptionText(goal, store)  ✅  목표 옵션 글자
 //    ├─ _menuName(menuId, items, store)  ✅  메뉴 이름 찾기
-//    └─ _orderTypeLabel(orderType)  ✅  매장/포장 글자
+//    └─ _orderTypeLabel(orderType, store)  ✅  첫 선택 글자 (매장/포장·처음 왔어요 등)

@@ -31,6 +31,8 @@ import '../../models/cart_item.dart';
 import '../../models/menu_item.dart';
 // 옵션 그룹 모델 (옵션 줄·선택지·보일 조건)
 import '../../models/option_group.dart';
+// 키오스크 설정 모델 (버튼 이름·가격 표시)
+import '../../models/kiosk_config.dart';
 // 매장 모델 (메뉴 찾기·메뉴의 옵션 줄)
 import '../../models/store.dart';
 // 데이터 로더 (매장 메뉴판 읽기)
@@ -223,7 +225,15 @@ class _OptionScreenState extends State<OptionScreen> {
         MediaQuery.textScalerOf(context).scale(1) > 1.5 ||
         MediaQuery.sizeOf(context).height < MenuScreen.compactHeight;
     // '담기' 버튼과 합계
-    final addBar = _AddBar(total: _total, enabled: _canAdd, onAdd: _add);
+    // 매장의 키오스크 설정 (버튼 이름 '담기'·'선택', 가격 표시)
+    final config = _store?.kiosk ?? const KioskConfig();
+    final addBar = _AddBar(
+      total: _total,
+      enabled: _canAdd,
+      onAdd: _add,
+      label: config.addLabel,
+      showPrice: config.showPrice,
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('옵션 선택')), // 위쪽 제목줄 (뒤로 가기 = 메뉴 다시 고르기)
@@ -240,12 +250,16 @@ class _OptionScreenState extends State<OptionScreen> {
                 padding: const EdgeInsets.all(AppTheme.pagePadding), // 가장자리 여백
                 children: [
                   // 고른 메뉴 그림·이름·가격
-                  _MenuHeader(menu: _menu!),
+                  _MenuHeader(
+                    menu: _menu!,
+                    showPrice: config.showPrice,
+                    kind: config.kind,
+                  ),
                   const SizedBox(height: 16), // 메뉴와 옵션 사이 간격
                   // 옵션이 없는 메뉴면 안내 한 줄
                   if (!_menu!.hasOptions)
                     Text(
-                      '고를 옵션이 없어요. 아래 \'담기\'를 눌러 주세요.',
+                      "고를 옵션이 없어요. 아래 '${config.addLabel}'를 눌러 주세요.",
                       style: textTheme.bodyLarge,
                     ),
                   // 보이는 옵션 줄 (세트를 고르면 음료·사이드 줄이 나타남)
@@ -272,10 +286,20 @@ class _OptionScreenState extends State<OptionScreen> {
 /// 고른 메뉴 머리 — 그림·이름·기본 가격 (StatelessWidget).
 class _MenuHeader extends StatelessWidget {
   /// 메뉴 머리를 만든다.
-  const _MenuHeader({required this.menu});
+  const _MenuHeader({
+    required this.menu,
+    this.showPrice = true,
+    this.kind = KioskConfig.food,
+  });
+
+  /// 키오스크 종류 (그림이 없을 때 대신할 아이콘).
+  final String kind;
 
   /// 고른 메뉴.
   final MenuItem menu;
+
+  /// 가격을 보여 줄지 (병원 접수는 숨김).
+  final bool showPrice;
 
   /// 머리 그리기 — 왼쪽 그림, 오른쪽 이름·가격 (글자가 크면 줄바꿈).
   @override
@@ -285,7 +309,7 @@ class _MenuHeader extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     // 그림을 못 읽을 때 대신 보여 줄 아이콘
     final fallback = Icon(
-      Icons.restaurant_menu_rounded,
+      MenuScreen.placeholderIcon(kind), // 식기 · 진료 가방 · 서류
       size: 48,
       color: scheme.primary,
     );
@@ -316,7 +340,8 @@ class _MenuHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start, // 왼쪽 정렬
             children: [
               Text(menu.name, style: textTheme.headlineSmall), // 메뉴 이름
-              Text(menu.priceText, style: textTheme.titleMedium), // 기본 가격
+              if (showPrice)
+                Text(menu.priceText, style: textTheme.titleMedium), // 기본 가격
             ],
           ),
         ),
@@ -442,7 +467,15 @@ class _AddBar extends StatelessWidget {
     required this.total,
     required this.enabled,
     required this.onAdd,
+    this.label = '담기',
+    this.showPrice = true,
   });
+
+  /// 버튼 이름 ('담기' · '선택').
+  final String label;
+
+  /// 버튼에 합계를 함께 보여 줄지.
+  final bool showPrice;
 
   /// 메뉴 + 옵션 합계 금액.
   final int total;
@@ -486,7 +519,7 @@ class _AddBar extends StatelessWidget {
             action: 'opt:add', // 엔진에 보낼 행동
             primary: true, // 채운 색·높은 버튼
             onPressed: enabled ? onAdd : null, // 다 안 골랐으면 막힘
-            child: Text('담기 · ${formatWon(total)}'),
+            child: Text(showPrice ? '$label · ${formatWon(total)}' : label),
           ),
         ],
       ),
@@ -500,6 +533,7 @@ class _AddBar extends StatelessWidget {
 //   package:flutter/material.dart     Scaffold·ListView·Wrap·LayoutBuilder 등
 //   package:provider/provider.dart    context.read
 //   ../../models/cart_item.dart       CartItem.fromSelection
+//   ../../models/kiosk_config.dart    KioskConfig (버튼 이름 '담기'·'선택', 가격 표시, 아이콘 종류)
 //   ../../providers/cart_provider.dart     add (담기)
 //   ../../app/app_routes.dart         /kiosk/cart 이동
 //   ../../app/app_theme.dart          pagePadding·radius
@@ -511,7 +545,7 @@ class _AddBar extends StatelessWidget {
 //   ../../widgets/guide_bar.dart      공통 안내창
 //   ../../widgets/kiosk_button.dart   선택지·담기 버튼
 //   kiosk_start_screen.dart           argStore
-//   menu_screen.dart                  argMenu·compactHeight
+//   menu_screen.dart                  argMenu·compactHeight·placeholderIcon
 //
 // [위젯 트리 (build)]
 //   Scaffold
@@ -571,7 +605,9 @@ class _AddBar extends StatelessWidget {
 //
 // _MenuHeader  고른 메뉴 머리 (StatelessWidget)
 // ├─ 프로퍼티
-// │  └─ menu                          고른 메뉴
+// │  ├─ menu                          고른 메뉴
+// │  ├─ showPrice                     가격 표시 (병원은 숨김)
+// │  └─ kind                          키오스크 종류 (대신할 아이콘)
 // └─ 메서드
 //    └─ build()                  ✅  그림·이름·가격
 //
@@ -587,6 +623,8 @@ class _AddBar extends StatelessWidget {
 // ├─ 프로퍼티
 // │  ├─ total                         합계 금액
 // │  ├─ enabled                       담기 가능 여부
-// │  └─ onAdd                         담기 할 일
+// │  ├─ onAdd                         담기 할 일
+// │  ├─ label                         버튼 이름 ('담기'·'선택')
+// │  └─ showPrice                     합계 표시
 // └─ 메서드
 //    └─ build()                  ✅  안내·'담기 · 합계' 버튼

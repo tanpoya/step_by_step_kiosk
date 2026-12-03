@@ -17,6 +17,8 @@ import 'dart:math';
 
 // 장바구니 항목 모델 (고르지 않은 것과 같은 선택지 ID)
 import '../models/cart_item.dart';
+// 키오스크 설정 모델 (첫 선택 이름·종류·단위)
+import '../models/kiosk_config.dart';
 // 메뉴 모델 (메뉴 이름·옵션 그룹)
 import '../models/menu_item.dart';
 // 미션 모델 (목표 주문·제목·확인 목록)
@@ -50,12 +52,14 @@ class MissionVariator {
       for (var i = 0; i < goal.items.length; i++)
         _varyItem(goal.items[i], store, stepGroups[i]),
     ];
-    // 매장/포장·결제 방식·영수증도 무작위로
+    // 첫 선택(매장/포장·처음/다시 방문·본인/가족)·결제 방식·영수증도 무작위로
+    // (결제 단계가 없는 키오스크는 결제·영수증 없음 그대로)
+    final hasPayment = goal.payment != null;
     final newGoal = MissionGoal(
-      orderType: _pick(const ['dinein', 'takeout']),
+      orderType: _pick([for (final c in store.kiosk.startChoices) c.id]),
       items: items,
-      payment: _pick(PaymentMethod.values),
-      receipt: _random.nextBool(),
+      payment: hasPayment ? _pick(PaymentMethod.values) : null,
+      receipt: hasPayment ? _random.nextBool() : false,
     );
     // 원래와 같으면 손으로 쓴 문구를 살림
     if (sameGoal(newGoal, goal)) return mission;
@@ -63,8 +67,9 @@ class MissionVariator {
       id: mission.id,
       storeId: mission.storeId,
       level: mission.level,
-      title: titleFor(newGoal, store), // 새 미션 문장
-      checklist: checklistFor(newGoal, store), // 새 확인 목록
+      // 새 미션 문장·확인 목록 (본인 확인 숫자는 시나리오 그대로 — 무엇을 입력할지 보이게)
+      title: titleFor(newGoal, store, identity: identityOf(steps)),
+      checklist: checklistFor(newGoal, store, identity: identityOf(steps)),
       goal: newGoal,
       stars: mission.stars,
       realMode: mission.realMode,
@@ -95,7 +100,8 @@ class MissionVariator {
   // ───────── 문구 만들기 ─────────
 
   /// 목표 주문 → 미션 문장. 예: '아이스 카페라떼 L 사이즈 1잔(샷 추가), 포장 — 바코드 · QR · 영수증 받기'
-  static String titleFor(MissionGoal goal, Store store) {
+  /// [identity]는 본인 확인에 입력할 숫자 (병원은 문장 끝에 '— 생년월일 450312').
+  static String titleFor(MissionGoal goal, Store store, {String? identity}) {
     // 메뉴마다 '아이스 카페라떼 L 사이즈 1잔(샷 추가)'
     final parts = [for (final g in goal.items) _itemPhrase(g, store)];
     // 'A과 B' / 'A와 B' (앞말 받침에 따라)
@@ -107,27 +113,56 @@ class MissionVariator {
           : items;
       items = '$items${_hasBatchim(bare) ? '과' : '와'} $p';
     }
-    // 매장/포장
-    final order = goal.orderType == 'takeout'
+    // 병원 접수: '다시 왔어요 · 내과 접수(진료 받기)'
+    if (store.kiosk.kind == KioskConfig.hospital) {
+      final id = identity == null
+          ? ''
+          : ' — ${store.kiosk.identityLabel} $identity';
+      return '${store.kiosk.startLabel(goal.orderType)} · $items$id';
+    }
+    // 첫 선택 (음식점은 매장/포장을 문장으로, 그 밖은 선택지 이름)
+    final order = !store.kiosk.isFood
+        ? store.kiosk.startLabel(goal.orderType)
+        : goal.orderType == 'takeout'
         ? '포장'
         : (store.id == 'burger' ? '매장에서 먹기' : '매장에서 마시기');
     // 결제가 기본(카드·영수증 안 받기)이 아니면 뒤에 덧붙임
-    final pay = goal.payment != PaymentMethod.card || goal.receipt
+    final pay =
+        goal.payment != null &&
+            (goal.payment != PaymentMethod.card || goal.receipt)
         ? ' — ${_payLine(goal)}'
         : '';
     return '$items, $order$pay';
   }
 
   /// 목표 주문 → 미션 카드 확인 목록. 예: ['카페라떼 · ICE · L · 1샷 추가', '수량 2잔 · 포장', '카드 결제 · 영수증 안 받기']
-  static List<String> checklistFor(MissionGoal goal, Store store) {
+  /// [identity]가 있으면 '생년월일 450312' · '주민번호 앞자리 450312 · 지문' 줄을 넣는다.
+  static List<String> checklistFor(
+    MissionGoal goal,
+    Store store, {
+    String? identity,
+  }) {
     // 수량이 2 이상인 메뉴가 있으면 '수량 2잔 · '
     final many = goal.items.where((g) => g.qty > 1).firstOrNull;
     final qty = many == null ? '' : '수량 ${many.qty}${_unit(many, store)} · ';
     return [
       for (final g in goal.items) _itemLine(g, store), // 메뉴·옵션
-      '$qty${goal.orderType == 'takeout' ? '포장' : '매장'}', // 수량·매장/포장
-      _payLine(goal), // 결제·영수증
+      '$qty${store.kiosk.startLabel(goal.orderType)}', // 수량·첫 선택 (매장/포장 등)
+      // 본인 확인 숫자 (병원·무인민원발급기)
+      if (identity != null)
+        '${store.kiosk.identityLabel} $identity${store.kiosk.identityFinger ? ' · 지문' : ''}',
+      if (goal.payment != null) _payLine(goal), // 결제·영수증 (결제가 있을 때만)
     ];
+  }
+
+  /// 시나리오에서 본인 확인에 입력할 숫자 ('id:number=450312' → '450312', 없으면 null).
+  static String? identityOf(List<StepDef>? steps) {
+    for (final s in steps ?? const <StepDef>[]) {
+      if (s.expect.startsWith('id:number=')) {
+        return s.expect.substring('id:number='.length);
+      }
+    }
+    return null;
   }
 
   /// 같은 주문인지 (매장/포장·메뉴·옵션·수량·결제·영수증 모두).
@@ -237,7 +272,7 @@ class MissionVariator {
       // 매장/포장
       case 'start':
         if (to.orderType == from.orderType) return step;
-        final label = to.orderType == 'takeout' ? '포장' : '매장';
+        final label = store.kiosk.startLabel(to.orderType); // 매장 · 처음 왔어요 등
         return rewrite(
           'start:${to.orderType}',
           step.guide,
@@ -296,11 +331,7 @@ class MissionVariator {
         }
         if (value == 'pay') {
           // 결제하기 — 원래 힌트는 원래 메뉴 이름을 말하므로 일반 문구로
-          return rewrite(
-            step.expect,
-            step.guide,
-            '장바구니가 미션과 같은지 보고 아래 버튼을 눌러요',
-          );
+          return rewrite(step.expect, step.guide, '미션과 같은지 확인하고 아래 버튼을 눌러요');
         }
         return step;
       // 결제
@@ -402,12 +433,12 @@ class MissionVariator {
   static String _nameOf(Store store, String menuId) =>
       store.menuById(menuId)?.name ?? menuId;
 
-  /// 세는 단위 — 사이즈를 고르는 카페 음료는 '잔', 그 밖은 '개'.
+  /// 세는 단위 — 사이즈를 고르는 카페 음료는 '잔', 그 밖은 매장 설정의 단위 ('개' · '부').
   static String _unit(GoalItem g, Store store) =>
       store.id == 'cafe' &&
           (store.menuById(g.menuId)?.optionGroupIds.contains('size') ?? false)
       ? '잔'
-      : '개';
+      : store.kiosk.unit;
 
   /// 선택지 이름 (모르면 ID).
   static String _label(Store store, String groupId, String choice) =>
@@ -418,6 +449,18 @@ class MissionVariator {
   static String _itemPhrase(GoalItem g, Store store) {
     final name = _nameOf(store, g.menuId);
     final unit = _unit(g, store);
+    // 음식점이 아니면: 병원 '내과 접수(진료 받기)' / 무인민원발급기 '주민등록등본 2부(주소 변동 포함)'
+    if (!store.kiosk.isFood) {
+      final extras = [
+        for (final e in g.options.entries)
+          if (!CartItem.emptyChoiceIds.contains(e.value))
+            _label(store, e.key, e.value),
+      ];
+      final head = store.kiosk.kind == KioskConfig.hospital
+          ? '$name 접수'
+          : '$name ${g.qty}$unit';
+      return extras.isEmpty ? head : '$head(${extras.join(' · ')})';
+    }
     final o = g.options;
     // 괄호 안에 넣을 덧붙임
     final extras = <String>[];
@@ -474,7 +517,7 @@ class MissionVariator {
 
   /// 결제 줄. 예: '바코드 · QR · 영수증 받기'
   static String _payLine(MissionGoal goal) =>
-      '${goal.payment.label} · 영수증 ${goal.receipt ? '받기' : '안 받기'}';
+      '${goal.payment?.label ?? '결제 없음'} · 영수증 ${goal.receipt ? '받기' : '안 받기'}';
 
   /// 마지막 글자에 받침이 있는지 (을/를·과/와 고르기). 영어 L·M·N·R은 받침소리로 읽음.
   static bool _hasBatchim(String word) {
@@ -492,6 +535,7 @@ class MissionVariator {
 // [import]
 //   dart:math                 Random
 //   ../models/cart_item.dart  emptyChoiceIds (바꾸지 않을 '고르지 않은 것과 같은' 값)
+//   ../models/kiosk_config.dart  KioskConfig (첫 선택 이름·종류·단위)
 //   ../models/menu_item.dart  MenuItem (같은 분류 메뉴 후보)
 //   ../models/mission.dart    Mission·MissionGoal·GoalItem·PaymentMethod
 //   ../models/step_def.dart   StepDef (단계·행동 글자 나누기)
@@ -499,11 +543,13 @@ class MissionVariator {
 //
 // [동작 흐름]
 //   연습 방법 고르기 화면이 열릴 때 → vary(미션, 매장, 원래 단계)
-//   ├─ 매장/포장·결제 방식·영수증  무작위
+//   ├─ 첫 선택(매장 startChoices)·결제 방식·영수증  무작위 (결제 없는 키오스크는 결제·영수증 그대로 없음)
 //   ├─ 메뉴     같은 분류에서 목표 옵션 그룹을 모두 가진 메뉴 중 무작위 (아메리카노 → 카페라떼 등)
 //   ├─ 옵션     시나리오에 단계가 있는 그룹만 다른 값으로 (단품/세트는 고정, '추가 안 함' 같은 값은 고르지 않음)
 //   ├─ 수량·메뉴 개수  그대로 (난도·단계 수 유지)
 //   └─ 원래와 같으면 원래 미션 그대로, 다르면 titleFor·checklistFor로 문장·확인 목록 새로
+//      (병원 '다시 왔어요 · 내과 접수(진료 받기)', 무인민원발급기 '주민등록등본 2부(…), 본인 것 — …')
+//   본인 확인 단계('id:…')는 바꾸지 않음 (미션의 생년월일·주민번호 그대로)
 //   세션 시작 → adaptSteps(원래 미션, 바뀐 미션, 원래 단계, 매장)
 //   └─ 단계마다 값이 바뀐 것만 행동 글자·안내·힌트 새로 (매장/포장·메뉴·옵션·수량 +·메뉴 더 담기·결제하기·결제·영수증)
 //
@@ -529,8 +575,9 @@ class MissionVariator {
 // └─ 메서드
 //    ├─ vary(mission, store, steps)  ✅  값만 바꾼 미션
 //    ├─ adaptSteps(base, variant, steps, store)  ✅  단계를 바뀐 주문에 맞추기
-//    ├─ titleFor(goal, store)    ✅  미션 문장 만들기
-//    ├─ checklistFor(goal, store)  ✅  확인 목록 만들기
+//    ├─ titleFor(goal, store, identity)  ✅  미션 문장 만들기
+//    ├─ checklistFor(goal, store, identity)  ✅  확인 목록 만들기
+//    ├─ identityOf(steps)        ✅  본인 확인 숫자 꺼내기
 //    ├─ sameGoal(a, b)           ✅  같은 주문인지
 //    ├─ _pick(list)              ✅  무작위 하나
 //    ├─ _stepGroupsPerItem(goal, steps)  ✅  메뉴마다 단계가 있는 옵션 그룹
