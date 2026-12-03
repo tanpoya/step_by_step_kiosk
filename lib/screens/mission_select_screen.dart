@@ -7,6 +7,7 @@
 // 주요 구성
 //   - MissionSelectScreen : 받는 값 argStore(매장 ID)·argMissionId(오늘의 미션), 고른 Mission을 /level로 넘김
 //   - _LevelCard          : 난이도 카드 (난도 배지·설명·미션 수·성공 수)
+//   - _BrowseCard         : '미션 없이 둘러보기' 카드 (채점 없이 매장 키오스크 열기)
 //   - _MissionCard        : 미션 카드 ([오늘의 미션] [난도] 제목·확인 목록)
 //   - _DifficultyBadge    : 난도 배지 (색과 글자를 함께 표시)
 //
@@ -17,10 +18,13 @@
 // 피드백 반영 (기획서_피드백반영.pdf)
 //   - [3주차 · 미션 8개] 미션마다 쉬움·보통·어려움 배지 (어려움 예: 불고기버거 세트, 음료는 사이다로, 피클 빼고 포장) (p.12-B)
 //   - [추가 · 미션 28개] 미션이 많아져 난이도 먼저 고르기 → 그 난이도의 미션 목록 두 단계로
+//   - [추가 · 둘러보기] 미션 없이 매장 키오스크를 마음대로 눌러 보는 '미션 없이 둘러보기'
 // ======================================================================
 
 // Material 위젯·테마
 import 'package:flutter/material.dart';
+// context.read (장바구니·세션)
+import 'package:provider/provider.dart';
 
 // 라우트 이름 상수 (연습 모드 화면으로)
 import '../app/app_routes.dart';
@@ -30,6 +34,12 @@ import '../app/app_theme.dart';
 import '../models/mission.dart';
 // 연습 기록 모델 (지난 기록 한 줄)
 import '../models/record.dart';
+// 장바구니 공유 상태 (둘러보기 전 비우기)
+import '../providers/cart_provider.dart';
+// 세션 = 시나리오 엔진 (둘러보기 시작·끝)
+import '../providers/session_provider.dart';
+// 키오스크 시작 화면 (넘기는 값의 키 argStore)
+import 'kiosk/kiosk_start_screen.dart';
 // 매장 모델 (화면 제목에 매장 이름)
 import '../models/store.dart';
 // 데이터 로더 (매장·미션 읽기)
@@ -124,6 +134,38 @@ class _MissionSelectScreenState extends State<MissionSelectScreen> {
   /// 난이도를 골랐을 때 / 다시 고를 때(null) — 단계 바꾸기.
   void _pickLevel(MissionLevel? level) => setState(() => _level = level);
 
+  /// 둘러보는 중 (두 번 누름 막기).
+  bool _browsing = false;
+
+  /// '미션 없이 둘러보기' — 장바구니를 비우고 세션을 둘러보기로 바꾼 뒤 키오스크 시작 화면으로.
+  /// 키오스크에서 돌아오면(끝내기·주문 완료·뒤로) 세션을 비운다.
+  Future<void> _browse() async {
+    if (_browsing) return;
+    _browsing = true;
+    final nav = Navigator.of(context);
+    final session = context.read<SessionProvider>();
+    try {
+      context.read<CartProvider>().clear(); // 지난 장바구니 비우기
+      await session.browse(_storeId); // 매장만 정함 (채점 없음)
+      if (!mounted) return;
+      await nav.pushNamed(
+        AppRoutes.kioskStart,
+        arguments: {KioskStartScreen.argStore: _storeId},
+      );
+    } catch (_) {
+      // 매장을 못 읽음 → 알림 (화면은 그대로)
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('키오스크를 열지 못했어요. 다시 눌러 주세요.')),
+        );
+      }
+    } finally {
+      // 둘러보기를 끝냈으면 세션 비우기 (연습을 시작했으면 그대로 둠)
+      if (session.isBrowsing) session.clear();
+      _browsing = false;
+    }
+  }
+
   /// 화면 그리기 — 읽는 중 / 실패 / 미션 카드 목록.
   @override
   Widget build(BuildContext context) {
@@ -209,6 +251,9 @@ class _MissionSelectScreenState extends State<MissionSelectScreen> {
                   .length,
               onTap: () => _pickLevel(level),
             ),
+        const SizedBox(height: 8),
+        // 미션 없이 키오스크를 마음대로 눌러 보기
+        _BrowseCard(storeName: data.store.name, onTap: _browse),
       ],
     );
   }
@@ -348,6 +393,75 @@ class _MissionCard extends StatelessWidget {
                   ),
                   Icon(Icons.chevron_right_rounded, color: scheme.primary),
                 ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// '미션 없이 둘러보기' 카드 — 점선 느낌의 테두리, 나침반 아이콘, 설명 (StatelessWidget).
+class _BrowseCard extends StatelessWidget {
+  /// 둘러보기 카드를 만든다.
+  const _BrowseCard({required this.storeName, required this.onTap});
+
+  /// 매장 이름 ('차근 카페 키오스크를 …').
+  final String storeName;
+
+  /// 눌렀을 때 할 일 (둘러보기 시작).
+  final VoidCallback onTap;
+
+  /// 카드 그리기 — 왼쪽 아이콘, 가운데 글자, 오른쪽 화살표.
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12), // 아래 여백
+      clipBehavior: Clip.antiAlias, // 누름 물결이 모서리 밖으로 나가지 않게
+      color: scheme.secondaryContainer, // 난이도 카드와 다른 연한 색
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16), // 카드 안쪽 여백
+          child: Row(
+            children: [
+              // 나침반 아이콘
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: scheme.surface,
+                child: Icon(
+                  Icons.explore_rounded,
+                  color: scheme.onSecondaryContainer,
+                  size: 32,
+                ),
+              ),
+              const SizedBox(width: 14),
+              // 제목·설명 (글자가 크면 여러 줄)
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '미션 없이 둘러보기',
+                      style: textTheme.titleLarge?.copyWith(
+                        color: scheme.onSecondaryContainer,
+                      ),
+                    ),
+                    Text(
+                      '$storeName 키오스크를 마음대로 눌러 봐요. 채점하지 않아요',
+                      style: textTheme.bodyLarge?.copyWith(
+                        color: scheme.onSecondaryContainer,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: scheme.onSecondaryContainer,
               ),
             ],
           ),
@@ -515,10 +629,14 @@ class _Badge extends StatelessWidget {
 //
 // [import]
 //   package:flutter/material.dart        Scaffold·Card·FutureBuilder 등
+//   package:provider/provider.dart       context.read (장바구니·세션)
 //   ../app/app_routes.dart               /level
 //   ../app/app_theme.dart                pagePadding·radius
 //   ../models/mission.dart               Mission·MissionLevel
 //   ../models/record.dart                PracticeRecord (최고 기록)
+//   ../providers/cart_provider.dart      clear (둘러보기 전)
+//   ../providers/session_provider.dart   browse·isBrowsing·clear
+//   kiosk/kiosk_start_screen.dart        /kiosk/start 넘기는 값 argStore
 //   ../models/store.dart                 Store (매장 이름)
 //   ../services/data_loader.dart         loadStore·missionsFor
 //   ../services/record_repository.dart   loadAll·bestOf
@@ -535,10 +653,12 @@ class _Badge extends StatelessWidget {
 //            ├─ (읽는 중) 동그라미 / (실패) 안내 + 다시 시도
 //            ├─ (1단계) ListView       _buildLevels
 //            │  ├─ Text ×2             '난이도를 골라 주세요'
-//            │  └─ _LevelCard ×3       Card › InkWell › Row
-//            │     ├─ CircleAvatar     난도 아이콘
-//            │     ├─ Column           '쉬움' · 설명 · '미션 3개 · 성공 1개'
-//            │     └─ Icon             ›
+//            │  ├─ _LevelCard ×3       Card › InkWell › Row
+//            │  │  ├─ CircleAvatar     난도 아이콘
+//            │  │  ├─ Column           '쉬움' · 설명 · '미션 3개 · 성공 1개'
+//            │  │  └─ Icon             ›
+//            │  └─ _BrowseCard         Card(연한 색) › InkWell › Row
+//            │     └─ 🧭 · '미션 없이 둘러보기' · '차근 카페 키오스크를 마음대로 눌러 봐요. 채점하지 않아요' · ›
 //            └─ (2단계) ListView       _buildList
 //               ├─ Text ×2             '연습할 미션을 골라 주세요' · '쉬움 미션 3개 중에서…'
 //               ├─ OutlinedButton      '난이도 다시 고르기'
@@ -555,6 +675,8 @@ class _Badge extends StatelessWidget {
 //   난이도 카드 → 미션 목록 (같은 화면, setState)
 //   목록에서 뒤로·'난이도 다시 고르기' → 난이도 고르기 / 난이도 고르기에서 뒤로 → /home
 //   미션 카드 → /level  arguments Mission
+//   '미션 없이 둘러보기' → CartProvider.clear → SessionProvider.browse(매장) → /kiosk/start  arguments {argStore}
+//     키오스크에서 [끝내기]·주문 완료 [확인]·뒤로 → 이 화면으로 돌아오면 SessionProvider.clear
 //
 // [쓰는 곳]
 //   lib/app/app_routes.dart   AppRoutes.mission → MissionSelectScreen
@@ -574,16 +696,25 @@ class _Badge extends StatelessWidget {
 // │  ├─ _storeId                      매장 ID
 // │  ├─ _todayId                      오늘의 미션 ID
 // │  ├─ _future                       읽기
-// │  └─ _level                        고른 난이도 (null이면 난이도 고르기)
+// │  ├─ _level                        고른 난이도 (null이면 난이도 고르기)
+// │  └─ _browsing                     둘러보기 여는 중 (두 번 누름 막기)
 // └─ 메서드
 //    ├─ didChangeDependencies()  ✅  넘긴 값 읽기·읽기 시작
 //    ├─ _load(storeId)           ✅  매장·미션·최고 기록 (오늘의 미션 난이도 열기)
 //    ├─ _retry()                 ✅  다시 읽기
 //    ├─ _choose(mission)         ✅  연습 모드 화면으로
 //    ├─ _pickLevel(level)        ✅  난이도 고르기·다시 고르기
+//    ├─ _browse()                ✅  미션 없이 둘러보기 (돌아오면 세션 비움)
 //    ├─ build()                  ✅  읽는 중·실패·난이도·목록 (뒤로 가기 처리)
 //    ├─ _buildLevels(data)       ✅  난이도 카드 목록
 //    └─ _buildList(data, level)  ✅  고른 난이도의 미션 카드 목록
+//
+// _BrowseCard  둘러보기 카드 (StatelessWidget)
+// ├─ 프로퍼티
+// │  ├─ storeName                     매장 이름
+// │  └─ onTap                         눌렀을 때
+// └─ 메서드
+//    └─ build()                  ✅  아이콘·제목·설명
 //
 // _levelStyle(level)  ✅  난도 색·아이콘 (함수)
 //
