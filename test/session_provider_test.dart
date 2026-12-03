@@ -373,6 +373,57 @@ void main() {
       ); // 미션에 없는 두유는 실수
     });
   });
+
+  group('틀린 채로 진행한 뒤 (연습·실전)', () {
+    test('포장(틀림) 뒤 그대로 맞는 메뉴 → 메뉴 실수 아님, 끝까지 실수 1번', () async {
+      final s = await startSession('cafe_m1', PracticeMode.practice);
+      expect(
+        s.onAction('start:takeout'),
+        ActionResult.wrongAllowed,
+      ); // 매장/포장 실수
+      // 예전에는 여기서 '미션에 없는 메뉴'로 판단했음
+      expect(s.onAction('menu:americano'), ActionResult.correct);
+      expect(s.feedback, isNull);
+      // 나머지를 맞게 끝내면 실수는 처음 한 번뿐
+      while (s.isRunning) {
+        expect(pressCorrect(s), ActionResult.correct);
+      }
+      expect(s.mistakes, 1);
+    });
+
+    test('건너뛴 단계를 뒤로 가서 고치기 → 실수 아님', () async {
+      final s = await startSession('cafe_m1', PracticeMode.practice);
+      s.onAction('start:takeout'); // 틀림
+      s.onAction('menu:americano'); // 그대로 진행
+      expect(s.onAction('start:dinein'), ActionResult.neutral); // 뒤로 가서 매장
+      expect(s.mistakes, 1);
+      expect(s.currentStep!.expect, 'opt:temp=hot'); // 진행 위치는 그대로
+    });
+
+    test('다른 메뉴를 담고 ✕로 뺀 뒤 맞는 메뉴를 다시 담기 → 실수 1번', () async {
+      final s = await startSession('cafe_m1', PracticeMode.practice);
+      s.onAction('start:dinein');
+      expect(s.onAction('menu:latte'), ActionResult.wrongAllowed); // 다른 메뉴
+      // 라떼 옵션을 고르고 담기 (진행은 됨)
+      for (final a in ['opt:temp=hot', 'opt:size=S', 'opt:add']) {
+        expect(s.onAction(a), ActionResult.correct);
+      }
+      // ✕로 빼고 메뉴 더 담기 → 아메리카노를 같은 옵션으로 다시 담기
+      for (final a in [
+        'cart:remove=latte',
+        'cart:more',
+        'menu:americano',
+        'opt:temp=hot',
+        'opt:size=S',
+        'opt:add',
+      ]) {
+        expect(s.onAction(a), ActionResult.neutral, reason: a);
+      }
+      expect(s.feedback, isNull);
+      expect(s.mistakes, 1);
+      expect(s.currentStep!.expect, 'cart:pay');
+    });
+  });
 }
 
 // ───────────────────────────── 파일 구조 ─────────────────────────────
@@ -390,7 +441,8 @@ void main() {
 //   ├─ group 틀린 버튼      배우기 막기 · 연습/실전 실행 · 실수 단계마다 1번·종류별 · 실수 아닌 행동 · 수량 실수 · 세션 밖 free
 //   ├─ group 모드별 기능    배우기 안내·힌트 항상 · 연습 힌트 버튼 · 실전 안내 없음·반대 배치·대기 줄 · 시간 제한 없음
 //   ├─ group 돌발 팝업      배우기 대처법·막기 · 연습 무작위·기다림 · 세션마다 한 번·미션에 없는 팝업 · 연습 팝업 힌트
-//   └─ group 고칠 버튼 빛내기  연습 옵션 실수 → 맞는 옵션 · 수량 많음 → − · 실전은 없음 · 기본값 다시 누르기
+//   ├─ group 고칠 버튼 빛내기  연습 옵션 실수 → 맞는 옵션 · 수량 많음 → − · 실전은 없음 · 기본값 다시 누르기
+//   └─ group 틀린 채로 진행한 뒤  포장 실수 뒤 맞는 메뉴 · 건너뛴 단계 고치기 · 다른 메뉴 빼고 다시 담기
 //   ('제한 시간' 테스트는 기준이 바뀌어 '시간 제한 없음' 테스트로 바꿈 — p.13-2)
 //
 // [쓰는 곳]
@@ -411,4 +463,4 @@ void main() {
 // (최상위 함수)
 // ├─ startSession(missionId, mode, popups)  ✅  세션 시작
 // ├─ pressCorrect(s)             ✅  정답(또는 팝업 올바른 답) 누르기
-// └─ main()                      ✅  테스트 20개 (그룹 5개)
+// └─ main()                      ✅  테스트 23개 (그룹 6개)

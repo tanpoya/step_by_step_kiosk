@@ -5,8 +5,11 @@
 //
 // 주요 구성
 //   - MenuScreen : 지금 고른 탭 관리, 메뉴를 누르면 옵션 화면으로
-//   - _MenuTile  : 메뉴 칸 하나
-//   - _CartBar   : '장바구니 3개 · 10,500원' + [장바구니 보기]
+//   - _MenuTile  : 메뉴 칸 하나 (그림 틀 + BEST 배지, 아래에 이름·설명·가격)
+//   - _CartBar   : '장바구니 3개 · 10,500원' + 아래에 붙은 탭 모양 [장바구니 보기]
+//
+// 화면 디자인: 실제 매장 키오스크 사진의 구성을 따름 — 매장 이름 머리글, 가운데 알약 탭,
+//   테두리 그림 틀 위 BEST 배지, 틀 밖의 이름·설명·가격, 오른쪽 아래 탭 모양 장바구니 버튼
 //
 // 담당     : 이진우 (키오스크 연습 화면 · 앱 구조)
 // 구현 순서 : 17 / 42  ·  1주차 (11/16~11/22)
@@ -215,10 +218,12 @@ class _MenuScreenState extends State<MenuScreen> {
         // 분류 + 메뉴 격자 (남은 높이 모두)
         Expanded(
           child: switch (store.layout) {
-            // 탭형: 위쪽에 가로 분류 탭, 아래 격자
+            // 탭형: 위쪽에 매장 이름과 가운데 정렬된 알약 분류 탭, 아래 격자
             StoreLayout.tab => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // 매장 이름 머리글 (실제 키오스크처럼 크게, 좁은 화면이면 생략)
+                if (!compact) _StoreHeading(name: store.name),
                 _CategoryTabs(
                   store: store,
                   selectedId: category?.id,
@@ -248,7 +253,37 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 }
 
-/// 탭형 분류 — 위쪽에 가로로 늘어선 카테고리 버튼 (StatelessWidget).
+/// 매장 이름 머리글 — 탭형 메뉴판 맨 위에 크게 가운데 정렬 (StatelessWidget).
+class _StoreHeading extends StatelessWidget {
+  /// 머리글을 만든다.
+  const _StoreHeading({required this.name});
+
+  /// 보여 줄 매장 이름 (예: '차근 카페').
+  final String name;
+
+  /// 머리글 그리기 — 굵은 큰 글자 한 줄.
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.pagePadding,
+        12,
+        AppTheme.pagePadding,
+        0,
+      ), // 위·양옆 여백
+      child: Text(
+        name,
+        style: Theme.of(context).textTheme.headlineSmall
+            ?.copyWith(fontWeight: FontWeight.w900),
+        textAlign: TextAlign.center, // 가운데 정렬
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis, // 넘치면 말줄임
+      ),
+    );
+  }
+}
+
+/// 탭형 분류 — 위쪽에 가로로 늘어선 알약 모양 카테고리 버튼, 화면 가운데 정렬 (StatelessWidget).
 class _CategoryTabs extends StatelessWidget {
   /// 탭형 분류를 만든다.
   const _CategoryTabs({
@@ -266,31 +301,49 @@ class _CategoryTabs extends StatelessWidget {
   /// 카테고리를 눌렀을 때 할 일.
   final ValueChanged<String> onSelect;
 
-  /// 분류 그리기 — 가로 스크롤 줄에 카테고리 버튼.
+  /// 분류 그리기 — 가로 스크롤 줄에 알약 버튼 (들어가면 가운데, 넘치면 옆으로 넘김).
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal, // 분류가 많거나 글자가 크면 옆으로 넘김
-      padding: const EdgeInsets.fromLTRB(
-        AppTheme.pagePadding,
-        12,
-        AppTheme.pagePadding,
-        4,
-      ), // 바깥 여백
-      child: Row(
-        children: [
-          for (final category in store.categories)
-            Padding(
-              padding: const EdgeInsets.only(right: 8), // 버튼 사이 간격
-              child: KioskButton(
-                action: 'tab:${category.id}', // 엔진에 보낼 행동 (실수 아님)
-                selected: category.id == selectedId, // 고른 탭은 채운 색
-                onPressed: () => onSelect(category.id),
-                child: Text(category.name), // 탭 이름
-              ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal, // 분류가 많거나 글자가 크면 옆으로 넘김
+          padding: const EdgeInsets.fromLTRB(
+            AppTheme.pagePadding,
+            12,
+            AppTheme.pagePadding,
+            4,
+          ), // 바깥 여백
+          child: ConstrainedBox(
+            // 줄이 화면보다 짧으면 화면 폭만큼 늘려 가운데 정렬
+            constraints: BoxConstraints(
+              minWidth: constraints.maxWidth - AppTheme.pagePadding * 2,
             ),
-        ],
-      ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center, // 가운데 정렬
+              children: [
+                for (final category in store.categories)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                    ), // 버튼 사이 간격
+                    child: KioskButton(
+                      action: 'tab:${category.id}', // 엔진에 보낼 행동 (실수 아님)
+                      selected: category.id == selectedId, // 고른 탭은 채운 색
+                      pill: true, // 알약 모양
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 10,
+                      ), // 옆으로 넉넉한 여백
+                      onPressed: () => onSelect(category.id),
+                      child: Text(category.name), // 탭 이름
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -372,9 +425,13 @@ class _MenuGrid extends StatelessWidget {
     );
     // 메뉴 이름(titleMedium 21) 네 글자가 한 줄에 들어갈 최소 칸 폭
     final minTileWidth = scaler.scale(21) * 4 + 24;
-    // 칸 높이: 그림 72 + 여백 + 이름 두 줄 + 가격 한 줄 (글자 배율 반영)
+    // 칸 높이: 그림 틀 + 여백 + 이름 두 줄 + 설명 한 줄 + 가격 한 줄 (글자 배율 반영)
     final tileHeight =
-        72 + 48 + scaler.scale(21 * 1.35) * 2 + scaler.scale(19 * 1.35);
+        _MenuTile.imageHeight +
+        _MenuTile.gaps +
+        scaler.scale(21 * 1.35) * 2 +
+        scaler.scale(16 * 1.45) +
+        scaler.scale(19 * 1.35);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -413,10 +470,20 @@ class _MenuGrid extends StatelessWidget {
   }
 }
 
-/// 메뉴 칸 하나 — 그림·이름·가격 (StatelessWidget).
+/// 메뉴 칸 하나 — 테두리 있는 그림 틀(+ BEST 배지) 아래에 이름·설명·가격 (StatelessWidget).
+/// 실제 키오스크처럼 그림만 틀 안에 있고 글자는 틀 밖에 있다. 강조될 때만 칸 전체에 굵은 테두리.
 class _MenuTile extends StatelessWidget {
   /// 메뉴 칸을 만든다.
   const _MenuTile({required this.menu, required this.onTap});
+
+  /// 그림 틀 자리 높이 (BEST 배지가 걸치는 윗부분 포함).
+  static const double imageHeight = 124;
+
+  /// 그림 틀이 아래로 내려 시작하는 높이 — BEST 배지가 틀 위쪽 테두리에 반쯤 걸치게.
+  static const double badgeOverlap = 12;
+
+  /// 칸 안 여백·간격을 모두 더한 높이 (안쪽 여백 6×2 + 그림과 이름 사이 8 + 줄 사이 4).
+  static const double gaps = 24;
 
   /// 보여 줄 메뉴.
   final MenuItem menu;
@@ -424,7 +491,7 @@ class _MenuTile extends StatelessWidget {
   /// 눌렀을 때 할 일 (옵션 화면으로).
   final VoidCallback onTap;
 
-  /// 칸 그리기 — KioskButton 안에 그림(없으면 아이콘)·이름·가격.
+  /// 칸 그리기 — KioskButton(테두리 없음) 안에 그림 틀·이름·설명·가격.
   @override
   Widget build(BuildContext context) {
     // 테마의 색 조합과 글자 스타일
@@ -433,44 +500,88 @@ class _MenuTile extends StatelessWidget {
     // 그림을 못 읽을 때 대신 보여 줄 아이콘
     final fallback = Icon(
       Icons.restaurant_menu_rounded,
-      size: 48,
+      size: 56,
       color: scheme.primary,
     );
 
     return KioskButton(
       action: 'menu:${menu.id}', // 엔진에 보낼 행동
       onPressed: onTap, // 옵션 화면으로
-      padding: const EdgeInsets.all(12), // 칸 안쪽 여백
-      semanticLabel: '${menu.name}, ${menu.priceText}', // 화면 읽기: '카페라떼, 3,500원'
+      borderless: true, // 칸 테두리 대신 그림 틀만 (강조될 때만 칸 테두리)
+      padding: const EdgeInsets.all(6), // 칸 안쪽 여백
+      // 화면 읽기: '인기 메뉴, 카페라떼, 우유 변경 가능, 3,500원'
+      semanticLabel: [
+        if (menu.best) '인기 메뉴',
+        menu.name,
+        if (menu.description.isNotEmpty) menu.description,
+        menu.priceText,
+      ].join(', '),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center, // 세로 가운데
+        mainAxisSize: MainAxisSize.min, // 내용만큼만 높이
         children: [
-          // 그림 자리 (연한 배경 + 그림 또는 아이콘)
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: scheme.primaryContainer.withValues(alpha: 0.5), // 연한 배경
-              borderRadius: BorderRadius.circular(12), // 둥근 모서리
+          // 그림 틀 + BEST 배지 자리 (배지는 틀 위쪽 테두리에 걸쳐 놓임)
+          SizedBox(
+            height: imageHeight,
+            child: Stack(
+              children: [
+                // 그림 틀 (배지 높이의 절반만큼 아래에서 시작)
+                Positioned.fill(
+                  top: badgeOverlap,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLowest, // 아주 연한 배경
+                      borderRadius: BorderRadius.circular(16), // 둥근 모서리
+                      border: Border.all(
+                        color: scheme.outlineVariant,
+                        width: 1.5,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias, // 그림이 모서리 밖으로 나가지 않게
+                    // 그림 (없거나 못 읽으면 아이콘)
+                    child: Center(
+                      child: menu.hasImage
+                          ? Image.asset(
+                              menu.image, // 메뉴 그림
+                              fit: BoxFit.contain, // 틀 안에 다 보이게
+                              // 그림 파일이 비어 있거나 없으면 아이콘으로 대신
+                              errorBuilder: (_, _, _) => fallback,
+                            )
+                          : fallback,
+                    ),
+                  ),
+                ),
+                // 인기 메뉴면 틀 위쪽 테두리 가운데에 BEST 배지
+                if (menu.best)
+                  const Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: Center(child: _BestBadge()),
+                  ),
+              ],
             ),
-            clipBehavior: Clip.antiAlias, // 그림이 모서리 밖으로 나가지 않게
-            child: menu.hasImage
-                ? Image.asset(
-                    menu.image, // 메뉴 그림
-                    fit: BoxFit.cover, // 칸에 꽉 차게
-                    // 그림 파일이 비어 있거나 없으면 아이콘으로 대신
-                    errorBuilder: (_, _, _) => fallback,
-                  )
-                : fallback,
           ),
-          const SizedBox(height: 8), // 그림과 이름 사이 간격
-          // 메뉴 이름 (두 줄까지)
+          const SizedBox(height: 8), // 그림 틀과 이름 사이 간격
+          // 메뉴 이름 (두 줄까지, 가운데)
           Text(
             menu.name,
             style: textTheme.titleMedium,
+            textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
+          // 짧은 설명 (흐린 작은 글자, 한 줄)
+          if (menu.description.isNotEmpty)
+            Text(
+              menu.description,
+              style: textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          const SizedBox(height: 4), // 설명과 가격 사이 간격
           // 가격 — 항상 한 줄 (칸이 좁으면 줄바꿈 대신 살짝 줄여서 칸 높이를 넘지 않게)
           FittedBox(
             fit: BoxFit.scaleDown, // 들어가면 그대로, 안 들어갈 때만 줄임
@@ -486,13 +597,41 @@ class _MenuTile extends StatelessWidget {
   }
 }
 
-/// 장바구니 막대 — '장바구니 3개 · 10,500원' + [장바구니 보기] (StatelessWidget).
-/// 비어 있으면 버튼을 막는다.
+/// 'BEST' 배지 — 인기 메뉴 그림 틀 위의 테두리 알약 (StatelessWidget).
+class _BestBadge extends StatelessWidget {
+  /// 배지를 만든다.
+  const _BestBadge();
+
+  /// 배지 그리기 — 화면색 배경에 대표색 테두리·글자.
+  @override
+  Widget build(BuildContext context) {
+    // 테마의 색 조합
+    final scheme = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2), // 안쪽 여백
+      decoration: ShapeDecoration(
+        color: scheme.surface, // 그림 위에서도 잘 보이게 화면색 배경
+        shape: StadiumBorder(
+          side: BorderSide(color: scheme.primary, width: 1.5),
+        ), // 알약 모양 테두리
+      ),
+      child: Text(
+        'BEST',
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: scheme.primary),
+      ),
+    );
+  }
+}
+
+/// 장바구니 막대 — 왼쪽 '장바구니 3개 · 10,500원', 오른쪽 아래에 붙은 탭 모양 [장바구니 보기] (StatelessWidget).
+/// 실제 키오스크처럼 버튼이 화면 아래 가장자리에 붙어 있다. 비어 있으면 버튼을 막는다.
 class _CartBar extends StatelessWidget {
   /// 장바구니 막대를 만든다.
   const _CartBar();
 
-  /// 막대 그리기 — 대표색 배경에 개수·합계와 버튼.
+  /// 막대 그리기 — 연한 배경 + 위쪽 구분선, 개수·합계와 위쪽만 둥근 버튼.
   @override
   Widget build(BuildContext context) {
     // 테마의 색 조합과 글자 스타일
@@ -502,34 +641,47 @@ class _CartBar extends StatelessWidget {
     final cart = context.watch<CartProvider>();
 
     return Container(
-      color: scheme.primary, // 대표색 배경 (기획서 화면과 같은 파란 막대)
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppTheme.pagePadding,
-        vertical: 12,
-      ), // 안쪽 여백
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow, // 격자와 구분되는 연한 배경
+        border: Border(
+          top: BorderSide(color: scheme.outlineVariant, width: 1.5),
+        ), // 위쪽 구분선
+      ),
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.pagePadding,
+        8,
+        AppTheme.pagePadding,
+        0,
+      ), // 아래 여백 없음 — 버튼이 아래 가장자리에 붙음
       child: Wrap(
         // 글자가 크면 버튼이 다음 줄로 내려감
         alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.end, // 아래쪽 맞춤
         spacing: 12, // 가로 간격
-        runSpacing: 8, // 줄 사이 간격
+        runSpacing: 4, // 줄 사이 간격
         children: [
-          // 개수·합계
-          Text(
-            '장바구니 ${cart.totalQty}개 · ${cart.totalText}',
-            style: textTheme.titleMedium?.copyWith(color: scheme.onPrimary),
+          // 개수·합계 (버튼 높이 가운데쯤 오게 아래 여백)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Text(
+              '장바구니 ${cart.totalQty}개 · ${cart.totalText}',
+              style: textTheme.titleMedium,
+            ),
           ),
-          // 장바구니 화면으로 (흰 배경 버튼)
-          FilledButton(
+          // 장바구니 화면으로 — 위쪽만 둥근 탭 모양 버튼
+          FilledButton.icon(
             style: FilledButton.styleFrom(
-              backgroundColor: scheme.onPrimary, // 흰 배경
-              foregroundColor: scheme.primary, // 파란 글자
+              minimumSize: const Size(176, 64), // 넓고 높은 버튼
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ), // 위쪽 모서리만 둥글게
             ),
             // 비어 있으면 막힘
             onPressed: cart.isEmpty
                 ? null
                 : () => Navigator.of(context).pushNamed(AppRoutes.kioskCart),
-            child: const Text('장바구니 보기'),
+            icon: const Icon(Icons.shopping_cart_rounded), // 장바구니 그림
+            label: const Text('장바구니 보기'),
           ),
         ],
       ),
@@ -563,19 +715,23 @@ class _CartBar extends StatelessWidget {
 //            ├─ GuideBar · FeedbackBanner  '지금 할 일' / 실전 미션 카드 · '괜찮아요!' 카드
 //            ├─ Expanded
 //            │  ├─ [탭형] Column
-//            │  │  ├─ _CategoryTabs       가로 스크롤 분류 버튼 ('tab:coffee')
+//            │  │  ├─ _StoreHeading       '차근 카페' 큰 머리글 (좁은 화면이면 생략)
+//            │  │  ├─ _CategoryTabs       가운데 정렬 알약 분류 버튼 ('tab:coffee'), 넘치면 가로 스크롤
 //            │  │  └─ _MenuGrid
 //            │  └─ [사이드형] Row
 //            │     ├─ _CategorySideList   왼쪽 세로 분류 (폭 28%, 96~200)
 //            │     └─ _MenuGrid
 //            │        └─ LayoutBuilder › CustomScrollView
-//            │           ├─ SliverGrid    _MenuTile ('menu:latte')  그림·이름·가격
+//            │           ├─ SliverGrid    _MenuTile ('menu:latte')
+//            │           │                ├─ 그림 틀 (+ _BestBadge 'BEST')
+//            │           │                └─ 이름 · 설명 · 가격
 //            │           └─ (좁은 화면) _CartBar
-//            └─ (넓은 화면) _CartBar        '장바구니 3개 · 10,500원' + [장바구니 보기]
+//            └─ (넓은 화면) _CartBar        '장바구니 3개 · 10,500원' + 탭 모양 [장바구니 보기]
 //
 //   열 수: 기기 폭 600 미만 2열 · 840 미만 3열 · 그 이상 4열 (p.13-4)
 //          칸 폭이 '메뉴 이름 네 글자'보다 좁아지면 열을 줄임 (글자 200%·사이드형)
-//   칸 높이: 그림 72 + 이름 두 줄 + 가격 한 줄을 글자 배율에 맞춰 계산
+//   칸 높이: 그림 틀 124(배지 자리 12 포함) + 이름 두 줄 + 설명 한 줄 + 가격 한 줄을 글자 배율에 맞춰 계산
+//   메뉴 칸은 테두리 없는 KioskButton — 엔진이 강조할 때만 칸 전체에 굵은 테두리
 //
 // [화면 흐름]
 //   /kiosk/start → /kiosk/menu (이 화면)  arguments {argStore, argOrderType}
@@ -616,11 +772,17 @@ class _CartBar extends StatelessWidget {
 //    ├─ build()                  ✅  FutureBuilder + Scaffold
 //    └─ _buildBody(snapshot)     ✅  안내창·배치별 메뉴판
 //
+// _StoreHeading  매장 이름 머리글 (StatelessWidget)
+// ├─ 프로퍼티
+// │  └─ name                          매장 이름
+// └─ 메서드
+//    └─ build()                  ✅  굵은 큰 글자 가운데
+//
 // _CategoryTabs  탭형 분류 (StatelessWidget)
 // ├─ 프로퍼티
 // │  ├─ store · selectedId · onSelect  매장 · 고른 ID · 눌렀을 때
 // └─ 메서드
-//    └─ build()                  ✅  가로 분류 버튼
+//    └─ build()                  ✅  가운데 정렬 알약 분류 버튼
 //
 // _CategorySideList  사이드형 분류 (StatelessWidget)
 // ├─ 프로퍼티
@@ -638,11 +800,18 @@ class _CartBar extends StatelessWidget {
 //
 // _MenuTile  메뉴 칸 (StatelessWidget)
 // ├─ 프로퍼티
+// │  ├─ imageHeight                   그림 틀 자리 높이 124
+// │  ├─ badgeOverlap                  배지가 걸치는 높이 12
+// │  ├─ gaps                          칸 안 여백 합 24
 // │  ├─ menu                          메뉴
 // │  └─ onTap                         눌렀을 때
 // └─ 메서드
-//    └─ build()                  ✅  그림(없으면 아이콘)·이름·가격
+//    └─ build()                  ✅  그림 틀(+ BEST)·이름·설명·가격
+//
+// _BestBadge  'BEST' 배지 (StatelessWidget)
+// └─ 메서드
+//    └─ build()                  ✅  테두리 알약 'BEST'
 //
 // _CartBar  장바구니 막대 (StatelessWidget)
 // └─ 메서드
-//    └─ build()                  ✅  개수·합계·장바구니 보기 (비면 막힘)
+//    └─ build()                  ✅  개수·합계 + 탭 모양 장바구니 보기 (비면 막힘)

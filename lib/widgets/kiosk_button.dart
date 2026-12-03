@@ -46,7 +46,15 @@ class KioskButton extends StatelessWidget {
     this.minHeight,
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     this.semanticLabel,
+    this.pill = false,
+    this.borderless = false,
   });
+
+  /// 알약 모양(양 끝이 둥근)으로 그릴지 — 메뉴 화면의 분류 탭.
+  final bool pill;
+
+  /// 테두리·배경 없이 그릴지 — 메뉴 칸처럼 안쪽에 따로 틀이 있을 때 (강조될 때만 테두리).
+  final bool borderless;
 
   /// 엔진에 보낼 행동 문자열 (형식: docs/ai_context.md의 onAction 표).
   final String action;
@@ -138,7 +146,10 @@ class KioskButton extends StatelessWidget {
     final highlight = highlighted || _engineHighlights(context);
 
     // 배경색: 채운 버튼은 대표색, 아니면 화면색, 못 누르면 흐린 색
-    final background = !enabled
+    // (테두리 없는 버튼은 배경도 투명 — 안쪽 내용이 직접 틀을 그림)
+    final background = borderless
+        ? Colors.transparent
+        : !enabled
         ? scheme.surfaceContainerHighest
         : filled
         ? scheme.primary
@@ -150,15 +161,22 @@ class KioskButton extends StatelessWidget {
         ? scheme.onPrimary
         : scheme.onSurface;
     // 테두리: 강조면 굵게(색뿐 아니라 두께로도 구분), 아니면 얇은 기본 테두리
-    final border = BorderSide(
-      color: highlight ? scheme.tertiary : scheme.outline,
-      width: highlight ? AppTheme.highlightBorderWidth : 1.5,
-    );
-    // 버튼 모양: 둥근 사각형 + 테두리
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppTheme.radius),
-      side: border,
-    );
+    // (테두리 없는 버튼은 강조될 때만 테두리)
+    final border = highlight
+        ? BorderSide(
+            color: scheme.tertiary,
+            width: AppTheme.highlightBorderWidth,
+          )
+        : borderless
+        ? BorderSide.none
+        : BorderSide(color: scheme.outline, width: 1.5);
+    // 버튼 모양: 알약(양 끝 둥근) 또는 둥근 사각형 + 테두리
+    final OutlinedBorder shape = pill
+        ? StadiumBorder(side: border)
+        : RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radius),
+            side: border,
+          );
     // 최소 높이: 따로 정한 값이 있으면 그 값(큰 버튼 배율 적용), 없으면 테마 기준
     final height = minHeight != null
         ? minHeight! * (large ? AppTheme.largeButtonScale : 1)
@@ -262,9 +280,11 @@ class KioskButton extends StatelessWidget {
 // │  ├─ largeButtons                  이 버튼만 크게
 // │  ├─ minHeight                     최소 높이 지정
 // │  ├─ padding                       안쪽 여백
-// │  └─ semanticLabel                 화면 읽기용 이름
+// │  ├─ semanticLabel                 화면 읽기용 이름
+// │  ├─ pill                          알약 모양 (분류 탭)
+// │  └─ borderless                    테두리·배경 없음 (메뉴 칸)
 // └─ 메서드
 //    ├─ _handleTap(context)      ✅  엔진에 묻기·진동·실행
 //    ├─ _isLarge(context)        ✅  큰 버튼 (설정·매개변수)
 //    ├─ _engineHighlights(context)  ✅  엔진이 고른 버튼인지
-//    └─ build()                  ✅  상태별 색·테두리·최소 높이
+//    └─ build()                  ✅  상태별 색·테두리·모양·최소 높이
