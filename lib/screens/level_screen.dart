@@ -30,6 +30,8 @@ import '../engine/mission_variator.dart';
 import '../engine/scenario_loader.dart';
 // 미션 모델 (미션·연습 모드)
 import '../models/mission.dart';
+// 연습 기록 모델 (기록의 미션 ID)
+import '../models/record.dart';
 // 단계 정의 모델 (읽은 단계 목록)
 import '../models/step_def.dart';
 // 매장 모델 (바꿀 메뉴·옵션 후보)
@@ -40,6 +42,8 @@ import '../providers/cart_provider.dart';
 import '../providers/session_provider.dart';
 // 데이터 로더 (매장 읽기)
 import '../services/data_loader.dart';
+// 연습 기록 저장소 (이 미션을 해 본 적이 있는지)
+import '../services/record_repository.dart';
 // 내용 폭 제한 안전 영역 (태블릿에서 가운데 640만)
 import '../widgets/content_safe_area.dart';
 
@@ -86,20 +90,32 @@ class _LevelScreenState extends State<LevelScreen> {
   /// 화면에 보이고 연습할 미션 — 바꾼 주문 (아직이면 넘겨받은 미션).
   Mission? get _mission => _variant ?? _baseMission;
 
+  /// 이번 주문을 바꿨는지 (원래 미션과 다르면 true — 안내 문구용).
+  bool get _varied {
+    final variant = _variant;
+    return variant != null && !identical(variant, _baseMission);
+  }
+
   /// 화면이 열릴 때 이번 주문을 만든다 — 매장·원래 단계를 읽어 MissionVariator로 값만 바꿈.
-  /// 같은 미션도 열 때마다 메뉴·옵션·매장/포장·결제가 조금씩 달라진다 (난도·단계 수는 그대로).
+  /// 처음 하는 미션은 고른 카드 그대로, 해 본 적이 있는 미션만 메뉴·옵션·매장/포장·결제를 조금씩 바꾼다
+  /// (고른 카드와 다른 미션이 나온 것처럼 보이지 않게, 난도·단계 수는 그대로).
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final base = _baseMission;
     if (_varyStarted || base == null) return; // 이미 시작했거나 미션 없음
     _varyStarted = true;
-    // 매장과 원래 단계를 읽은 뒤 바꾸기 (못 읽으면 원래 미션 그대로)
+    // 기록·매장·원래 단계를 읽은 뒤 바꾸기 (못 읽으면 원래 미션 그대로)
     Future.wait<Object>([
           DataLoader.instance.loadStore(base.storeId),
           ScenarioLoader.instance.load(base.id),
+          RecordRepository.instance.loadAll(),
         ])
         .then((results) {
+          // 이 미션을 해 본 적이 없으면 고른 카드 그대로
+          final records = results[2] as List<PracticeRecord>;
+          final tried = records.any((r) => r.missionId == base.id);
+          if (!tried) return;
           final variant = MissionVariator().vary(
             base,
             results[0] as Store,
@@ -171,7 +187,9 @@ class _LevelScreenState extends State<LevelScreen> {
                         const SizedBox(height: 6),
                         // 매번 같은 주문을 외워서 누르지 않도록 바뀐다는 안내
                         Text(
-                          '주문 내용은 연습할 때마다 조금씩 바뀌어요',
+                          _varied
+                              ? '해 본 미션이라 이번에는 주문 내용을 조금 바꿨어요'
+                              : '다시 할 때는 주문 내용이 조금씩 바뀌어요',
                           style: textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -313,13 +331,15 @@ class _ModeCard extends StatelessWidget {
 //   ../providers/cart_provider.dart        clear
 //   ../providers/session_provider.dart     start(미션, 모드)
 //   ../services/data_loader.dart           매장 읽기
+//   ../services/record_repository.dart     loadAll (해 본 미션인지)
+//   ../models/record.dart                  PracticeRecord.missionId
 //   ../widgets/content_safe_area.dart  ContentSafeArea (태블릿에서 가운데 640만)
 //
 // [위젯 트리 (build)]
 //   Scaffold
 //   ├─ AppBar                          '연습 방법 고르기'
 //   └─ ContentSafeArea › ListView              글자 200%면 스크롤
-//      ├─ Container                    '미션 · 어려움' · 미션 문장 · 확인 목록 · '주문 내용은 연습할 때마다 조금씩 바뀌어요'
+//      ├─ Container                    '미션 · 어려움' · 미션 문장 · 확인 목록 · '다시 할 때는 주문 내용이 조금씩 바뀌어요' / '해 본 미션이라 … 바꿨어요'
 //      ├─ Text                         '어떻게 연습할까요?'
 //      ├─ _ModeCard ×3                 배우기 · 연습 · 실전 (고른 것은 굵은 테두리·채운 아이콘·✓)
 //      ├─ (실전) Text                  '배치가 평소와 달라요. 시간 제한은 없어요'
@@ -327,7 +347,8 @@ class _ModeCard extends StatelessWidget {
 //
 // [화면 흐름]
 //   /mission 미션 카드 → /level (이 화면)  arguments Mission
-//   열릴 때 매장·원래 단계를 읽어 MissionVariator.vary → 이번 주문(_variant)을 보여 줌 (못 읽으면 원래 미션)
+//   열릴 때 기록·매장·원래 단계를 읽음
+//     처음 하는 미션 → 고른 카드 그대로 / 해 본 미션 → MissionVariator.vary → 이번 주문(_variant) (못 읽으면 원래 미션)
 //   모드 카드 → 고른 모드 바꿈 (처음은 배우기)
 //   '○○ 시작' → CartProvider.clear → SessionProvider.start(이번 주문, 모드) → /kiosk/start
 //   (같은 화면에서 다시 시작하면 같은 주문, 미션을 다시 고르면 새 주문)
@@ -353,9 +374,10 @@ class _ModeCard extends StatelessWidget {
 // │  ├─ _variant                      이번 주문 (값을 바꾼 미션)
 // │  ├─ _varyStarted                  주문 만들기 시작했는지
 // │  ├─ _baseMission             ✅  넘겨받은 미션 (게터)
-// │  └─ _mission                 ✅  보여 주고 연습할 미션 (게터)
+// │  ├─ _mission                 ✅  보여 주고 연습할 미션 (게터)
+// │  └─ _varied                  ✅  주문을 바꿨는지 (게터)
 // └─ 메서드
-//    ├─ didChangeDependencies()  ✅  이번 주문 만들기
+//    ├─ didChangeDependencies()  ✅  이번 주문 만들기 (해 본 미션만 바꿈)
 //    ├─ _start(mission)          ✅  장바구니 비우기·세션 시작·키오스크로
 //    └─ build()                  ✅  미션 카드·모드 카드·시작 버튼
 //

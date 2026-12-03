@@ -4,7 +4,7 @@
 // SessionProvider 단위 테스트 — onAction이 expect와 맞으면 다음 단계, 틀리면 실수·피드백인지 검증한다.
 //
 // 주요 구성
-//   - 정답 흐름: 미션 12개 × 모드 3개, 옵션 순서가 바뀌어도 정답
+//   - 정답 흐름: 미션 28개 × 모드 3개, 옵션 순서가 바뀌어도 정답
 //   - 틀린 버튼: 배우기는 막고 힌트, 연습·실전은 실행, 고치는 동작은 실수 아님
 //   - 모드별 기능: 단계 안내·힌트 버튼·제한 시간
 //
@@ -83,9 +83,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('정답 흐름', () {
-    test('미션 12개 × 모드 3개: 정답대로 누르면 실수 0으로 끝남 (팝업 포함)', () async {
+    test('미션 28개 × 모드 3개: 정답대로 누르면 실수 0으로 끝남 (팝업 포함)', () async {
       final missions = await DataLoader.instance.loadMissions();
-      expect(missions.length, 12);
+      expect(missions.length, 28);
       for (final m in missions) {
         for (final mode in PracticeMode.values) {
           final s = await startSession(m.id, mode, popups: true);
@@ -518,7 +518,7 @@ void main() {
 //
 // [동작 흐름]
 //   main
-//   ├─ group 정답 흐름      미션 12개 × 모드 3개 끝까지(팝업 포함·실수 0) · 옵션 순서 무관 · 다시 하기
+//   ├─ group 정답 흐름      미션 28개 × 모드 3개 끝까지(팝업 포함·실수 0) · 옵션 순서 무관 · 다시 하기
 //   ├─ group 틀린 버튼      배우기 막기 · 연습/실전 실행 · 실수 단계마다 1번·종류별 · 실수 아닌 행동 · 수량 실수 · 세션 밖 free
 //   ├─ group 모드별 기능    배우기 안내·힌트 항상 · 연습 힌트 버튼 · 실전 안내 없음·반대 배치·대기 줄 · 시간 제한 없음
 //   ├─ group 돌발 팝업      배우기 대처법·막기 · 연습 무작위·기다림 · 세션마다 한 번·미션에 없는 팝업 · 연습 팝업 힌트

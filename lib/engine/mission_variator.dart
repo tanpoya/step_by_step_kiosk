@@ -48,10 +48,15 @@ class MissionVariator {
     // 메뉴마다 단계가 있는 옵션 그룹 (시나리오에 'opt:그룹=값' 단계가 있는 것)
     final stepGroups = _stepGroupsPerItem(goal, steps);
     // 목표 메뉴 하나하나 바꾸기
-    final items = <GoalItem>[
-      for (var i = 0; i < goal.items.length; i++)
-        _varyItem(goal.items[i], store, stepGroups[i]),
-    ];
+    // (앞 메뉴와 같은 메뉴는 고르지 않음 — 같은 메뉴 두 줄은 장바구니에서 한 줄로 합쳐짐)
+    final items = <GoalItem>[];
+    for (var i = 0; i < goal.items.length; i++) {
+      items.add(
+        _varyItem(goal.items[i], store, stepGroups[i], {
+          for (final g in items) g.menuId, // 이미 고른 메뉴들
+        }),
+      );
+    }
     // 첫 선택(매장/포장·처음/다시 방문·본인/가족)·결제 방식·영수증도 무작위로
     // (결제 단계가 없는 키오스크는 결제·영수증 없음 그대로)
     final hasPayment = goal.payment != null;
@@ -217,12 +222,20 @@ class MissionVariator {
   }
 
   /// 목표 메뉴 하나 바꾸기 — 같은 분류에서 필요한 옵션 그룹을 모두 가진 메뉴로, 단계가 있는 옵션은 다른 값으로.
-  GoalItem _varyItem(GoalItem goal, Store store, Set<String> stepGroups) {
-    // 같은 분류의 메뉴 중 목표 옵션 그룹을 모두 가진 것 (자기 자신 포함)
+  /// [taken]은 앞 메뉴가 이미 고른 메뉴 id (같은 메뉴가 두 번 나오지 않게).
+  GoalItem _varyItem(
+    GoalItem goal,
+    Store store,
+    Set<String> stepGroups,
+    Set<String> taken,
+  ) {
+    // 같은 분류의 메뉴 중 목표 옵션 그룹을 모두 가진 것 (자기 자신 포함, 앞에서 고른 메뉴 빼고)
     final category = store.categoryOf(goal.menuId);
     final candidates = <MenuItem>[
       for (final m in category?.items ?? const <MenuItem>[])
-        if (goal.options.keys.every(m.optionGroupIds.contains)) m,
+        if (goal.options.keys.every(m.optionGroupIds.contains) &&
+            !taken.contains(m.id))
+          m,
     ];
     final menuId = candidates.isEmpty ? goal.menuId : _pick(candidates).id;
     // 옵션 바꾸기 (단계가 있고 고정 그룹이 아닌 것만)
@@ -587,7 +600,7 @@ class MissionVariator {
 //    ├─ sameGoal(a, b)           ✅  같은 주문인지
 //    ├─ _pick(list)              ✅  무작위 하나
 //    ├─ _stepGroupsPerItem(goal, steps)  ✅  메뉴마다 단계가 있는 옵션 그룹
-//    ├─ _varyItem(goal, store, stepGroups)  ✅  목표 메뉴 바꾸기
+//    ├─ _varyItem(goal, store, stepGroups, taken)  ✅  목표 메뉴 바꾸기
 //    ├─ _varyChoice(store, groupId, current)  ✅  옵션 값 바꾸기
 //    ├─ _adaptStep(step, from, to, store, getItem, setItem)  ✅  단계 하나 맞추기
 //    ├─ _optionTexts(store, groupId, choice)  ✅  옵션 단계 안내·힌트

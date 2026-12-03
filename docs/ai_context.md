@@ -74,7 +74,7 @@ AI 도우미에게 파일 단위로 작업을 요청할 때 맨 앞에 붙여 �
 | 파일 | 내용 | 대응 모델 |
 |---|---|---|
 | `assets/data/stores/{storeId}.json` | 매장 메뉴판 (categories → items, optionGroups) | Store, MenuCategory, MenuItem, OptionGroup, OptionChoice |
-| `assets/data/missions.json` | 미션 8개 배열 (goal — 결제 방식·영수증 포함, stars, realMode, events) | Mission, MissionGoal, GoalItem, StarRule, RealModeRule, MissionEvent, PaymentMethod |
+| `assets/data/missions.json` | 미션 28개 배열 (매장 → 난이도 → 번호 순) (goal — 결제 방식·영수증 포함, stars, realMode, events) | Mission, MissionGoal, GoalItem, StarRule, RealModeRule, MissionEvent, PaymentMethod |
 | `assets/data/scenarios/{missionId}.json` | 미션별 단계 목록 (steps: screen, guide, expect, hint) | StepDef |
 
 - 매장 JSON의 `layout`: `"tab"`(위쪽 분류 탭) | `"side"`(왼쪽 분류 목록). 카페는 tab, 버거는 side가 기본이고, 실전 모드는 반대 배치로 보여 준다 (기획서 p.12-A)

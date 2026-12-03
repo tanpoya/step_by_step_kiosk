@@ -43,6 +43,86 @@
     ]
   },
   {
+    "id": "cafe_m5",
+    "store": "cafe",
+    "level": "쉬움",
+    "title": "따뜻한 녹차 1잔, 포장",
+    "checklist": [
+      "'음료' 탭에서 녹차",
+      "HOT · S 사이즈",
+      "포장",
+      "카드 결제 · 영수증 안 받기"
+    ],
+    "goal": {
+      "orderType": "takeout",
+      "items": [
+        {
+          "menu": "green_tea",
+          "options": {
+            "temp": "hot",
+            "size": "S"
+          },
+          "qty": 1
+        }
+      ],
+      "payment": "card",
+      "receipt": false
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 2
+    },
+    "events": [
+      "point"
+    ]
+  },
+  {
+    "id": "cafe_m6",
+    "store": "cafe",
+    "level": "쉬움",
+    "title": "초코쿠키 1개, 매장에서 먹기",
+    "checklist": [
+      "'디저트' 탭에서 초코쿠키",
+      "매장",
+      "카드 결제 · 영수증 안 받기"
+    ],
+    "goal": {
+      "orderType": "dinein",
+      "items": [
+        {
+          "menu": "cookie",
+          "options": {},
+          "qty": 1
+        }
+      ],
+      "payment": "card",
+      "receipt": false
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 2
+    },
+    "events": [
+      "point"
+    ]
+  },
+  {
     "id": "cafe_m2",
     "store": "cafe",
     "level": "보통",
@@ -130,13 +210,58 @@
     ]
   },
   {
+    "id": "cafe_m7",
+    "store": "cafe",
+    "level": "보통",
+    "title": "아이스 카라멜마키아토 M 사이즈 1잔(저지방 우유로 변경), 매장 — 영수증 받기",
+    "checklist": [
+      "카라멜마키아토 · ICE · M",
+      "우유는 저지방",
+      "매장",
+      "카드 결제 · 영수증 받기"
+    ],
+    "goal": {
+      "orderType": "dinein",
+      "items": [
+        {
+          "menu": "caramel_macchiato",
+          "options": {
+            "temp": "ice",
+            "size": "M",
+            "milk": "lowfat",
+            "shot": "0"
+          },
+          "qty": 1
+        }
+      ],
+      "payment": "card",
+      "receipt": true
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 3
+    },
+    "events": [
+      "sold_out",
+      "point"
+    ]
+  },
+  {
     "id": "cafe_m4",
     "store": "cafe",
     "level": "어려움",
     "title": "따뜻한 카푸치노 1잔(두유로 변경)과 치즈케이크 1개 포장 — 카드 결제 · 영수증 받기",
     "checklist": [
       "카푸치노 HOT · S · 두유",
-      "디저트 탭에서 치즈케이크",
+      "'디저트' 탭에서 치즈케이크",
       "포장",
       "카드 결제 · 영수증 받기"
     ],
@@ -173,6 +298,110 @@
     },
     "realMode": {
       "queue": 3
+    },
+    "events": [
+      "sold_out",
+      "point"
+    ]
+  },
+  {
+    "id": "cafe_m8",
+    "store": "cafe",
+    "level": "어려움",
+    "title": "따뜻한 아메리카노 L 사이즈 2잔과 크루아상 1개, 매장 — 바코드 결제 · 영수증 받기",
+    "checklist": [
+      "아메리카노 · HOT · L · 2잔",
+      "'디저트' 탭에서 크루아상 1개",
+      "매장",
+      "바코드 결제 · 영수증 받기"
+    ],
+    "goal": {
+      "orderType": "dinein",
+      "items": [
+        {
+          "menu": "americano",
+          "options": {
+            "temp": "hot",
+            "size": "L",
+            "shot": "0",
+            "syrup": "none"
+          },
+          "qty": 2
+        },
+        {
+          "menu": "croissant",
+          "options": {},
+          "qty": 1
+        }
+      ],
+      "payment": "barcode",
+      "receipt": true
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 4
+    },
+    "events": [
+      "sold_out",
+      "point"
+    ]
+  },
+  {
+    "id": "cafe_m9",
+    "store": "cafe",
+    "level": "어려움",
+    "title": "아이스 카페라떼 M(샷 추가 · 바닐라 시럽)과 딸기라떼 L 1잔씩, 포장",
+    "checklist": [
+      "카페라떼 · ICE · M · 1샷 추가 · 바닐라 시럽",
+      "'음료' 탭에서 딸기라떼 · L",
+      "포장",
+      "카드 결제 · 영수증 안 받기"
+    ],
+    "goal": {
+      "orderType": "takeout",
+      "items": [
+        {
+          "menu": "latte",
+          "options": {
+            "temp": "ice",
+            "size": "M",
+            "shot": "1",
+            "syrup": "vanilla",
+            "milk": "regular"
+          },
+          "qty": 1
+        },
+        {
+          "menu": "strawberry_latte",
+          "options": {
+            "size": "L",
+            "milk": "regular"
+          },
+          "qty": 1
+        }
+      ],
+      "payment": "card",
+      "receipt": false
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 4
     },
     "events": [
       "sold_out",
@@ -219,6 +448,86 @@
     },
     "events": [
       "set_upsell"
+    ]
+  },
+  {
+    "id": "burger_m5",
+    "store": "burger",
+    "level": "쉬움",
+    "title": "치킨버거 단품 1개, 매장에서 먹기",
+    "checklist": [
+      "치킨버거 고르기",
+      "단품",
+      "매장",
+      "카드 결제 · 영수증 안 받기"
+    ],
+    "goal": {
+      "orderType": "dinein",
+      "items": [
+        {
+          "menu": "chicken",
+          "options": {
+            "set": "single",
+            "request": "none"
+          },
+          "qty": 1
+        }
+      ],
+      "payment": "card",
+      "receipt": false
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 2
+    },
+    "events": [
+      "set_upsell"
+    ]
+  },
+  {
+    "id": "burger_m6",
+    "store": "burger",
+    "level": "쉬움",
+    "title": "콜라 1개, 포장",
+    "checklist": [
+      "'음료'에서 콜라",
+      "포장",
+      "카드 결제 · 영수증 안 받기"
+    ],
+    "goal": {
+      "orderType": "takeout",
+      "items": [
+        {
+          "menu": "coke",
+          "options": {},
+          "qty": 1
+        }
+      ],
+      "payment": "card",
+      "receipt": false
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 2
+    },
+    "events": [
+      "point"
     ]
   },
   {
@@ -311,6 +620,51 @@
     ]
   },
   {
+    "id": "burger_m7",
+    "store": "burger",
+    "level": "보통",
+    "title": "새우버거 세트 1개, 음료는 오렌지주스로 매장에서 먹기 — 영수증 받기",
+    "checklist": [
+      "새우버거 · 세트",
+      "음료 오렌지주스 (+500원)",
+      "매장",
+      "카드 결제 · 영수증 받기"
+    ],
+    "goal": {
+      "orderType": "dinein",
+      "items": [
+        {
+          "menu": "shrimp",
+          "options": {
+            "set": "set",
+            "drink": "orange_juice",
+            "side": "fries",
+            "request": "none"
+          },
+          "qty": 1
+        }
+      ],
+      "payment": "card",
+      "receipt": true
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 3
+    },
+    "events": [
+      "sold_out",
+      "point"
+    ]
+  },
+  {
     "id": "burger_m4",
     "store": "burger",
     "level": "어려움",
@@ -356,6 +710,99 @@
     ]
   },
   {
+    "id": "burger_m8",
+    "store": "burger",
+    "level": "어려움",
+    "title": "불고기버거 단품 2개와 치킨너겟 1개, 포장 — 바코드 결제",
+    "checklist": [
+      "불고기버거 · 단품 · 2개",
+      "'사이드'에서 치킨너겟 1개",
+      "포장",
+      "바코드 결제 · 영수증 안 받기"
+    ],
+    "goal": {
+      "orderType": "takeout",
+      "items": [
+        {
+          "menu": "bulgogi",
+          "options": {
+            "set": "single",
+            "request": "none"
+          },
+          "qty": 2
+        },
+        {
+          "menu": "nugget",
+          "options": {},
+          "qty": 1
+        }
+      ],
+      "payment": "barcode",
+      "receipt": false
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 4
+    },
+    "events": [
+      "set_upsell",
+      "sold_out"
+    ]
+  },
+  {
+    "id": "burger_m9",
+    "store": "burger",
+    "level": "어려움",
+    "title": "더블 불고기버거 세트 1개(제로 콜라 · 어니언링 · 양파 빼기), 매장 — 영수증 받기",
+    "checklist": [
+      "더블 불고기버거 · 세트",
+      "음료 제로 콜라 · 사이드 어니언링 (+500원)",
+      "요청사항 양파 빼기 · 매장",
+      "카드 결제 · 영수증 받기"
+    ],
+    "goal": {
+      "orderType": "dinein",
+      "items": [
+        {
+          "menu": "double_bulgogi",
+          "options": {
+            "set": "set",
+            "drink": "coke_zero",
+            "side": "onion_rings",
+            "request": "no_onion"
+          },
+          "qty": 1
+        }
+      ],
+      "payment": "card",
+      "receipt": true
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 4
+    },
+    "events": [
+      "sold_out",
+      "point"
+    ]
+  },
+  {
     "id": "hospital_m1",
     "store": "hospital",
     "level": "쉬움",
@@ -373,6 +820,45 @@
           "menu": "internal_medicine",
           "options": {
             "purpose": "prescription"
+          },
+          "qty": 1
+        }
+      ],
+      "payment": "none",
+      "receipt": false
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 2
+    },
+    "events": []
+  },
+  {
+    "id": "hospital_m3",
+    "store": "hospital",
+    "level": "쉬움",
+    "title": "다시 왔어요 · 정형외과 접수(진료 받기) — 생년월일 480215",
+    "checklist": [
+      "다시 왔어요 (재진)",
+      "생년월일 480215",
+      "'외과' 탭에서 정형외과 · 진료 받기",
+      "접수하기 → 대기 번호"
+    ],
+    "goal": {
+      "orderType": "return",
+      "items": [
+        {
+          "menu": "orthopedics",
+          "options": {
+            "purpose": "treat"
           },
           "qty": 1
         }
@@ -434,6 +920,91 @@
     "events": []
   },
   {
+    "id": "hospital_m4",
+    "store": "hospital",
+    "level": "보통",
+    "title": "다시 왔어요 · 피부과 접수(검사 결과 듣기) — 생년월일 510930",
+    "checklist": [
+      "다시 왔어요 (재진)",
+      "생년월일 510930",
+      "'눈과 귀, 피부' 탭에서 피부과 · 검사 결과 듣기",
+      "접수하기 → 대기 번호"
+    ],
+    "goal": {
+      "orderType": "return",
+      "items": [
+        {
+          "menu": "dermatology",
+          "options": {
+            "purpose": "result"
+          },
+          "qty": 1
+        }
+      ],
+      "payment": "none",
+      "receipt": false
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 3
+    },
+    "events": []
+  },
+  {
+    "id": "hospital_m5",
+    "store": "hospital",
+    "level": "어려움",
+    "title": "처음 왔어요 · 정형외과(진료 받기)와 재활의학과(진료 받기) 함께 접수 — 생년월일 470604",
+    "checklist": [
+      "처음 왔어요 (초진)",
+      "생년월일 470604",
+      "'외과' 탭에서 정형외과 · 진료 받기",
+      "'진료과 더 고르기'로 재활의학과 · 진료 받기"
+    ],
+    "goal": {
+      "orderType": "first",
+      "items": [
+        {
+          "menu": "orthopedics",
+          "options": {
+            "purpose": "treat"
+          },
+          "qty": 1
+        },
+        {
+          "menu": "rehabilitation",
+          "options": {
+            "purpose": "treat"
+          },
+          "qty": 1
+        }
+      ],
+      "payment": "none",
+      "receipt": false
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 4
+    },
+    "events": []
+  },
+  {
     "id": "civil_m1",
     "store": "civil",
     "level": "쉬움",
@@ -453,6 +1024,43 @@
             "history": "none",
             "idnum": "none"
           },
+          "qty": 1
+        }
+      ],
+      "payment": "card",
+      "receipt": false
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 2
+    },
+    "events": []
+  },
+  {
+    "id": "civil_m3",
+    "store": "civil",
+    "level": "쉬움",
+    "title": "지방세 납세증명서 1부, 본인 것",
+    "checklist": [
+      "본인 것",
+      "'세금과 보험'에서 지방세 납세증명서 1부",
+      "주민번호 앞자리 480215 · 지문",
+      "카드 결제 · 영수증 안 받기"
+    ],
+    "goal": {
+      "orderType": "self",
+      "items": [
+        {
+          "menu": "local_tax",
+          "options": {},
           "qty": 1
         }
       ],
@@ -509,6 +1117,91 @@
     },
     "realMode": {
       "queue": 3
+    },
+    "events": []
+  },
+  {
+    "id": "civil_m4",
+    "store": "civil",
+    "level": "보통",
+    "title": "주민등록초본(주소 변동 포함) 1부, 본인 것 — 바코드 결제",
+    "checklist": [
+      "본인 것",
+      "주민등록초본 · 주소 변동 포함",
+      "주민번호 앞자리 510930 · 지문",
+      "바코드 결제 · 영수증 안 받기"
+    ],
+    "goal": {
+      "orderType": "self",
+      "items": [
+        {
+          "menu": "resident_abstract",
+          "options": {
+            "history": "include",
+            "idnum": "none"
+          },
+          "qty": 1
+        }
+      ],
+      "payment": "barcode",
+      "receipt": false
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 3
+    },
+    "events": []
+  },
+  {
+    "id": "civil_m5",
+    "store": "civil",
+    "level": "어려움",
+    "title": "주민등록등본(뒷자리 보이기) 2부와 건강보험 자격득실 확인서 1부, 가족 것 — 영수증 받기",
+    "checklist": [
+      "가족 것",
+      "주민등록등본 · 뒷자리 보이기 · 2부",
+      "'서류 더 고르기'로 '세금과 보험'의 건강보험 자격득실 확인서 1부",
+      "주민번호 앞자리 470604 · 지문 · 카드 · 영수증 받기"
+    ],
+    "goal": {
+      "orderType": "family",
+      "items": [
+        {
+          "menu": "resident_copy",
+          "options": {
+            "idnum": "show",
+            "history": "none"
+          },
+          "qty": 2
+        },
+        {
+          "menu": "health_insurance",
+          "options": {},
+          "qty": 1
+        }
+      ],
+      "payment": "card",
+      "receipt": true
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 4
     },
     "events": []
   }
