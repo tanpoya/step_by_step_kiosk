@@ -42,6 +42,8 @@ import '../screens/kiosk/option_screen.dart';
 import '../screens/kiosk/cart_screen.dart';
 // [화면 10] 결제 화면
 import '../screens/kiosk/payment_screen.dart';
+// 본인 확인 화면 (병원·무인민원발급기)
+import '../screens/kiosk/identity_screen.dart';
 // [화면 11] 결과 화면
 import '../screens/result_screen.dart';
 
@@ -91,6 +93,9 @@ class AppRoutes {
   /// [화면 10] 결제 — 결제 수단 고르기·카드 꽂기·주문번호.
   static const String kioskPayment = '/kiosk/payment';
 
+  /// 본인 확인 — 생년월일·주민번호 숫자 입력 + 지문 (병원 접수·무인민원발급기).
+  static const String kioskIdentity = '/kiosk/identity';
+
   // ───────── 결과 ─────────
 
   /// [화면 11] 결과 — 성공 여부·별점·걸린 시간·실수.
@@ -115,6 +120,7 @@ class AppRoutes {
     kioskOption: '옵션',
     kioskCart: '장바구니',
     kioskPayment: '결제',
+    kioskIdentity: '본인 확인',
     result: '결과',
   };
 
@@ -137,6 +143,7 @@ class AppRoutes {
     kioskOption: (_) => const OptionScreen(), // [화면 8] 옵션
     kioskCart: (_) => const CartScreen(), // [화면 9] 장바구니
     kioskPayment: (_) => const PaymentScreen(), // [화면 10] 결제
+    kioskIdentity: (_) => const IdentityScreen(), // 본인 확인
     result: (_) => const ResultScreen(), // [화면 11] 결과
   };
 
@@ -250,11 +257,12 @@ class _ComingSoonScreen extends StatelessWidget {
 //                                              └─ 매장 고르기 → /mission → /level
 //                                                                            │
 //   /kiosk/start → /kiosk/menu → /kiosk/option → /kiosk/cart → /kiosk/payment → /result
+//   (병원: /kiosk/start → /kiosk/identity → /kiosk/menu …, 무인민원발급기: … /kiosk/cart → /kiosk/identity → /kiosk/payment)
 //                       ↑                              │                          │
 //                       └──────── 메뉴 더 담기 ─────────┘   다시 하기 → /kiosk/start
 //                                                         홈으로 → /home · 기록 보기 → /record
 //
-//   구현된 화면: /start · /profile · /home · /mission · /level · /settings · /record · /kiosk/start · /kiosk/menu · /kiosk/option · /kiosk/cart · /kiosk/payment · /result
+//   구현된 화면: /start · /profile · /home · /mission · /level · /settings · /record · /kiosk/start · /kiosk/menu · /kiosk/option · /kiosk/cart · /kiosk/payment · /kiosk/identity · /result
 //   나머지 라우트는 _ComingSoonScreen으로 연결됨 → 화면을 구현할 때마다 routes의 '구현된 화면'에 추가
 //
 // [쓰는 곳]
@@ -274,6 +282,7 @@ class _ComingSoonScreen extends StatelessWidget {
 // │  ├─ kioskStart · kioskMenu        키오스크 시작·메뉴 라우트
 // │  ├─ kioskOption · kioskCart       옵션·장바구니 라우트
 // │  ├─ kioskPayment · result         결제·결과 라우트
+// │  ├─ kioskIdentity                 본인 확인 라우트
 // │  ├─ initial                       첫 라우트
 // │  ├─ titles                        라우트별 한국어 이름
 // │  └─ routes               ✅  라우트 → 화면 매핑 13개 (게터)

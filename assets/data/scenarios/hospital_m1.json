@@ -1,0 +1,56 @@
+{
+  "scenarioId": "hospital_m1",
+  "store": "hospital",
+  "title": "다시 왔어요 · 내과 접수(약 처방만) — 생년월일 450312",
+  "steps": [
+    {
+      "id": "start",
+      "screen": "kiosk_start",
+      "guide": "이 병원에 와 본 적이 있는지 골라 주세요",
+      "expect": "start:return",
+      "hint": "오늘은 '다시 왔어요'를 눌러 보세요"
+    },
+    {
+      "id": "birth",
+      "screen": "identity",
+      "guide": "생년월일 '450312'를 눌러 입력하고 '확인'을 눌러 주세요",
+      "expect": "id:number=450312",
+      "hint": "숫자판에서 4, 5, 0, 3, 1, 2를 차례로 눌러요. 틀리면 지우기를 눌러요"
+    },
+    {
+      "id": "dept",
+      "screen": "menu",
+      "guide": "'내과'를 눌러 보세요",
+      "expect": "menu:internal_medicine",
+      "hint": "위쪽 '내과' 탭에 있어요. '내과' 이름을 찾아요"
+    },
+    {
+      "id": "purpose",
+      "screen": "option",
+      "guide": "방문 목적에서 '약 처방만'을 골라 주세요",
+      "expect": "opt:purpose=prescription",
+      "hint": "진료 없이 약만 받을 때 고르는 칸이에요"
+    },
+    {
+      "id": "add",
+      "screen": "option",
+      "guide": "'선택'을 눌러 주세요",
+      "expect": "opt:add",
+      "hint": "화면 아래 파란 '선택' 버튼이에요"
+    },
+    {
+      "id": "confirm",
+      "screen": "cart",
+      "guide": "접수 내용을 확인하고 '접수하기'를 눌러 주세요",
+      "expect": "cart:pay",
+      "hint": "내과 · 약 처방만이 맞는지 봐요"
+    },
+    {
+      "id": "done",
+      "screen": "payment",
+      "guide": "대기 번호를 확인하고 '확인'을 눌러 주세요",
+      "expect": "done:ok",
+      "hint": "번호가 불리면 진료실 앞으로 가면 돼요"
+    }
+  ]
+}

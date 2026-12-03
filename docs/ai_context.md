@@ -50,6 +50,8 @@ AI 도우미에게 파일 단위로 작업을 요청할 때 맨 앞에 붙여 �
 | payment | `pay:scan` | `pay:scan` | 휴대폰 바코드 대기 (바코드 결제) |
 | payment | `pay:receipt={yes\|no}` | `pay:receipt=no` | 영수증 받기 / 받지 않기 |
 | payment | `done:ok` | `done:ok` | 주문번호 확인 → 결과 화면 |
+| identity | `id:number={숫자}` | `id:number=450312` | 본인 확인 숫자 입력 뒤 [확인] (병원 생년월일·주민센터 주민번호 앞자리) — 숫자판은 엔진에 묻지 않음 |
+| identity | `id:finger` | `id:finger` | 지문 대신 손가락 그림 누르기 (무인민원발급기) |
 | (팝업) | `popup:{eventId}={answer}` | `popup:set_upsell=no` | 돌발 팝업 답 — 올바른 답: `set_upsell=no` · `sold_out=ok` · `point=skip` (p.12-C) |
 
 - 옵션이 없는 메뉴(치즈케이크·콜라 등)도 옵션 화면으로 가서 `opt:add`만 누른다.
@@ -83,6 +85,11 @@ AI 도우미에게 파일 단위로 작업을 요청할 때 맨 앞에 붙여 �
   - 그림 경로는 `assets/images/menu/{storeId}_{menuId}.png` (빈 파일 — 그림을 넣기 전까지 아이콘)
   - 버거 세트 선택지: 음료 콜라·사이다·제로 콜라·오렌지주스(+500), 사이드 감자튀김(기본)·치즈스틱·어니언링으로 변경(+500)
 - 버거 `optionGroups.request` (요청사항): 선택 안 해도 되는 그룹(`required: false`, 기본 `none`), 한 가지만 고름 — `none`·`no_pickle`·`no_onion`·`extra_sauce` → onAction 예 `opt:request=no_pickle` (기획서 p.12-B)
+- 음식점이 아닌 키오스크 (기획서 '향후 과제' 확장): 매장 JSON `kiosk` 값으로 종류별 흐름·글자를 정함 (`lib/models/kiosk_config.dart`, 없으면 음식점)
+  - 차근 병원(`hospital`, 탭형): 처음 왔어요/다시 왔어요 → 본인 확인(생년월일 6자리) → 진료과 → 방문 목적(`purpose`) → 선택 → 접수 내용 → 접수하기 → 대기 번호 — 가격·수량 숨김, 결제 없음(미션 `"payment": "none"` → 결제·영수증은 채점 안 함)
+  - 차근 주민센터(`civil`, 사이드형): 본인 것/가족 것 → 서류 → 주소 변동·뒷자리·종류 옵션 → 담기 → 발급 목록(부수 +/−) → 결제하기 → 본인 확인(주민번호 앞자리 + 지문) → 결제 → 영수증 → 발급 번호
+  - 첫 선택은 `start:{startChoices의 id}` (`first`·`return`·`self`·`family`), 미션 `goal.orderType`에 같은 값
+  - 실수 종류에 `identity`(생년월일·주민번호를 다르게 입력함), 피드백의 '메뉴'는 매장의 `itemWord`(진료과·서류)로
 - 미션 `goal.payment`: `"card"` | `"barcode"`, `goal.receipt`: true/false (p.12-D) — 시나리오 결제 단계는 `cart:pay` → `pay:method=…` → `pay:insert` | `pay:scan` → `pay:receipt=…` → `done:ok`
 - 미션 `stars`: `{"two": {"maxMistakes": 2}, "three": {"maxMistakes": 0, "noHint": true}}` — 걸린 시간은 별점에 넣지 않음 (p.13-1), `realMode`: `{"queue": 3}` — 시간 제한 없음 (p.13-2)
 - 미션 `events`: `set_upsell`(세트 권유) · `sold_out`(품절) · `point`(포인트 적립) 중 이 미션에서 나올 돌발 팝업 (p.12-C)

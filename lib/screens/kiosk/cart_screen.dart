@@ -25,6 +25,8 @@ import '../../app/app_theme.dart';
 import '../../engine/grader.dart';
 // 장바구니 항목 모델 (줄 표시)
 import '../../models/cart_item.dart';
+// 키오스크 설정 모델 (화면·버튼 이름, 본인 확인 위치)
+import '../../models/kiosk_config.dart';
 // 미션 모델 (결제 전 확인 — 목표 주문)
 import '../../models/mission.dart';
 // 장바구니 공유 상태 (목록·수량·삭제·합계)
@@ -37,6 +39,8 @@ import '../../widgets/feedback_banner.dart';
 import '../../widgets/guide_bar.dart';
 // 키오스크 공통 버튼 (+/−/✕·메뉴 더 담기·결제하기)
 import '../../widgets/kiosk_button.dart';
+// 본인 확인 화면 (결제 전 본인 확인 — 다음 라우트 키)
+import 'identity_screen.dart';
 // 메뉴 화면 (좁은 화면 기준 compactHeight)
 import 'menu_screen.dart';
 
@@ -57,7 +61,11 @@ class CartScreen extends StatefulWidget {
 
   /// 장바구니와 미션 목표를 비교해 첫 번째 다른 점을 안내 문구로 (같으면 null).
   /// 결제 전에 '바닐라라떼는 2개예요' 처럼 미리 알려 준다 (실수로 세지는 않음).
-  static String? adviceFor(List<CartItem> items, Mission mission) {
+  static String? adviceFor(
+    List<CartItem> items,
+    Mission mission, {
+    String moreLabel = '메뉴 더 담기',
+  }) {
     // 목표 메뉴마다 장바구니에서 같은 메뉴·같은 옵션 줄의 수량을 셈
     for (final goal in mission.goal.items) {
       final qty = items
@@ -71,7 +79,7 @@ class CartScreen extends StatefulWidget {
         // 같은 메뉴는 있는데 옵션이 다르면 옵션 안내, 아예 없으면 담기 안내
         return items.any((i) => i.menuId == goal.menuId)
             ? "'$name'의 옵션이 미션과 달라요. ✕로 빼고 다시 담아 주세요"
-            : '미션 메뉴를 아직 다 담지 않았어요. \'메뉴 더 담기\'를 눌러 주세요';
+            : "미션에 있는 것을 아직 다 고르지 않았어요. '$moreLabel'를 눌러 주세요";
       }
       if (qty != goal.qty) {
         return "'$name'은(는) ${goal.qty}개예요. 지금 $qty개라서 +/−로 맞춰 주세요";
@@ -123,8 +131,20 @@ class _CartScreenState extends State<CartScreen> {
     if (!found) nav.pushNamed(AppRoutes.kioskMenu);
   }
 
-  /// '결제하기' — 결제 화면으로.
-  void _pay() => Navigator.of(context).pushNamed(AppRoutes.kioskPayment);
+  /// '결제하기' — 결제 화면으로. 결제 전에 본인 확인을 하는 키오스크(무인민원발급기)는 본인 확인을 거쳐서.
+  /// 결제가 없는 키오스크(병원 접수)도 결제 화면으로 가면 바로 대기 번호가 나온다.
+  void _pay(KioskConfig config) {
+    if (config.identity == KioskConfig.identityBeforePay) {
+      Navigator.of(context).pushNamed(
+        AppRoutes.kioskIdentity,
+        arguments: <String, String>{
+          IdentityScreen.argNext: AppRoutes.kioskPayment,
+        },
+      );
+    } else {
+      Navigator.of(context).pushNamed(AppRoutes.kioskPayment);
+    }
+  }
 
   /// 화면 그리기 — 안내창·피드백·결제 전 확인·목록·합계·버튼.
   @override
@@ -133,6 +153,8 @@ class _CartScreenState extends State<CartScreen> {
     final cart = context.watch<CartProvider>();
     final session = context.watch<SessionProvider>();
     final textTheme = Theme.of(context).textTheme;
+    // 매장의 키오스크 설정 (화면 이름·버튼 이름·수량/가격 표시)
+    final config = session.store?.kiosk ?? const KioskConfig();
 
     // 결제 전 확인 (배우기·연습에서만, 실전은 안내 없음)
     // 지금 할 일이 '결제하기'일 때만 — 아직 담을 메뉴가 남은 단계(메뉴 더 담기·수량 +)에서
@@ -141,7 +163,7 @@ class _CartScreenState extends State<CartScreen> {
     final aboutToPay = session.currentStep?.expect == 'cart:pay';
     final advice =
         session.showsGuide && aboutToPay && mission != null && !cart.isEmpty
-        ? CartScreen.adviceFor(cart.items, mission)
+        ? CartScreen.adviceFor(cart.items, mission, moreLabel: config.moreLabel)
         : null;
     // 닫은 문구와 같으면 숨김
     final shownAdvice = advice == _dismissedAdvice ? null : advice;
@@ -156,11 +178,14 @@ class _CartScreenState extends State<CartScreen> {
       totalText: cart.totalText,
       canPay: !cart.isEmpty,
       onMore: _more,
-      onPay: _pay,
+      onPay: () => _pay(config),
+      config: config,
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('장바구니')), // 뒤로 가기 = 메뉴 화면
+      appBar: AppBar(
+        title: Text(config.cartTitle),
+      ), // '장바구니' · '접수 내용' (뒤로 = 메뉴)
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, // 가로로 꽉 채움
@@ -184,7 +209,7 @@ class _CartScreenState extends State<CartScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 24),
                       child: Text(
-                        '장바구니가 비었어요.\n\'메뉴 더 담기\'로 메뉴를 골라 주세요.',
+                        "${config.cartTitle}가 비었어요.\n'${config.moreLabel}'로 골라 주세요.",
                         style: textTheme.bodyLarge,
                         textAlign: TextAlign.center,
                       ),
@@ -193,6 +218,8 @@ class _CartScreenState extends State<CartScreen> {
                   for (final item in cart.items)
                     _CartRow(
                       item: item,
+                      showQty: config.showQty,
+                      showPrice: config.showPrice,
                       fix: showFix
                           ? CartScreen.fixFor(item, cart.items, mission!)
                           : null,
@@ -223,7 +250,15 @@ class _CartRow extends StatelessWidget {
     required this.onDec,
     required this.onRemove,
     this.fix,
+    this.showQty = true,
+    this.showPrice = true,
   });
+
+  /// 수량 −/+를 보여 줄지 (병원 접수는 숨김 — ✕만).
+  final bool showQty;
+
+  /// 가격을 보여 줄지 (병원 접수는 숨김).
+  final bool showPrice;
 
   /// 빛낼 고치는 버튼 (연습 모드에서 미션과 다를 때, 없으면 null).
   final CartFix? fix;
@@ -266,13 +301,14 @@ class _CartRow extends StatelessWidget {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
-            // 한 개 가격
-            Text(
-              '한 개 ${item.unitPriceText}',
-              style: textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
+            // 한 개 가격 (가격을 보여 줄 때만)
+            if (showPrice)
+              Text(
+                '한 개 ${item.unitPriceText}',
+                style: textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
-            ),
             const SizedBox(height: 8), // 글자와 버튼 사이 간격
             // [−] 수량 [+]  [✕]  …  줄 합계
             Wrap(
@@ -286,29 +322,31 @@ class _CartRow extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: 8,
                   children: [
-                    // 수량 − (1개 아래로는 안 내려감, 실수 아님)
-                    IntrinsicWidth(
-                      child: KioskButton(
-                        action: 'cart:dec=$id',
-                        highlighted: fix == CartFix.decrease, // 많으면 − 빛내기
-                        onPressed: onDec,
-                        padding: const EdgeInsets.all(8),
-                        semanticLabel: '${item.menu.name} 수량 빼기',
-                        child: const Icon(Icons.remove_rounded),
+                    // 수량 − (1개 아래로는 안 내려감, 실수 아님) — 수량을 보여 줄 때만
+                    if (showQty) ...[
+                      IntrinsicWidth(
+                        child: KioskButton(
+                          action: 'cart:dec=$id',
+                          highlighted: fix == CartFix.decrease, // 많으면 − 빛내기
+                          onPressed: onDec,
+                          padding: const EdgeInsets.all(8),
+                          semanticLabel: '${item.menu.name} 수량 빼기',
+                          child: const Icon(Icons.remove_rounded),
+                        ),
                       ),
-                    ),
-                    // 지금 수량
-                    Text('${item.qty}', style: textTheme.titleLarge),
-                    // 수량 +
-                    IntrinsicWidth(
-                      child: KioskButton(
-                        action: 'cart:inc=$id',
-                        onPressed: onInc,
-                        padding: const EdgeInsets.all(8),
-                        semanticLabel: '${item.menu.name} 수량 더하기',
-                        child: const Icon(Icons.add_rounded),
+                      // 지금 수량
+                      Text('${item.qty}', style: textTheme.titleLarge),
+                      // 수량 +
+                      IntrinsicWidth(
+                        child: KioskButton(
+                          action: 'cart:inc=$id',
+                          onPressed: onInc,
+                          padding: const EdgeInsets.all(8),
+                          semanticLabel: '${item.menu.name} 수량 더하기',
+                          child: const Icon(Icons.add_rounded),
+                        ),
                       ),
-                    ),
+                    ],
                     // 삭제 ✕ (실수 아님 — 스스로 고치기)
                     IntrinsicWidth(
                       child: KioskButton(
@@ -322,8 +360,9 @@ class _CartRow extends StatelessWidget {
                     ),
                   ],
                 ),
-                // 줄 합계
-                Text(item.lineTotalText, style: textTheme.titleMedium),
+                // 줄 합계 (가격을 보여 줄 때만)
+                if (showPrice)
+                  Text(item.lineTotalText, style: textTheme.titleMedium),
               ],
             ),
           ],
@@ -341,7 +380,11 @@ class _BottomBar extends StatelessWidget {
     required this.canPay,
     required this.onMore,
     required this.onPay,
+    this.config = const KioskConfig(),
   });
+
+  /// 매장의 키오스크 설정 (버튼 이름·합계 표시).
+  final KioskConfig config;
 
   /// 합계 글자.
   final String totalText;
@@ -366,13 +409,13 @@ class _BottomBar extends StatelessWidget {
     final more = KioskButton(
       action: 'cart:more', // 메뉴 더 담기 (실수 아님)
       onPressed: onMore,
-      child: const Text('메뉴 더 담기'),
+      child: Text(config.moreLabel), // '메뉴 더 담기' · '서류 더 고르기'
     );
     final pay = KioskButton(
       action: 'cart:pay', // 결제하기
       primary: true, // 채운 색·높은 버튼
       onPressed: canPay ? onPay : null, // 비었으면 막힘
-      child: const Text('결제하기'),
+      child: Text(config.payLabel), // '결제하기' · '접수하기'
     );
 
     return Padding(
@@ -386,12 +429,13 @@ class _BottomBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min, // 내용만큼만 높이
         crossAxisAlignment: CrossAxisAlignment.stretch, // 가로로 꽉 채움
         children: [
-          // 합계
-          Text(
-            '합계 $totalText',
-            style: textTheme.headlineSmall,
-            textAlign: TextAlign.end,
-          ),
+          // 합계 (가격을 보여 줄 때만)
+          if (config.showPrice)
+            Text(
+              '합계 $totalText',
+              style: textTheme.headlineSmall,
+              textAlign: TextAlign.end,
+            ),
           const SizedBox(height: 8), // 합계와 버튼 사이 간격
           // 버튼 (좁으면 위아래, 아니면 나란히)
           if (stacked) ...[
@@ -421,6 +465,7 @@ class _BottomBar extends StatelessWidget {
 //   ../../app/app_theme.dart            pagePadding
 //   ../../engine/grader.dart            Grader.sameOptions (채점과 같은 기준)
 //   ../../models/cart_item.dart         CartItem (줄)
+//   ../../models/kiosk_config.dart      KioskConfig (화면·버튼 이름, 수량·가격 표시, 본인 확인 위치)
 //   ../../models/mission.dart           Mission (결제 전 확인)
 //   ../../providers/cart_provider.dart  목록·increment·decrement·remove·합계
 //   ../../providers/session_provider.dart  지금 미션·연습 모드
@@ -428,6 +473,7 @@ class _BottomBar extends StatelessWidget {
 //   ../../widgets/guide_bar.dart        '지금 할 일'
 //   ../../widgets/kiosk_button.dart     +/−/✕·메뉴 더 담기·결제하기
 //   menu_screen.dart                    compactHeight
+//   identity_screen.dart                argNext (무인민원발급기: 결제 전 본인 확인)
 //
 // [위젯 트리 (build)]
 //   Scaffold
@@ -475,14 +521,15 @@ class _BottomBar extends StatelessWidget {
 // │  └─ _dismissedAdvice              닫은 안내 문구
 // └─ 메서드
 //    ├─ _more()                  ✅  메뉴 화면으로 돌아가기
-//    ├─ _pay()                   ✅  결제 화면으로
+//    ├─ _pay(config)             ✅  결제 화면으로 (결제 전 본인 확인이면 본인 확인 화면부터)
 //    └─ build()                  ✅  안내·목록·합계·버튼
 //
 // _CartRow  장바구니 한 줄 (StatelessWidget)
 // ├─ 프로퍼티
 // │  ├─ item                          보여 줄 줄
 // │  ├─ fix                           빛낼 고치는 버튼
-// │  └─ onInc · onDec · onRemove      +/−/✕
+// │  ├─ onInc · onDec · onRemove      +/−/✕
+// │  └─ showQty · showPrice           수량 버튼·가격 표시 (병원은 ✕만)
 // └─ 메서드
 //    └─ build()                  ✅  이름·옵션·수량 버튼·합계
 //
@@ -490,6 +537,7 @@ class _BottomBar extends StatelessWidget {
 // ├─ 프로퍼티
 // │  ├─ totalText                     합계 글자
 // │  ├─ canPay                        결제 가능 여부
-// │  └─ onMore · onPay                메뉴 더 담기 · 결제하기
+// │  ├─ onMore · onPay                메뉴 더 담기 · 결제하기
+// │  └─ config                        버튼 이름·합계 표시
 // └─ 메서드
 //    └─ build()                  ✅  합계·버튼 두 개

@@ -31,8 +31,12 @@ import '../../app/app_routes.dart';
 import '../../app/app_theme.dart';
 // 결제 방식 (카드·바코드)
 import '../../models/mission.dart';
+// 키오스크 설정 모델 (결제가 있는지·마지막 화면 글자)
+import '../../models/kiosk_config.dart';
 // 장바구니 공유 상태 (합계·결제 방식·영수증 저장)
 import '../../providers/cart_provider.dart';
+// 세션 = 시나리오 엔진 (연습 중인 매장의 키오스크 설정)
+import '../../providers/session_provider.dart';
 // 실수 피드백 카드
 import '../../widgets/feedback_banner.dart';
 // 공통 안내창 (포인트 팝업도 여기서 뜸)
@@ -86,6 +90,17 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   /// 주문번호 (화면을 열 때 한 번 정함, 10~99).
   final int _orderNumber = Random().nextInt(90) + 10;
+
+  /// 매장의 키오스크 설정 (세션 매장, 없으면 음식점 기본값).
+  KioskConfig get _config =>
+      context.read<SessionProvider>().store?.kiosk ?? const KioskConfig();
+
+  /// 결제가 없는 키오스크(병원 접수)는 바로 마지막 단계(대기 번호)부터.
+  @override
+  void initState() {
+    super.initState();
+    if (!_config.payment) _phase = PaymentPhase.done;
+  }
 
   /// 결제 방식을 골랐을 때 — 장바구니에 저장하고 그 방식의 기다림 단계로.
   void _chooseMethod(PaymentMethod method) {
@@ -141,7 +156,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
       ),
       PaymentPhase.paying => const _Paying(),
       PaymentPhase.receipt => _ReceiptChoice(onChoose: _chooseReceipt),
-      PaymentPhase.done => _OrderDone(number: _orderNumber, onOk: _finish),
+      PaymentPhase.done => _OrderDone(
+        number: _orderNumber,
+        onOk: _finish,
+        config: _config,
+      ),
     };
 
     return PopScope(
@@ -149,7 +168,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       canPop: _phase == PaymentPhase.choose,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('결제'),
+          title: Text(_config.payment ? '결제' : '완료'), // 결제 없는 키오스크는 '완료'
           automaticallyImplyLeading: _phase == PaymentPhase.choose, // 뒤로 화살표
         ),
         body: SafeArea(
@@ -460,7 +479,14 @@ class _ReceiptChoice extends StatelessWidget {
 /// 주문 완료 — 큰 주문번호 + [확인] (StatelessWidget).
 class _OrderDone extends StatelessWidget {
   /// 주문 완료를 만든다.
-  const _OrderDone({required this.number, required this.onOk});
+  const _OrderDone({
+    required this.number,
+    required this.onOk,
+    this.config = const KioskConfig(),
+  });
+
+  /// 매장의 키오스크 설정 (제목·설명·번호 이름).
+  final KioskConfig config;
 
   /// 주문번호.
   final int number;
@@ -481,7 +507,8 @@ class _OrderDone extends StatelessWidget {
           size: 64,
           color: AppTheme.successColor,
         ),
-        const _PhaseTitle('주문이 완료되었어요', '주문번호가 불리면 받아 가세요'),
+        // '주문이 완료되었어요' · '접수가 완료되었어요' · '서류가 나왔어요'
+        _PhaseTitle(config.doneTitle, config.doneSubtitle),
         // 주문번호 상자
         Container(
           padding: const EdgeInsets.all(16),
@@ -491,7 +518,10 @@ class _OrderDone extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Text('주문번호', style: textTheme.titleMedium),
+              Text(
+                config.numberLabel,
+                style: textTheme.titleMedium,
+              ), // '주문번호' · '대기 번호'
               Text('$number', style: textTheme.displaySmall), // 아주 큰 숫자
             ],
           ),
@@ -516,8 +546,10 @@ class _OrderDone extends StatelessWidget {
 //   package:provider/provider.dart      context.watch·read
 //   ../../app/app_routes.dart           /result·/home
 //   ../../app/app_theme.dart            pagePadding·radius·successColor
+//   ../../models/kiosk_config.dart      KioskConfig (결제 있는지·마지막 화면 글자)
 //   ../../models/mission.dart           PaymentMethod
 //   ../../providers/cart_provider.dart  합계·setPayment·setReceipt
+//   ../../providers/session_provider.dart  연습 중인 매장 (결제 없는 병원은 바로 대기 번호)
 //   ../../widgets/feedback_banner.dart  '괜찮아요!'
 //   ../../widgets/guide_bar.dart        '지금 할 일'·포인트 팝업
 //   ../../widgets/kiosk_button.dart     결제 버튼들 (엔진에 묻기)
@@ -562,8 +594,10 @@ class _OrderDone extends StatelessWidget {
 // _PaymentScreenState  결제 화면 상태
 // ├─ 프로퍼티
 // │  ├─ _phase                        지금 단계
-// │  └─ _orderNumber                  주문번호
+// │  ├─ _orderNumber                  주문번호
+// │  └─ _config                  ✅  매장의 키오스크 설정 (게터)
 // └─ 메서드
+//    ├─ initState()              ✅  결제가 없으면 바로 완료 단계
 //    ├─ _chooseMethod(method)    ✅  결제 수단 저장·기다림으로
 //    ├─ _backToChoose()          ✅  수단 다시 고르기
 //    ├─ _pay()                   ✅  결제 중 → 영수증
@@ -607,6 +641,7 @@ class _OrderDone extends StatelessWidget {
 //
 // _OrderDone  주문 완료 (StatelessWidget)
 // ├─ 프로퍼티
-// │  └─ number · onOk                 주문번호·확인
+// │  ├─ number · onOk                 주문번호·확인
+// │  └─ config                        제목·설명·번호 이름 ('접수가 완료되었어요'·'대기 번호')
 // └─ 메서드
 //    └─ build()                  ✅  주문번호·확인 버튼

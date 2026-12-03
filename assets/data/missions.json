@@ -354,5 +354,162 @@
       "sold_out",
       "point"
     ]
+  },
+  {
+    "id": "hospital_m1",
+    "store": "hospital",
+    "level": "쉬움",
+    "title": "다시 왔어요 · 내과 접수(약 처방만) — 생년월일 450312",
+    "checklist": [
+      "다시 왔어요 (재진)",
+      "생년월일 450312",
+      "내과 · 약 처방만",
+      "접수하기 → 대기 번호"
+    ],
+    "goal": {
+      "orderType": "return",
+      "items": [
+        {
+          "menu": "internal_medicine",
+          "options": {
+            "purpose": "prescription"
+          },
+          "qty": 1
+        }
+      ],
+      "payment": "none",
+      "receipt": false
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 2
+    },
+    "events": []
+  },
+  {
+    "id": "hospital_m2",
+    "store": "hospital",
+    "level": "보통",
+    "title": "처음 왔어요 · 안과 접수(진료 받기) — 생년월일 520807",
+    "checklist": [
+      "처음 왔어요 (초진)",
+      "생년월일 520807",
+      "'눈과 귀, 피부' 탭에서 안과 · 진료 받기",
+      "접수하기 → 대기 번호"
+    ],
+    "goal": {
+      "orderType": "first",
+      "items": [
+        {
+          "menu": "ophthalmology",
+          "options": {
+            "purpose": "treat"
+          },
+          "qty": 1
+        }
+      ],
+      "payment": "none",
+      "receipt": false
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 3
+    },
+    "events": []
+  },
+  {
+    "id": "civil_m1",
+    "store": "civil",
+    "level": "쉬움",
+    "title": "주민등록등본 1부, 본인 것 — 주민번호 앞자리 450312",
+    "checklist": [
+      "본인 것",
+      "주민등록등본 1부",
+      "주민번호 앞자리 450312 · 지문",
+      "카드 결제 · 영수증 안 받기"
+    ],
+    "goal": {
+      "orderType": "self",
+      "items": [
+        {
+          "menu": "resident_copy",
+          "options": {
+            "history": "none",
+            "idnum": "none"
+          },
+          "qty": 1
+        }
+      ],
+      "payment": "card",
+      "receipt": false
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 2
+    },
+    "events": []
+  },
+  {
+    "id": "civil_m2",
+    "store": "civil",
+    "level": "보통",
+    "title": "가족관계증명서(상세) 2부, 가족 것 — 바코드 결제 · 영수증 받기",
+    "checklist": [
+      "가족 것",
+      "'가족관계'에서 가족관계증명서 · 상세 · 2부",
+      "주민번호 앞자리 520807 · 지문",
+      "바코드 결제 · 영수증 받기"
+    ],
+    "goal": {
+      "orderType": "family",
+      "items": [
+        {
+          "menu": "family_relation",
+          "options": {
+            "detail": "detail"
+          },
+          "qty": 2
+        }
+      ],
+      "payment": "barcode",
+      "receipt": true
+    },
+    "stars": {
+      "two": {
+        "maxMistakes": 2
+      },
+      "three": {
+        "maxMistakes": 0,
+        "noHint": true
+      }
+    },
+    "realMode": {
+      "queue": 3
+    },
+    "events": []
   }
 ]

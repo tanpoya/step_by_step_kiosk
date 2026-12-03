@@ -1,0 +1,197 @@
+{
+  "storeId": "hospital",
+  "name": "차근 병원",
+  "layout": "tab",
+  "defaultCategory": "internal",
+  "kiosk": {
+    "kind": "hospital",
+    "startTitle": "접수 시작",
+    "welcome": "차근 병원 무인 접수기입니다",
+    "question": "우리 병원에 처음 오셨나요?",
+    "startChoices": [
+      {
+        "id": "first",
+        "label": "처음 왔어요",
+        "description": "초진",
+        "icon": "person_add"
+      },
+      {
+        "id": "return",
+        "label": "다시 왔어요",
+        "description": "재진",
+        "icon": "replay"
+      }
+    ],
+    "identity": "afterStart",
+    "identityTitle": "생년월일 6자리를 입력해 주세요",
+    "identityLength": 6,
+    "identityFinger": false,
+    "itemWord": "진료과",
+    "unit": "개",
+    "addLabel": "선택",
+    "cartTitle": "접수 내용",
+    "moreLabel": "진료과 다시 고르기",
+    "payLabel": "접수하기",
+    "payment": false,
+    "showPrice": false,
+    "showQty": false,
+    "doneTitle": "접수가 완료되었어요",
+    "doneSubtitle": "대기 번호가 불리면 진료실 앞으로 가세요",
+    "numberLabel": "대기 번호"
+  },
+  "categories": [
+    {
+      "id": "internal",
+      "name": "내과",
+      "items": [
+        {
+          "id": "internal_medicine",
+          "name": "내과",
+          "price": 0,
+          "image": "assets/images/menu/hospital_internal_medicine.png",
+          "options": [
+            "purpose"
+          ],
+          "desc": "감기 · 소화 · 혈압",
+          "best": true
+        },
+        {
+          "id": "family_medicine",
+          "name": "가정의학과",
+          "price": 0,
+          "image": "assets/images/menu/hospital_family_medicine.png",
+          "options": [
+            "purpose"
+          ],
+          "desc": "여러 증상 상담"
+        },
+        {
+          "id": "pediatrics",
+          "name": "소아청소년과",
+          "price": 0,
+          "image": "assets/images/menu/hospital_pediatrics.png",
+          "options": [
+            "purpose"
+          ],
+          "desc": "아이 진료"
+        },
+        {
+          "id": "neurology",
+          "name": "신경과",
+          "price": 0,
+          "image": "assets/images/menu/hospital_neurology.png",
+          "options": [
+            "purpose"
+          ],
+          "desc": "두통 · 어지럼"
+        }
+      ]
+    },
+    {
+      "id": "surgery",
+      "name": "외과",
+      "items": [
+        {
+          "id": "orthopedics",
+          "name": "정형외과",
+          "price": 0,
+          "image": "assets/images/menu/hospital_orthopedics.png",
+          "options": [
+            "purpose"
+          ],
+          "desc": "뼈 · 관절 · 허리",
+          "best": true
+        },
+        {
+          "id": "general_surgery",
+          "name": "외과",
+          "price": 0,
+          "image": "assets/images/menu/hospital_general_surgery.png",
+          "options": [
+            "purpose"
+          ],
+          "desc": "상처 · 수술 상담"
+        },
+        {
+          "id": "rehabilitation",
+          "name": "재활의학과",
+          "price": 0,
+          "image": "assets/images/menu/hospital_rehabilitation.png",
+          "options": [
+            "purpose"
+          ],
+          "desc": "물리치료"
+        }
+      ]
+    },
+    {
+      "id": "sense",
+      "name": "눈과 귀, 피부",
+      "items": [
+        {
+          "id": "ophthalmology",
+          "name": "안과",
+          "price": 0,
+          "image": "assets/images/menu/hospital_ophthalmology.png",
+          "options": [
+            "purpose"
+          ],
+          "desc": "눈 · 시력"
+        },
+        {
+          "id": "ent",
+          "name": "이비인후과",
+          "price": 0,
+          "image": "assets/images/menu/hospital_ent.png",
+          "options": [
+            "purpose"
+          ],
+          "desc": "귀 · 코 · 목"
+        },
+        {
+          "id": "dermatology",
+          "name": "피부과",
+          "price": 0,
+          "image": "assets/images/menu/hospital_dermatology.png",
+          "options": [
+            "purpose"
+          ],
+          "desc": "피부 · 가려움"
+        },
+        {
+          "id": "dental",
+          "name": "치과",
+          "price": 0,
+          "image": "assets/images/menu/hospital_dental.png",
+          "options": [
+            "purpose"
+          ],
+          "desc": "이 · 잇몸"
+        }
+      ]
+    }
+  ],
+  "optionGroups": {
+    "purpose": {
+      "name": "방문 목적",
+      "required": true,
+      "choices": [
+        {
+          "id": "treat",
+          "label": "진료 받기",
+          "price": 0
+        },
+        {
+          "id": "result",
+          "label": "검사 결과 듣기",
+          "price": 0
+        },
+        {
+          "id": "prescription",
+          "label": "약 처방만",
+          "price": 0
+        }
+      ]
+    }
+  }
+}
