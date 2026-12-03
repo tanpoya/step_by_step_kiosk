@@ -721,3 +721,12 @@
   - 단계를 `_step` 번호로(`scaleStep`·`voiceStep`·`nameStep`), 제목줄 `stepTitles`, ② ③은 ← 이전으로 앞 단계, 고르기 버튼 `_ChoiceButton`(✓·아이콘·이름)
 - `test/widget_test.dart`: 처음 실행 테스트에 ② '안 들을게요' 단계 추가, 저장된 설정에 `"voiceEnabled":false` 확인
 - 확인: `dart format` → `flutter analyze` 0개 → `flutter test` 63개 통과 → 에뮬레이터(앱 데이터 지운 뒤) ② 단계 표시 → '안 들을게요' → ③ 이름 → 홈 → 설정의 '음성 안내' 꺼짐·속도 흐리게
+
+### 56. 음성 크기(음량) 조절 설정 (2026-12-03)
+
+- 요청: TTS 음량 조절 기능
+- `lib/models/user_settings.dart`: `voiceVolume`(0.2 ~ 1.0, 기본 1.0 — 0은 '음성 안내' 끄기가 따로 있어 두지 않음), `voiceVolumePercent`('60%'), JSON 키 `voiceVolume` (예전 저장 값에 없으면 100%), copyWith·==·hashCode 포함
+- `lib/services/tts_service.dart`: `setVolume`·`volume` — 준비할 때와 바꿀 때 flutter_tts `setVolume` 적용
+- `lib/providers/settings_provider.dart`: `_applyToTts`에서 음성 크기도 알림 (읽을 때·바꿀 때·처음 설정으로)
+- `lib/screens/settings_screen.dart`: '음성' 칸에 '음성 크기 60%' + 슬라이더(20%씩 5단계, 음성이 꺼져 있으면 흐리게), 놓으면 '이 크기로 안내해 드려요'를 바로 들려줌, '휴대폰 음량 안에서 조절돼요…' 안내, [들어 보기] 문구 '이 빠르기와 크기로…'
+- 확인: `dart format` → `flutter analyze` 0개 → 임시 테스트(예전 저장 값 100% · 범위 밖 끝 값 · JSON 저장 · 바꾸면 엔진 setVolume(0.4) 호출) 통과 후 삭제 → `flutter test` 63개 통과 → 에뮬레이터 설정에서 60%로 바꾸고 앱을 다시 켜도 60%

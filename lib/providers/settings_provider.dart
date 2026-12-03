@@ -74,10 +74,11 @@ class SettingsProvider extends ChangeNotifier {
     return _repository.clear();
   }
 
-  /// 음성 안내 서비스에 켜기·속도를 알림.
+  /// 음성 안내 서비스에 켜기·속도·크기를 알림.
   Future<void> _applyToTts() async {
     await _tts.setEnabled(_settings.voiceEnabled); // 끄면 읽던 것도 멈춤
     await _tts.setRate(_settings.voiceRate); // 0.5 ~ 1.5
+    await _tts.setVolume(_settings.voiceVolume); // 0.2 ~ 1.0
   }
 }
 
@@ -87,11 +88,11 @@ class SettingsProvider extends ChangeNotifier {
 //   package:flutter/foundation.dart        ChangeNotifier
 //   ../models/user_settings.dart           UserSettings
 //   ../services/settings_repository.dart   load·save·clear
-//   ../services/tts_service.dart           setEnabled·setRate
+//   ../services/tts_service.dart           setEnabled·setRate·setVolume
 //
 // [동작 흐름]
 //   main.dart → SettingsProvider()..load()
-//   └─ 저장소에서 읽기 → TtsService에 음성 켜기·속도 → 알림 → MaterialApp 테마·글자 배율 다시 그림
+//   └─ 저장소에서 읽기 → TtsService에 음성 켜기·속도·크기 → 알림 → MaterialApp 테마·글자 배율 다시 그림
 //   설정 화면·첫 실행 → update(settings.copyWith(…))
 //   ├─ 같으면 그대로 true
 //   └─ 화면에 먼저 반영(알림) → TtsService → 저장 → true / false (실패 안내)
@@ -123,4 +124,4 @@ class SettingsProvider extends ChangeNotifier {
 //    ├─ load()                   ✅  저장된 설정 불러오기
 //    ├─ update(next)             ✅  바꾸기 (먼저 반영 → 저장)
 //    ├─ reset()                  ✅  처음 설정으로
-//    └─ _applyToTts()            ✅  음성 켜기·속도 반영
+//    └─ _applyToTts()            ✅  음성 켜기·속도·크기 반영
