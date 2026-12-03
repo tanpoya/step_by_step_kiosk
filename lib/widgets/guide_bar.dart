@@ -93,14 +93,23 @@ class _GuideBarState extends State<GuideBar> {
       return _EventPopup(session: session, event: event);
     }
     // 실전 모드: 미션 카드 + 대기 줄 (안내·음성·남은 시간 없음, p.13-2)
+    // 미션 카드만 35% 영역 안에서 스크롤하고, 대기 줄은 스크롤 밖 맨 아래에 두어 항상 다 보이게 함
     if (!session.showsGuide) {
-      return _capHeight(
-        context,
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      return ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.35,
+        ), // 최대 높이 (배우기·연습 안내창과 같은 35%)
+        child: Column(
+          mainAxisSize: MainAxisSize.min, // 내용만큼만 높이
+          crossAxisAlignment: CrossAxisAlignment.stretch, // 가로로 꽉 채움
           children: [
-            _MissionCard(session: session),
+            // 미션 카드: 남는 높이 안에서만, 넘치면 카드만 스크롤
+            Flexible(
+              child: SingleChildScrollView(
+                child: _MissionCard(session: session),
+              ),
+            ),
+            // 대기 줄: 스크롤 밖이라 잘리지 않음
             const CountdownBar(),
           ],
         ),
@@ -496,9 +505,10 @@ class _MissionCard extends StatelessWidget {
 //   │     ├─ Flexible › 스크롤 › '알림 · 세트 권유' · 팝업 문구 · (배우기·연습 힌트) 💡 대처법
 //   │     ├─ (연습·대처법 안 봄) TextButton '힌트 보기' → session.showHint
 //   │     └─ Wrap › KioskButton ×1~2   '예, 세트로'/'아니요' · '확인' · '적립하기'/'건너뛰기'
-//   ├─ [실전] _capHeight › Column
-//   │  ├─ _MissionCard                 '실전 미션 · 안내 없이 해 보세요' + 미션 문장 + 확인 목록
-//   │  └─ CountdownBar                 '뒤에 3명이 기다려요 · 시간 제한은 없어요' (분위기로만)
+//   ├─ [실전] ConstrainedBox (최대 화면 높이 35%) › Column
+//   │  ├─ Flexible › SingleChildScrollView › _MissionCard
+//   │  │                               '실전 미션 · 안내 없이 해 보세요' + 미션 문장 + 확인 목록 (넘치면 카드만 스크롤)
+//   │  └─ CountdownBar                 '뒤에 3명이 기다려요 · 시간 제한은 없어요' (스크롤 밖 · 항상 보임)
 //   └─ [배우기·연습] _capHeight › Container (파란 안내창)
 //      (_capHeight: 최대 화면 높이 35%, 넘치면 안에서 스크롤)
 //      └─ Column
@@ -540,7 +550,7 @@ class _MissionCard extends StatelessWidget {
 // └─ 메서드
 //    ├─ _speakIfNew(text)        ✅  새 문구면 읽기
 //    ├─ _replay(text)            ✅  🔊 다시 듣기
-//    ├─ build()                  ✅  팝업 / 안내창 / 미션 카드 / 없음
+//    ├─ build()                  ✅  팝업 / 안내창 / 미션 카드(+ 스크롤 밖 대기 줄) / 없음
 //    └─ _capHeight(context, child)  ✅  높이 35% 제한·스크롤
 //
 // _EventPopup  돌발 팝업 카드 (StatelessWidget)

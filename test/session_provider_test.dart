@@ -423,6 +423,31 @@ void main() {
       expect(s.mistakes, 1);
       expect(s.currentStep!.expect, 'cart:pay');
     });
+
+    test('다른 메뉴의 옵션·담기를 눌러도 \'뒤로\' 카드는 메뉴를 고칠 때까지 남음', () async {
+      final s = await startSession('cafe_m1', PracticeMode.practice);
+      s.onAction('start:dinein');
+      expect(s.onAction('menu:latte'), ActionResult.wrongAllowed); // 다른 메뉴
+      final card = s.feedback; // '뒤로'를 눌러 메뉴를 다시 골라 주세요
+      expect(card, contains('뒤로'));
+      // 라떼의 옵션·담기 — 진행은 되지만 아직 고친 게 아니므로 카드는 그대로
+      for (final a in ['opt:temp=hot', 'opt:size=S', 'opt:add']) {
+        expect(s.onAction(a), ActionResult.correct, reason: a);
+        expect(s.feedback, card, reason: a);
+      }
+      // 장바구니로 넘어가 결제하기를 누르면 카드는 닫힘 (장바구니 확인이 대신 알려 줌)
+      expect(s.onAction('cart:pay'), ActionResult.correct);
+      expect(s.feedback, isNull);
+      expect(s.mistakes, 1);
+    });
+
+    test('포장(틀림) 뒤 맞는 메뉴의 옵션은 카드 없이 그대로 진행', () async {
+      final s = await startSession('cafe_m1', PracticeMode.practice);
+      s.onAction('start:takeout'); // 틀림 (메뉴 실수 아님)
+      s.onAction('menu:americano'); // 맞는 메뉴 → 카드 닫힘
+      expect(s.onAction('opt:temp=hot'), ActionResult.correct);
+      expect(s.feedback, isNull);
+    });
   });
 }
 
@@ -443,6 +468,7 @@ void main() {
 //   ├─ group 돌발 팝업      배우기 대처법·막기 · 연습 무작위·기다림 · 세션마다 한 번·미션에 없는 팝업 · 연습 팝업 힌트
 //   ├─ group 고칠 버튼 빛내기  연습 옵션 실수 → 맞는 옵션 · 수량 많음 → − · 실전은 없음 · 기본값 다시 누르기
 //   └─ group 틀린 채로 진행한 뒤  포장 실수 뒤 맞는 메뉴 · 건너뛴 단계 고치기 · 다른 메뉴 빼고 다시 담기
+//                              · 다른 메뉴의 옵션에서도 '뒤로' 카드 유지 · 포장 실수 뒤 옵션은 카드 없음
 //   ('제한 시간' 테스트는 기준이 바뀌어 '시간 제한 없음' 테스트로 바꿈 — p.13-2)
 //
 // [쓰는 곳]
