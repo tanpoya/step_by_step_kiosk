@@ -2,7 +2,7 @@
 // test/widget_test.dart
 //
 // 앱 시작 테스트 — 앱 전체(StepByStepKioskApp)를 켜서 첫 화면과 시작 흐름을 확인한다.
-//   - 처음 실행: 시작 → 프로필(글자 크기 → 이름) → 홈 인사말
+//   - 처음 실행: 시작 → 프로필(글자 크기 → 음성 안내 → 이름) → 홈 인사말
 //   - 다시 실행: 시작 → 바로 홈
 // ======================================================================
 
@@ -53,7 +53,7 @@ Future<void> settle(WidgetTester tester) async {
 
 /// 테스트 시작점.
 void main() {
-  testWidgets('처음 실행: 시작 → 글자 크기 → 이름 → 홈 인사말', (tester) async {
+  testWidgets('처음 실행: 시작 → 글자 크기 → 음성 안내 → 이름 → 홈 인사말', (tester) async {
     setUpPhone(tester);
     SharedPreferences.setMockInitialValues({}); // 저장된 것 없음 = 처음 실행
 
@@ -74,20 +74,30 @@ void main() {
     );
     expect(scaler.scale(10), 15);
 
-    // 다음 → ② 이름 입력 → 시작하기
+    // 다음 → ② 음성 안내 '안 들을게요' → 다음
     await tester.ensureVisible(find.text('다음'));
     await tester.tap(find.text('다음'));
     await settle(tester);
+    expect(find.text('② 음성 안내를 들을까요?'), findsOneWidget);
+    await tester.tap(find.text('안 들을게요'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('다음'));
+    await tester.tap(find.text('다음'));
+    await settle(tester);
+
+    // ③ 이름 입력 → 시작하기
+    expect(find.text('③ 어떻게 불러 드릴까요?'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '김영희');
     await tester.ensureVisible(find.text('시작하기'));
     await tester.tap(find.text('시작하기'));
     await settle(tester);
 
-    // 홈 인사말에 이름, 글자 크기·이름이 저장됨
+    // 홈 인사말에 이름, 글자 크기·음성 끄기·이름이 저장됨
     expect(find.text('김영희님, 안녕하세요!'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('profile_name'), '김영희');
     expect(prefs.getString('settings'), contains('"textScale":1.5'));
+    expect(prefs.getString('settings'), contains('"voiceEnabled":false'));
   });
 
   testWidgets('다시 실행: 시작 → 바로 홈', (tester) async {
@@ -118,7 +128,8 @@ void main() {
 //   services/data_loader.dart             clearCache (테스트끼리 섞이지 않게)
 //
 // [동작 흐름]
-//   처음 실행: 빈 저장소 → 바로 시작하기 → ① '크게' (글자 1.5배 즉시) → 다음 → ② '김영희' → 시작하기
+//   처음 실행: 빈 저장소 → 바로 시작하기 → ① '크게' (글자 1.5배 즉시) → 다음 → ② '안 들을게요' → 다음
+//              → ③ '김영희' → 시작하기 → 홈 인사말 · 저장(글자 1.5 · 음성 끔 · 이름)
 //             → 홈 '김영희님, 안녕하세요!' · 저장소 profile_name·settings 확인
 //   다시 실행: profile_name '' → 바로 시작하기 → 홈 '안녕하세요!'
 //

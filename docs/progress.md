@@ -712,3 +712,12 @@
   - 사진의 매장 로고·영양 정보 안내는 넣지 않음, 색은 앱 테마 그대로
 - `assets/data/stores/burger.json`: 불고기버거·치즈버거·감자튀김 `best`
 - 확인: `dart format` → `flutter analyze` 0개 → `flutter test` 63개 통과 → 에뮬레이터 버거 매장(알림 띠·아이콘 분류·분류 제목·가격 위 칸·BEST, 담은 뒤 '1개 · 4,500원', 주문 취소 → 확인 창 → '아직 담은 메뉴가 없어요'·버튼 흐리게) 오류 로그 없음
+
+### 55. 처음 실행 때 음성 안내 끄기 고르기 (2026-12-03)
+
+- 요청: TTS 끄기 설정 만들기 → 설정 화면의 '음성 안내' 스위치는 이미 있어 확인 후, 처음 실행 때 고르는 단계로 (사용자 선택)
+- `lib/screens/profile_screen.dart`: ① 글자 크기 → **② 음성 안내를 들을까요?**([🔊 들을게요] / [🔇 안 들을게요]) → ③ 이름
+  - 고르면 `SettingsProvider.update(voiceEnabled)`로 바로 저장·`TtsService` 켜기/끄기 (설정의 '음성 안내'와 같은 값), 들을게요는 예시 문장을 읽어 줌
+  - 단계를 `_step` 번호로(`scaleStep`·`voiceStep`·`nameStep`), 제목줄 `stepTitles`, ② ③은 ← 이전으로 앞 단계, 고르기 버튼 `_ChoiceButton`(✓·아이콘·이름)
+- `test/widget_test.dart`: 처음 실행 테스트에 ② '안 들을게요' 단계 추가, 저장된 설정에 `"voiceEnabled":false` 확인
+- 확인: `dart format` → `flutter analyze` 0개 → `flutter test` 63개 통과 → 에뮬레이터(앱 데이터 지운 뒤) ② 단계 표시 → '안 들을게요' → ③ 이름 → 홈 → 설정의 '음성 안내' 꺼짐·속도 흐리게
