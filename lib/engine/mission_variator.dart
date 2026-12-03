@@ -426,7 +426,13 @@ class MissionVariator {
       final isSet = o['set'] == 'set';
       if (isSet) {
         if (o['drink'] != null) extras.add(_label(store, 'drink', o['drink']!));
-        if (o['side'] != null && o['side'] != 'fries') extras.add('치즈스틱');
+        // 기본(감자튀김)이 아닌 사이드는 이름만 ('치즈스틱으로 변경' → '치즈스틱')
+        final side = o['side'];
+        if (side != null && side != 'fries') {
+          extras.add(
+            _label(store, 'side', side).replaceAll(RegExp(r'(으)?로 변경$'), ''),
+          );
+        }
       }
       final request = o['request'];
       if (request != null && !CartItem.emptyChoiceIds.contains(request)) {

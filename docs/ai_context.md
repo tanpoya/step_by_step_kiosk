@@ -78,6 +78,10 @@ AI 도우미에게 파일 단위로 작업을 요청할 때 맨 앞에 붙여 �
 - 매장 JSON의 `layout`: `"tab"`(위쪽 분류 탭) | `"side"`(왼쪽 분류 목록). 카페는 tab, 버거는 side가 기본이고, 실전 모드는 반대 배치로 보여 준다 (기획서 p.12-A)
 - 카페 `optionGroups.milk`(우유 변경: 일반 `regular` 기본·저지방·두유 +500, 필수)·`syrup`(시럽 추가: `none` 기본·바닐라·헤이즐넛 +500, 선택) — 라떼류·카푸치노·딸기라떼에 우유, 아메리카노·카페라떼·카푸치노에 시럽 (p.8)
   - `none`·`0`·`regular`는 '고르지 않은 것과 같은 값'(`CartItem.emptyChoiceIds`): 장바구니 옵션 글자에서 빼고, 목표에 없어도 채점·엔진에서 같은 주문·실수 아님
+- 메뉴 수 (실제 매장처럼): 카페 커피 10 · 음료 8 · 디저트 8 / 버거 버거 10 · 사이드 8 · 음료 6 — 미션이 쓰는 메뉴 ID는 그대로 두고 새 메뉴는 분류 뒤에 덧붙임
+  - 새 메뉴의 옵션은 기존 그룹만 씀 (예: 콜드브루·복숭아 아이스티는 ICE만이라 `temp` 없음, 에스프레소는 `shot`만, 디저트·사이드·음료는 옵션 없음)
+  - 그림 경로는 `assets/images/menu/{storeId}_{menuId}.png` (빈 파일 — 그림을 넣기 전까지 아이콘)
+  - 버거 세트 선택지: 음료 콜라·사이다·제로 콜라·오렌지주스(+500), 사이드 감자튀김(기본)·치즈스틱·어니언링으로 변경(+500)
 - 버거 `optionGroups.request` (요청사항): 선택 안 해도 되는 그룹(`required: false`, 기본 `none`), 한 가지만 고름 — `none`·`no_pickle`·`no_onion`·`extra_sauce` → onAction 예 `opt:request=no_pickle` (기획서 p.12-B)
 - 미션 `goal.payment`: `"card"` | `"barcode"`, `goal.receipt`: true/false (p.12-D) — 시나리오 결제 단계는 `cart:pay` → `pay:method=…` → `pay:insert` | `pay:scan` → `pay:receipt=…` → `done:ok`
 - 미션 `stars`: `{"two": {"maxMistakes": 2}, "three": {"maxMistakes": 0, "noHint": true}}` — 걸린 시간은 별점에 넣지 않음 (p.13-1), `realMode`: `{"queue": 3}` — 시간 제한 없음 (p.13-2)
