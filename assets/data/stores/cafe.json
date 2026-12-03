@@ -63,6 +63,77 @@
             "syrup"
           ],
           "desc": "풍성한 우유 거품"
+        },
+        {
+          "id": "caramel_macchiato",
+          "name": "카라멜마키아토",
+          "price": 4300,
+          "image": "assets/images/menu/cafe_caramel_macchiato.png",
+          "options": [
+            "temp",
+            "size",
+            "shot",
+            "milk"
+          ],
+          "desc": "달콤한 카라멜",
+          "best": true
+        },
+        {
+          "id": "cafe_mocha",
+          "name": "카페모카",
+          "price": 4300,
+          "image": "assets/images/menu/cafe_cafe_mocha.png",
+          "options": [
+            "temp",
+            "size",
+            "shot",
+            "milk"
+          ],
+          "desc": "초콜릿 + 커피"
+        },
+        {
+          "id": "hazelnut_latte",
+          "name": "헤이즐넛라떼",
+          "price": 4000,
+          "image": "assets/images/menu/cafe_hazelnut_latte.png",
+          "options": [
+            "temp",
+            "size",
+            "shot",
+            "milk"
+          ],
+          "desc": "고소한 헤이즐넛"
+        },
+        {
+          "id": "cold_brew",
+          "name": "콜드브루",
+          "price": 3800,
+          "image": "assets/images/menu/cafe_cold_brew.png",
+          "options": [
+            "size",
+            "syrup"
+          ],
+          "desc": "ICE만 있어요"
+        },
+        {
+          "id": "espresso",
+          "name": "에스프레소",
+          "price": 2500,
+          "image": "assets/images/menu/cafe_espresso.png",
+          "options": [
+            "shot"
+          ],
+          "desc": "작고 진한 커피"
+        },
+        {
+          "id": "einspanner",
+          "name": "아인슈페너",
+          "price": 4500,
+          "image": "assets/images/menu/cafe_einspanner.png",
+          "options": [
+            "size"
+          ],
+          "desc": "크림 올린 커피"
         }
       ]
     },
@@ -104,6 +175,60 @@
             "size"
           ],
           "desc": "HOT / ICE"
+        },
+        {
+          "id": "grapefruit_ade",
+          "name": "자몽에이드",
+          "price": 4300,
+          "image": "assets/images/menu/cafe_grapefruit_ade.png",
+          "options": [
+            "size"
+          ],
+          "desc": "새콤한 자몽"
+        },
+        {
+          "id": "chocolate_latte",
+          "name": "초코라떼",
+          "price": 4000,
+          "image": "assets/images/menu/cafe_chocolate_latte.png",
+          "options": [
+            "temp",
+            "size",
+            "milk"
+          ],
+          "desc": "진한 초콜릿"
+        },
+        {
+          "id": "green_tea_latte",
+          "name": "녹차라떼",
+          "price": 4300,
+          "image": "assets/images/menu/cafe_green_tea_latte.png",
+          "options": [
+            "temp",
+            "size",
+            "milk"
+          ],
+          "desc": "녹차 + 우유"
+        },
+        {
+          "id": "peach_iced_tea",
+          "name": "복숭아 아이스티",
+          "price": 3300,
+          "image": "assets/images/menu/cafe_peach_iced_tea.png",
+          "options": [
+            "size"
+          ],
+          "desc": "ICE만 있어요"
+        },
+        {
+          "id": "yuja_tea",
+          "name": "유자차",
+          "price": 3500,
+          "image": "assets/images/menu/cafe_yuja_tea.png",
+          "options": [
+            "size"
+          ],
+          "desc": "따뜻한 유자차"
         }
       ]
     },
@@ -135,6 +260,46 @@
           "image": "assets/images/menu/cafe_cookie.png",
           "options": [],
           "desc": "초코칩 듬뿍"
+        },
+        {
+          "id": "tiramisu",
+          "name": "티라미수",
+          "price": 5000,
+          "image": "assets/images/menu/cafe_tiramisu.png",
+          "options": [],
+          "desc": "커피 향 케이크"
+        },
+        {
+          "id": "macaron",
+          "name": "마카롱",
+          "price": 2500,
+          "image": "assets/images/menu/cafe_macaron.png",
+          "options": [],
+          "desc": "쫀득한 과자"
+        },
+        {
+          "id": "waffle",
+          "name": "와플",
+          "price": 4000,
+          "image": "assets/images/menu/cafe_waffle.png",
+          "options": [],
+          "desc": "바삭한 와플"
+        },
+        {
+          "id": "bagel",
+          "name": "크림치즈 베이글",
+          "price": 3800,
+          "image": "assets/images/menu/cafe_bagel.png",
+          "options": [],
+          "desc": "크림치즈 포함"
+        },
+        {
+          "id": "brownie",
+          "name": "브라우니",
+          "price": 3500,
+          "image": "assets/images/menu/cafe_brownie.png",
+          "options": [],
+          "desc": "진한 초콜릿"
         }
       ]
     }
