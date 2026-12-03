@@ -526,6 +526,17 @@ class SessionProvider extends ChangeNotifier {
     return _accept(index, action);
   }
 
+  /// 메뉴를 잘못 고른 채 그 메뉴의 옵션 화면에 있는지 — [index] 옵션 단계 바로 앞의 메뉴 단계를 건너뛰었으면 true.
+  /// (예: 카페라떼 미션에서 아메리카노를 고르고 HOT·담기를 누름 → 아직 메뉴를 고치지 않음)
+  bool _onWrongMenuOptions(int index, String action) {
+    if (StepDef.typeOf(action) != 'opt') return false; // 옵션 화면의 행동만
+    // index 앞에서 가장 가까운 메뉴 단계
+    for (var k = index - 1; k >= 0; k--) {
+      if (_steps[k].actionType == 'menu') return _skipped.contains(k);
+    }
+    return false; // 앞에 메뉴 단계가 없음
+  }
+
   /// 실수가 아닌 행동인지 (p.13-3 '실수 아님').
   bool _isNeutral(String action) {
     final type = StepDef.typeOf(action);
@@ -558,9 +569,12 @@ class SessionProvider extends ChangeNotifier {
   /// 정답 처리 — 단계 끝, 힌트·카드 닫기, 팝업 띄울지 결정, 마지막이면 세션 끝.
   ActionResult _accept(int index, String action) {
     _done.add(index); // 단계 끝
-    _feedback = null; // 고쳤으니 카드 닫기
+    // 잘못 고른 메뉴의 옵션을 누르는 중이면 '뒤로 가서 메뉴를 다시 골라요' 카드·빛내기를 그대로 둠
+    if (!_onWrongMenuOptions(index, action)) {
+      _feedback = null; // 고쳤으니 카드 닫기
+      _fixAction = null; // 고쳤으니 빛내기 끄기
+    }
     _hintVisible = false; // 다음 단계는 힌트 다시 숨김
-    _fixAction = null; // 고쳤으니 빛내기 끄기
     // 매장/포장 기억
     if (StepDef.typeOf(action) == 'start') _orderType = StepDef.valueOf(action);
     // 이 행동 뒤에 띄울 팝업
@@ -756,6 +770,7 @@ class SessionProvider extends ChangeNotifier {
 //   ├─ 세션 밖                  → free (그대로 실행)
 //   ├─ 팝업이 떠 있음           → _answerPopup (팝업 답만 받음, 다른 행동은 waitPopup)
 //   ├─ _matchingStep 맞음       → _accept   correct  (옵션 단계는 순서 무관)
+//   │                              └─ _onWrongMenuOptions  잘못 고른 메뉴의 옵션·담기면 '뒤로' 카드 유지
 //   │                              └─ _maybeRaiseEvent  품절(매장/포장 뒤)·세트 권유('단품' 뒤)·포인트('결제하기' 뒤)
 //   │                              └─ 마지막 단계면 finish
 //   ├─ _matchingDoneStep 맞음   → _redo     neutral  (끝낸 단계 다시 하기·건너뛴 단계 고치기, '수량 +'는 제외)
@@ -848,6 +863,7 @@ class SessionProvider extends ChangeNotifier {
 //    ├─ _redo(index, action)     ✅  끝낸 단계 다시 하기·건너뛴 단계 고치기
 //    ├─ _matchingAheadStep(action)  ✅  틀린 채 진행 뒤 맞는 뒤쪽 단계
 //    ├─ _skipTo(index, action)   ✅  앞 단계 건너뜀 표시 + 정답 처리
+//    ├─ _onWrongMenuOptions(index, action)  ✅  잘못 고른 메뉴의 옵션을 누르는 중인지
 //    ├─ _isNeutral(action)       ✅  실수 아님 판단
 //    ├─ _accept(index, action)   ✅  정답 처리
 //    ├─ _reject(action)          ✅  틀림 처리

@@ -68,10 +68,8 @@ class CountdownBar extends StatelessWidget {
           color: scheme.surfaceContainerHigh, // 연한 회색 띠 (재촉하지 않는 차분한 색)
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8, // 아이콘 묶음과 글자 사이
-          runSpacing: 2,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center, // 아이콘과 글자 가운데 맞춤
           children: [
             // 줄 선 사람들 (오른쪽으로 갈수록 연하게 — 멀리 있는 느낌)
             Row(
@@ -89,11 +87,21 @@ class CountdownBar extends StatelessWidget {
                   Text('+$more', style: textTheme.labelSmall), // 다 못 그린 인원
               ],
             ),
-            Text('뒤에 $count명이 기다려요', style: textTheme.bodySmall),
-            Text(
-              '· 시간 제한은 없어요',
-              style: textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
+            const SizedBox(width: 8), // 아이콘 묶음과 글자 사이
+            // 한 문장으로 — 남은 폭 안에서만 줄바꿈 (글자 200%에서도 막대 안에 다 보임)
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  text: '뒤에 $count명이 기다려요 ', // 대기 인원
+                  style: textTheme.bodySmall,
+                  children: [
+                    // 재촉하지 않도록 흐린 색으로 덧붙임
+                    TextSpan(
+                      text: '· 시간 제한은 없어요',
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -106,7 +114,7 @@ class CountdownBar extends StatelessWidget {
 // ───────────────────────────── 파일 구조 ─────────────────────────────
 //
 // [import]
-//   package:flutter/material.dart        Icon·Wrap·Semantics·테마
+//   package:flutter/material.dart        Icon·Row·Text.rich·Semantics·테마
 //   package:provider/provider.dart       context.select
 //   ../providers/session_provider.dart   queue (실전 대기 줄 인원)
 //
@@ -114,13 +122,12 @@ class CountdownBar extends StatelessWidget {
 //   (실전이 아님·세션 없음) SizedBox.shrink
 //   Semantics('뒤에 3명이 기다리고 있어요. 시간 제한은 없어요.')
 //   └─ Container (연한 회색 띠)
-//      └─ Wrap   (글자가 크면 줄바꿈)
+//      └─ Row
 //         ├─ Row    사람 아이콘 ×n (최대 5, 오른쪽일수록 연하게) · '+2'
-//         ├─ Text   '뒤에 3명이 기다려요'
-//         └─ Text   '· 시간 제한은 없어요'
+//         └─ Expanded › Text.rich   '뒤에 3명이 기다려요 · 시간 제한은 없어요' (한 문장, 남은 폭 안에서 줄바꿈)
 //
 // [화면 흐름]
-//   실전 모드 키오스크 화면 → GuideBar(미션 카드) 아래에 이 막대
+//   실전 모드 키오스크 화면 → GuideBar(미션 카드) 아래에 이 막대 (미션 카드 스크롤 밖이라 항상 보임)
 //   인원은 미션 JSON realMode.queue → SessionProvider.queue (실전일 때만, 바뀌지 않음)
 //   남은 시간·시간 초과 종료는 없음 — 걸린 시간은 엔진이 기록만 (p.13-2)
 //
