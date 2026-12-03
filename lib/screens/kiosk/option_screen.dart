@@ -49,6 +49,8 @@ import '../../widgets/kiosk_button.dart';
 import 'kiosk_start_screen.dart';
 // 메뉴 화면 (넘기는 값의 키 argMenu, 좁은 화면 기준 compactHeight)
 import 'menu_screen.dart';
+// 내용 폭 제한 안전 영역 (태블릿에서 가운데 640만)
+import '../../widgets/content_safe_area.dart';
 
 /// [화면 8] 옵션 화면 (StatefulWidget).
 /// 메뉴의 옵션 줄을 순서대로 보여 주고, 고른 옵션에 따라 줄을 보이거나 숨기며(세트 → 음료·사이드),
@@ -237,7 +239,7 @@ class _OptionScreenState extends State<OptionScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('옵션 선택')), // 위쪽 제목줄 (뒤로 가기 = 메뉴 다시 고르기)
-      body: SafeArea(
+      body: ContentSafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, // 가로로 꽉 채움
           children: [
@@ -546,11 +548,12 @@ class _AddBar extends StatelessWidget {
 //   ../../widgets/kiosk_button.dart   선택지·담기 버튼
 //   kiosk_start_screen.dart           argStore
 //   menu_screen.dart                  argMenu·compactHeight·placeholderIcon
+//   ../../widgets/content_safe_area.dart  ContentSafeArea (태블릿에서 가운데 640만)
 //
 // [위젯 트리 (build)]
 //   Scaffold
 //   ├─ AppBar                          '옵션 선택'
-//   └─ SafeArea
+//   └─ ContentSafeArea
 //      └─ Column
 //         ├─ GuideBar · FeedbackBanner  '지금 할 일' / 실전 미션 카드 · '괜찮아요!' 카드
 //         ├─ Expanded

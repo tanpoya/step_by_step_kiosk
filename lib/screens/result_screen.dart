@@ -45,6 +45,8 @@ import '../providers/session_provider.dart';
 import '../services/record_repository.dart';
 // 별점·기준표
 import '../widgets/star_rating.dart';
+// 내용 폭 제한 안전 영역 (태블릿에서 가운데 640만)
+import '../widgets/content_safe_area.dart';
 
 /// [화면 11] 결과 화면 (StatefulWidget).
 /// 열리면 한 번 채점하고, 지난번 기록을 불러온 뒤 이번 기록을 저장한다.
@@ -233,7 +235,7 @@ class _ResultScreenState extends State<ResultScreen> {
       },
       child: Scaffold(
         appBar: AppBar(title: const Text('미션 결과')),
-        body: SafeArea(
+        body: ContentSafeArea(
           child: result == null
               ? _NoResult(onHome: _goHome)
               : _ResultBody(
@@ -576,6 +578,7 @@ class _Bullet extends StatelessWidget {
 //   ../providers/session_provider.dart     미션·실수·힌트·시간·restart·clear·MistakeKind
 //   ../services/record_repository.dart     forMission·add·lastSuccessOf
 //   ../widgets/star_rating.dart            StarRating·StarCriteria
+//   ../widgets/content_safe_area.dart  ContentSafeArea (태블릿에서 가운데 640만)
 //
 // [위젯 트리 (build)]
 //   PopScope (뒤로 = 홈으로)

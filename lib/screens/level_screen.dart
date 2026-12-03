@@ -40,6 +40,8 @@ import '../providers/cart_provider.dart';
 import '../providers/session_provider.dart';
 // 데이터 로더 (매장 읽기)
 import '../services/data_loader.dart';
+// 내용 폭 제한 안전 영역 (태블릿에서 가운데 640만)
+import '../widgets/content_safe_area.dart';
 
 /// [화면 5-2] 연습 모드 화면 (StatefulWidget).
 /// 고른 미션 카드와 배우기·연습·실전 카드 세 개, 그리고 '○○ 시작' 버튼.
@@ -141,7 +143,7 @@ class _LevelScreenState extends State<LevelScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('연습 방법 고르기')), // 뒤로 = 미션 고르기
-      body: SafeArea(
+      body: ContentSafeArea(
         child: mission == null
             // 미션 없이 열림
             ? Center(child: Text('미션을 먼저 골라 주세요.', style: textTheme.bodyLarge))
@@ -311,11 +313,12 @@ class _ModeCard extends StatelessWidget {
 //   ../providers/cart_provider.dart        clear
 //   ../providers/session_provider.dart     start(미션, 모드)
 //   ../services/data_loader.dart           매장 읽기
+//   ../widgets/content_safe_area.dart  ContentSafeArea (태블릿에서 가운데 640만)
 //
 // [위젯 트리 (build)]
 //   Scaffold
 //   ├─ AppBar                          '연습 방법 고르기'
-//   └─ SafeArea › ListView              글자 200%면 스크롤
+//   └─ ContentSafeArea › ListView              글자 200%면 스크롤
 //      ├─ Container                    '미션 · 어려움' · 미션 문장 · 확인 목록 · '주문 내용은 연습할 때마다 조금씩 바뀌어요'
 //      ├─ Text                         '어떻게 연습할까요?'
 //      ├─ _ModeCard ×3                 배우기 · 연습 · 실전 (고른 것은 굵은 테두리·채운 아이콘·✓)

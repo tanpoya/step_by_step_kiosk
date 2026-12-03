@@ -31,6 +31,8 @@ import '../../widgets/feedback_banner.dart';
 import '../../widgets/guide_bar.dart';
 // 키오스크 공통 버튼 (확인·지문 — 엔진에 묻고 실행)
 import '../../widgets/kiosk_button.dart';
+// 내용 폭 제한 안전 영역 (태블릿에서 가운데 640만)
+import '../../widgets/content_safe_area.dart';
 
 /// 본인 확인 화면 (StatefulWidget).
 ///
@@ -101,7 +103,7 @@ class _IdentityScreenState extends State<IdentityScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('본인 확인')), // 뒤로 = 앞 화면
-      body: SafeArea(
+      body: ContentSafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, // 가로로 꽉 채움
           children: [
@@ -155,7 +157,9 @@ class _IdentityScreenState extends State<IdentityScreen> {
                       KioskButton(
                         action: 'id:finger', // 엔진에 보낼 행동
                         onPressed: _goNext,
-                        minHeight: 180, // 큰 버튼
+                        minHeight: AppTheme.bigButtonHeight(
+                          context,
+                        ), // 큰 버튼 (화면 높이에 비례 120~220)
                         semanticLabel: '지문 대신 누르기',
                         child: const Column(
                           mainAxisSize: MainAxisSize.min,
@@ -300,11 +304,12 @@ class _Keypad extends StatelessWidget {
 //   ../../widgets/feedback_banner.dart     '괜찮아요!'
 //   ../../widgets/guide_bar.dart           공통 안내창
 //   ../../widgets/kiosk_button.dart        확인·지문 버튼
+//   ../../widgets/content_safe_area.dart  ContentSafeArea (태블릿에서 가운데 640만)
 //
 // [위젯 트리 (build)]
 //   Scaffold
 //   ├─ AppBar                          '본인 확인'
-//   └─ SafeArea › Column
+//   └─ ContentSafeArea › Column
 //      ├─ GuideBar                     '지금 할 일'
 //      └─ Expanded › SingleChildScrollView
 //         ├─ FeedbackBanner

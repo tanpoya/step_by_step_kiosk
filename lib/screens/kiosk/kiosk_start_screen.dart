@@ -40,6 +40,8 @@ import '../../widgets/guide_bar.dart';
 import '../../widgets/kiosk_button.dart';
 // 본인 확인 화면 (병원: 첫 선택 다음)
 import 'identity_screen.dart';
+// 내용 폭 제한 안전 영역 (태블릿에서 가운데 640만)
+import '../../widgets/content_safe_area.dart';
 
 /// [화면 6] 키오스크 시작 화면 (StatefulWidget).
 /// '○○에 오신 것을 환영합니다'와 매장/포장 큰 버튼 두 개. 고르면 메뉴 화면으로 간다.
@@ -180,7 +182,7 @@ class _KioskStartScreenState extends State<KioskStartScreen> {
         config.welcome ?? (name == null ? '어서 오세요' : '$name에 오신 것을 환영합니다');
     return Scaffold(
       appBar: AppBar(title: Text(config.startTitle)), // 위쪽 제목줄 (뒤로 가기)
-      body: SafeArea(
+      body: ContentSafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, // 가로로 꽉 채움
           children: [
@@ -277,7 +279,9 @@ class _OrderTypeButton extends StatelessWidget {
     return KioskButton(
       action: action, // 엔진에 보낼 행동
       onPressed: onPressed, // 실행할 일
-      minHeight: 180, // 실제 키오스크처럼 큰 버튼
+      minHeight: AppTheme.bigButtonHeight(
+        context,
+      ), // 실제 키오스크처럼 큰 버튼 (화면 높이에 비례 120~220)
       semanticLabel: '$label, $description', // 화면 읽기: '포장, 가지고 가요'
       child: Column(
         mainAxisSize: MainAxisSize.min, // 내용만큼만 높이
@@ -309,12 +313,13 @@ class _OrderTypeButton extends StatelessWidget {
 //   ../../widgets/guide_bar.dart      공통 안내창
 //   ../../widgets/kiosk_button.dart   매장/포장 버튼
 //   identity_screen.dart              argNext (병원: 본인 확인 → 메뉴)
+//   ../../widgets/content_safe_area.dart  ContentSafeArea (태블릿에서 가운데 640만)
 //
 // [위젯 트리 (build)]
 //   FutureBuilder<Store>                매장 설정 (kiosk)
 //   └─ Scaffold (_buildScaffold)
 //   ├─ AppBar                           '주문 시작' / '접수 시작' / '민원 발급' (startTitle)
-//   └─ SafeArea
+//   └─ ContentSafeArea
 //      └─ Column
 //         ├─ GuideBar · FeedbackBanner  '지금 할 일' / 실전 미션 카드 · '괜찮아요!' 카드
 //         └─ Expanded

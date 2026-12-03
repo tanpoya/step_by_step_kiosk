@@ -32,6 +32,8 @@ import '../widgets/record_chart.dart';
 import '../widgets/star_rating.dart';
 // 결과 화면 (넘기는 값의 키 argMissionId)
 import 'result_screen.dart';
+// 내용 폭 제한 안전 영역 (태블릿에서 가운데 640만)
+import '../widgets/content_safe_area.dart';
 
 /// [화면 3] 기록 화면 (StatefulWidget).
 /// 홈 아래 탭에서 오면 미션 목록 → 하나를 고르면 그 미션의 기록,
@@ -104,7 +106,7 @@ class _RecordScreenState extends State<RecordScreen> {
               : data.missions.where((m) => m.id == _selectedId).firstOrNull;
           return Scaffold(
             appBar: AppBar(title: const Text('내 기록')),
-            body: SafeArea(
+            body: ContentSafeArea(
               child: data == null
                   ? const Center(child: CircularProgressIndicator())
                   : mission == null
@@ -389,6 +391,7 @@ class _RecordRow extends StatelessWidget {
 //   ../widgets/record_chart.dart         회차별 막대그래프
 //   ../widgets/star_rating.dart          별점
 //   result_screen.dart                   argMissionId
+//   ../widgets/content_safe_area.dart  ContentSafeArea (태블릿에서 가운데 640만)
 //
 // [위젯 트리 (build)]
 //   PopScope (미션 목록에서 골랐으면 뒤로 = 목록)

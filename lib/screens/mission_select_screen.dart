@@ -37,6 +37,8 @@ import '../services/record_repository.dart';
 import 'home_screen.dart';
 // 별점 위젯 (최고 기록의 별)
 import '../widgets/star_rating.dart';
+// 내용 폭 제한 안전 영역 (태블릿에서 가운데 640만)
+import '../widgets/content_safe_area.dart';
 
 /// [화면 5-1] 미션 고르기 화면 (StatefulWidget).
 /// 홈에서 고른 매장의 미션을 쉬움 → 어려움 순서로 보여 주고, 고른 미션을 연습 모드 화면에 넘긴다.
@@ -123,7 +125,7 @@ class _MissionSelectScreenState extends State<MissionSelectScreen> {
           appBar: AppBar(
             title: Text(data == null ? '미션' : '${data.store.name} 미션'),
           ),
-          body: SafeArea(
+          body: ContentSafeArea(
             child: snapshot.hasError
                 // 실패: 안내 + 다시 시도
                 ? Center(
@@ -364,12 +366,13 @@ class _Badge extends StatelessWidget {
 //   ../services/record_repository.dart   loadAll·bestOf
 //   home_screen.dart                     argStore·argMissionId
 //   ../widgets/star_rating.dart          최고 기록 별
+//   ../widgets/content_safe_area.dart  ContentSafeArea (태블릿에서 가운데 640만)
 //
 // [위젯 트리 (build)]
 //   FutureBuilder<_Data>
 //   └─ Scaffold
 //      ├─ AppBar                       '차근 카페 미션'
-//      └─ SafeArea
+//      └─ ContentSafeArea
 //         ├─ (읽는 중) 동그라미 / (실패) 안내 + 다시 시도
 //         └─ ListView
 //            ├─ Text ×2                '연습할 미션을 골라 주세요'

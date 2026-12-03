@@ -56,6 +56,19 @@ class AppTheme {
   /// 키오스크 강조 테두리(눌러야 할 버튼) 두께.
   static const double highlightBorderWidth = 4;
 
+  /// 화면 내용 최대 폭 — 태블릿·가로 화면에서 가운데 이만큼만 쓴다 (ContentSafeArea, p.13-4).
+  static const double maxContentWidth = 640;
+
+  /// 화면 높이에 비례한 큰 버튼 높이 — 화면 높이 × [fraction]을 [min]~[max] 사이로.
+  /// 작은 폰에서는 줄어서 한 화면에 들어오고, 큰 폰·태블릿에서는 너무 커지지 않는다.
+  /// 예: 키오스크 시작 화면 매장/포장 버튼 (800dp 폰 → 160, 568dp 작은 폰 → 120).
+  static double bigButtonHeight(
+    BuildContext context, {
+    double fraction = 0.2,
+    double min = 120,
+    double max = 220,
+  }) => (MediaQuery.sizeOf(context).height * fraction).clamp(min, max);
+
   // ───────── 공개 함수 ─────────
 
   /// 설정 값에 맞는 테마를 만든다.
@@ -391,10 +404,12 @@ class AppTheme {
 // │  ├─ radius                        모서리 둥글기
 // │  ├─ pagePadding                   화면 가장자리 여백
 // │  ├─ highlightBorderWidth          강조 테두리 두께
+// │  ├─ maxContentWidth               화면 내용 최대 폭 640 (태블릿)
 // │  └─ _textTheme                    고령자용 글자 크기표
 // └─ 메서드
 //    ├─ theme(highContrast, largeButtons)  ✅  설정에 맞는 테마 생성
 //    ├─ buttonHeightFor(largeButtons, primary)  ✅  큰 버튼 반영한 버튼 높이
+//    ├─ bigButtonHeight(context, fraction, min, max)  ✅  화면 높이에 비례한 큰 버튼 높이
 //    ├─ _normalScheme()                ✅  기본 색 조합
 //    ├─ _highContrastScheme()          ✅  고대비 색 조합
 //    └─ _build(scheme, scale, borderWidth)  ✅  컴포넌트 테마 조립
