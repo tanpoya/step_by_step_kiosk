@@ -2,7 +2,7 @@
 // test/mission_variator_test.dart
 //
 // MissionVariator 테스트 — 값을 바꾼 미션도 단계대로 누르면 실수 없이 끝나고, 채점에서 성공하는지 확인한다.
-//   - 미션 12개(음식점·병원·주민센터) × 무작위 40가지: 바뀐 단계대로 누르면 세션 끝·실수 0
+//   - 미션 28개(음식점·병원·주민센터) × 무작위 40가지: 바뀐 단계대로 누르면 세션 끝·실수 0
 //   - 단계대로 고른 값으로 장바구니를 만들어 채점 → 성공 · 별 3개
 //   - 구조 유지: 메뉴 개수·수량·단품/세트·단계 수 그대로
 //   - 주문이 실제로 여러 가지로 바뀌는지, 같은 주문이면 원래 문구 그대로인지
@@ -76,7 +76,7 @@ List<CartItem> cartFromSteps(List<StepDef> steps, Store store) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('미션 12개 × 무작위 40가지 — 바뀐 단계대로 누르면 실수 0, 채점 성공 · 별 3개', () async {
+  test('미션 28개 × 무작위 40가지 — 바뀐 단계대로 누르면 실수 0, 채점 성공 · 별 3개', () async {
     final missions = await DataLoader.instance.loadMissions();
     for (final base in missions) {
       final store = await DataLoader.instance.loadStore(base.storeId);
@@ -206,7 +206,7 @@ void main() {
 //
 // [동작 흐름]
 //   main
-//   ├─ 미션 12개 × 40가지   구조 유지 · 단계 수 유지 · 세션 실수 0으로 끝 · 단계대로 만든 장바구니 채점 성공·별 3개
+//   ├─ 미션 28개 × 40가지   구조 유지 · 단계 수 유지 · 세션 실수 0으로 끝 · 단계대로 만든 장바구니 채점 성공·별 3개
 //   ├─ 여러 가지로 바뀜     메뉴·매장/포장·결제·제목
 //   ├─ 같은 주문이면 그대로  adaptSteps가 같은 목록을 돌려줌
 //   └─ 문구                 titleFor·checklistFor 예시

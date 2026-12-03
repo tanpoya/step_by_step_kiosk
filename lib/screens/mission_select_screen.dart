@@ -1,10 +1,12 @@
 // ======================================================================
 // lib/screens/mission_select_screen.dart
 //
-// [화면 5-1] 미션 고르기 화면 — 홈에서 고른 매장의 미션을 쉬움 → 어려움 순으로 보여 준다.
+// [화면 5-1] 미션 고르기 화면 — 홈에서 고른 매장에서 먼저 난이도(쉬움·보통·어려움)를 고르고,
+// 그 난이도의 미션 여러 개 중 하나를 고른다.
 //
 // 주요 구성
 //   - MissionSelectScreen : 받는 값 argStore(매장 ID)·argMissionId(오늘의 미션), 고른 Mission을 /level로 넘김
+//   - _LevelCard          : 난이도 카드 (난도 배지·설명·미션 수·성공 수)
 //   - _MissionCard        : 미션 카드 ([오늘의 미션] [난도] 제목·확인 목록)
 //   - _DifficultyBadge    : 난도 배지 (색과 글자를 함께 표시)
 //
@@ -14,6 +16,7 @@
 //
 // 피드백 반영 (기획서_피드백반영.pdf)
 //   - [3주차 · 미션 8개] 미션마다 쉬움·보통·어려움 배지 (어려움 예: 불고기버거 세트, 음료는 사이다로, 피클 빼고 포장) (p.12-B)
+//   - [추가 · 미션 28개] 미션이 많아져 난이도 먼저 고르기 → 그 난이도의 미션 목록 두 단계로
 // ======================================================================
 
 // Material 위젯·테마
@@ -41,11 +44,11 @@ import '../widgets/star_rating.dart';
 import '../widgets/content_safe_area.dart';
 
 /// [화면 5-1] 미션 고르기 화면 (StatefulWidget).
-/// 홈에서 고른 매장의 미션을 쉬움 → 어려움 순서로 보여 주고, 고른 미션을 연습 모드 화면에 넘긴다.
+/// 먼저 난이도를 고르고, 그 난이도의 미션 중 하나를 골라 연습 모드 화면에 넘긴다.
 ///
 /// 받는 값 (Navigator arguments, `Map<String, String>`)
 /// - HomeScreen.argStore      매장 ID (없으면 'cafe')
-/// - HomeScreen.argMissionId  오늘의 미션 ID (있으면 맨 위에 '오늘의 미션'으로 보여 줌)
+/// - HomeScreen.argMissionId  오늘의 미션 ID (있으면 그 난이도 목록을 바로 열고 맨 위에 보여 줌)
 class MissionSelectScreen extends StatefulWidget {
   /// 미션 고르기 화면을 만든다.
   const MissionSelectScreen({super.key});
@@ -73,6 +76,9 @@ class _MissionSelectScreenState extends State<MissionSelectScreen> {
   /// 매장·미션·기록 읽기 (처음 한 번만 만듦).
   Future<_Data>? _future;
 
+  /// 고른 난이도 (null이면 난이도 고르기 단계).
+  MissionLevel? _level;
+
   /// 넘겨받은 값을 읽고 데이터 읽기 시작 (context가 준비된 뒤라 여기서).
   @override
   void didChangeDependencies() {
@@ -93,6 +99,9 @@ class _MissionSelectScreenState extends State<MissionSelectScreen> {
     final store = await DataLoader.instance.loadStore(storeId);
     final missions = await DataLoader.instance.missionsFor(storeId);
     final records = await RecordRepository.instance.loadAll();
+    // 오늘의 미션으로 들어왔으면 그 미션의 난이도 목록을 바로 열기
+    final today = missions.where((m) => m.id == _todayId).firstOrNull;
+    if (today != null && _level == null) _level = today.level;
     // 미션마다 최고 기록 (성공한 것 중 가장 빠른)
     final best = <String, PracticeRecord>{
       for (final m in missions)
@@ -112,6 +121,9 @@ class _MissionSelectScreenState extends State<MissionSelectScreen> {
     Navigator.of(context).pushNamed(AppRoutes.level, arguments: mission);
   }
 
+  /// 난이도를 골랐을 때 / 다시 고를 때(null) — 단계 바꾸기.
+  void _pickLevel(MissionLevel? level) => setState(() => _level = level);
+
   /// 화면 그리기 — 읽는 중 / 실패 / 미션 카드 목록.
   @override
   Widget build(BuildContext context) {
@@ -120,56 +132,114 @@ class _MissionSelectScreenState extends State<MissionSelectScreen> {
       future: _future,
       builder: (context, snapshot) {
         final data = snapshot.data;
-        return Scaffold(
-          // 제목: '차근 카페 미션'
-          appBar: AppBar(
-            title: Text(data == null ? '미션' : '${data.store.name} 미션'),
-          ),
-          body: ContentSafeArea(
-            child: snapshot.hasError
-                // 실패: 안내 + 다시 시도
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppTheme.pagePadding),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('미션을 불러오지 못했어요.', style: textTheme.bodyLarge),
-                          const SizedBox(height: 8),
-                          OutlinedButton(
-                            onPressed: _retry,
-                            child: const Text('다시 시도'),
-                          ),
-                        ],
+        final level = _level;
+        // 미션 목록 단계에서 뒤로 가기 → 화면을 닫지 않고 난이도 고르기로
+        return PopScope(
+          canPop: level == null,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _pickLevel(null); // 막혔으면 난이도 고르기로 돌아감
+          },
+          child: Scaffold(
+            // 제목: '차근 카페 미션' / '차근 카페 · 쉬움 미션'
+            appBar: AppBar(
+              title: Text(
+                data == null
+                    ? '미션'
+                    : level == null
+                    ? '${data.store.name} 미션'
+                    : '${data.store.name} · ${level.label} 미션',
+              ),
+            ),
+            body: ContentSafeArea(
+              child: snapshot.hasError
+                  // 실패: 안내 + 다시 시도
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppTheme.pagePadding),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('미션을 불러오지 못했어요.', style: textTheme.bodyLarge),
+                            const SizedBox(height: 8),
+                            OutlinedButton(
+                              onPressed: _retry,
+                              child: const Text('다시 시도'),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  )
-                : data == null
-                // 읽는 중
-                ? const Center(child: CircularProgressIndicator())
-                : _buildList(data),
+                    )
+                  : data == null
+                  // 읽는 중
+                  ? const Center(child: CircularProgressIndicator())
+                  : level == null
+                  // 1단계: 난이도 고르기
+                  ? _buildLevels(data)
+                  // 2단계: 그 난이도의 미션 목록
+                  : _buildList(data, level),
+            ),
           ),
         );
       },
     );
   }
 
-  /// 미션 카드 목록 — 오늘의 미션은 맨 위, 나머지는 쉬움 → 어려움.
-  Widget _buildList(_Data data) {
+  /// 1단계 난이도 카드 목록 — 쉬움·보통·어려움마다 미션 수·성공 수.
+  Widget _buildLevels(_Data data) {
     final textTheme = Theme.of(context).textTheme;
+    return ListView(
+      padding: const EdgeInsets.all(AppTheme.pagePadding), // 가장자리 여백
+      children: [
+        Text('난이도를 골라 주세요', style: textTheme.headlineSmall),
+        Text(
+          '처음이라면 쉬움부터 차근차근 해 봐요.',
+          style: textTheme.bodyLarge?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
+        for (final level in MissionLevel.values)
+          if (data.missions.any((m) => m.level == level)) // 미션이 있는 난이도만
+            _LevelCard(
+              level: level,
+              count: data.missions.where((m) => m.level == level).length,
+              // 성공 기록이 있는 미션 수
+              done: data.missions
+                  .where((m) => m.level == level && data.best[m.id] != null)
+                  .length,
+              onTap: () => _pickLevel(level),
+            ),
+      ],
+    );
+  }
+
+  /// 2단계 미션 카드 목록 — 고른 난이도만, 오늘의 미션은 맨 위.
+  Widget _buildList(_Data data, MissionLevel level) {
+    final textTheme = Theme.of(context).textTheme;
+    final missions = data.missions.where((m) => m.level == level);
     // 오늘의 미션을 맨 앞으로 (나머지 순서는 그대로)
     final ordered = [
-      ...data.missions.where((m) => m.id == _todayId),
-      ...data.missions.where((m) => m.id != _todayId),
+      ...missions.where((m) => m.id == _todayId),
+      ...missions.where((m) => m.id != _todayId),
     ];
     return ListView(
       padding: const EdgeInsets.all(AppTheme.pagePadding), // 가장자리 여백
       children: [
         Text('연습할 미션을 골라 주세요', style: textTheme.headlineSmall),
         Text(
-          '쉬운 미션부터 차근차근 해 봐요.',
+          '${level.label} 미션 ${ordered.length}개 중에서 하나를 골라요.',
           style: textTheme.bodyLarge?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 8),
+        // 난이도 다시 고르기 (뒤로 가기와 같음)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            onPressed: () => _pickLevel(null),
+            icon: const Icon(Icons.swap_vert_rounded),
+            label: const Text('난이도 다시 고르기'),
           ),
         ),
         const SizedBox(height: 12),
@@ -287,6 +357,104 @@ class _MissionCard extends StatelessWidget {
   }
 }
 
+/// 난도마다 색·아이콘(막대 개수) — 배지와 난이도 카드가 함께 씀.
+(Color, IconData) _levelStyle(MissionLevel level) => switch (level) {
+  MissionLevel.easy => (
+    const Color(0xFF1B7F3B),
+    Icons.signal_cellular_alt_1_bar,
+  ),
+  MissionLevel.normal => (
+    const Color(0xFFB25E00),
+    Icons.signal_cellular_alt_2_bar,
+  ),
+  MissionLevel.hard => (const Color(0xFFC62828), Icons.signal_cellular_alt),
+};
+
+/// 난이도 카드 — 큰 난도 아이콘, 이름·설명, 미션 수·성공 수 (StatelessWidget).
+class _LevelCard extends StatelessWidget {
+  /// 난이도 카드를 만든다.
+  const _LevelCard({
+    required this.level,
+    required this.count,
+    required this.done,
+    required this.onTap,
+  });
+
+  /// 보여 줄 난이도.
+  final MissionLevel level;
+
+  /// 이 난이도의 미션 수.
+  final int count;
+
+  /// 그중 성공한 미션 수.
+  final int done;
+
+  /// 눌렀을 때 할 일 (미션 목록으로).
+  final VoidCallback onTap;
+
+  /// 난이도마다 짧은 설명.
+  String get _description => switch (level) {
+    MissionLevel.easy => '하나만 고르면 끝나요',
+    MissionLevel.normal => '고를 것이 조금 더 있어요',
+    MissionLevel.hard => '여러 가지를 함께 골라요',
+  };
+
+  /// 카드 그리기 — 왼쪽 아이콘, 가운데 글자, 오른쪽 화살표.
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final (color, icon) = _levelStyle(level);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12), // 카드 사이 간격
+      clipBehavior: Clip.antiAlias, // 누름 물결이 모서리 밖으로 나가지 않게
+      // 난도 색 테두리
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.radius),
+        side: BorderSide(color: color, width: 2),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16), // 카드 안쪽 여백
+          child: Row(
+            children: [
+              // 난도 아이콘 (연한 동그라미 배경)
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: color.withValues(alpha: 0.12),
+                child: Icon(icon, color: color, size: 32),
+              ),
+              const SizedBox(width: 14),
+              // 이름·설명·미션 수 (글자가 크면 여러 줄)
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      level.label,
+                      style: textTheme.titleLarge?.copyWith(color: color),
+                    ),
+                    Text(_description, style: textTheme.bodyLarge),
+                    const SizedBox(height: 4),
+                    Text(
+                      '미션 $count개 · 성공 $done개',
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: scheme.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// 난도 배지 — 쉬움(초록)·보통(주황)·어려움(빨강), 색과 글자·아이콘을 함께 (StatelessWidget, p.12-B).
 class _DifficultyBadge extends StatelessWidget {
   /// 난도 배지를 만든다.
@@ -298,17 +466,7 @@ class _DifficultyBadge extends StatelessWidget {
   /// 그리기 — 난도마다 색·아이콘(막대 개수)을 다르게.
   @override
   Widget build(BuildContext context) {
-    final (color, icon) = switch (level) {
-      MissionLevel.easy => (
-        const Color(0xFF1B7F3B),
-        Icons.signal_cellular_alt_1_bar,
-      ),
-      MissionLevel.normal => (
-        const Color(0xFFB25E00),
-        Icons.signal_cellular_alt_2_bar,
-      ),
-      MissionLevel.hard => (const Color(0xFFC62828), Icons.signal_cellular_alt),
-    };
+    final (color, icon) = _levelStyle(level); // 난도 색·아이콘
     return _Badge(text: level.label, color: color, icon: icon);
   }
 }
@@ -370,21 +528,32 @@ class _Badge extends StatelessWidget {
 //
 // [위젯 트리 (build)]
 //   FutureBuilder<_Data>
-//   └─ Scaffold
-//      ├─ AppBar                       '차근 카페 미션'
-//      └─ ContentSafeArea
-//         ├─ (읽는 중) 동그라미 / (실패) 안내 + 다시 시도
-//         └─ ListView
-//            ├─ Text ×2                '연습할 미션을 골라 주세요'
-//            └─ _MissionCard ×4        오늘의 미션 먼저, 나머지는 쉬움 → 어려움
-//               └─ Card › InkWell › Column
+//   └─ PopScope                        목록 단계에서 뒤로 → 난이도 고르기로
+//      └─ Scaffold
+//         ├─ AppBar                    '차근 카페 미션' / '차근 카페 · 쉬움 미션'
+//         └─ ContentSafeArea
+//            ├─ (읽는 중) 동그라미 / (실패) 안내 + 다시 시도
+//            ├─ (1단계) ListView       _buildLevels
+//            │  ├─ Text ×2             '난이도를 골라 주세요'
+//            │  └─ _LevelCard ×3       Card › InkWell › Row
+//            │     ├─ CircleAvatar     난도 아이콘
+//            │     ├─ Column           '쉬움' · 설명 · '미션 3개 · 성공 1개'
+//            │     └─ Icon             ›
+//            └─ (2단계) ListView       _buildList
+//               ├─ Text ×2             '연습할 미션을 골라 주세요' · '쉬움 미션 3개 중에서…'
+//               ├─ OutlinedButton      '난이도 다시 고르기'
+//               └─ _MissionCard ×n     오늘의 미션 먼저, 고른 난이도만
+//                  └─ Card › InkWell › Column
 //                  ├─ Wrap             [오늘의 미션] [_DifficultyBadge 쉬움·보통·어려움]
 //                  ├─ Text             미션 문장
 //                  ├─ Text ×n          · 확인 목록
 //                  └─ Row              '최고 기록 52초 ★★★' / '아직 기록이 없어요' · ›
 //
 // [화면 흐름]
-//   /home 매장 카드 → /mission (이 화면)  arguments {argStore, (argMissionId)}
+//   /home 매장 카드 → /mission (이 화면)  arguments {argStore}  → 난이도 고르기부터
+//   /home 오늘의 미션 → /mission  arguments {argStore, argMissionId}  → 그 난이도 목록 바로
+//   난이도 카드 → 미션 목록 (같은 화면, setState)
+//   목록에서 뒤로·'난이도 다시 고르기' → 난이도 고르기 / 난이도 고르기에서 뒤로 → /home
 //   미션 카드 → /level  arguments Mission
 //
 // [쓰는 곳]
@@ -404,14 +573,27 @@ class _Badge extends StatelessWidget {
 // ├─ 프로퍼티
 // │  ├─ _storeId                      매장 ID
 // │  ├─ _todayId                      오늘의 미션 ID
-// │  └─ _future                       읽기
+// │  ├─ _future                       읽기
+// │  └─ _level                        고른 난이도 (null이면 난이도 고르기)
 // └─ 메서드
 //    ├─ didChangeDependencies()  ✅  넘긴 값 읽기·읽기 시작
-//    ├─ _load(storeId)           ✅  매장·미션·최고 기록
+//    ├─ _load(storeId)           ✅  매장·미션·최고 기록 (오늘의 미션 난이도 열기)
 //    ├─ _retry()                 ✅  다시 읽기
 //    ├─ _choose(mission)         ✅  연습 모드 화면으로
-//    ├─ build()                  ✅  읽는 중·실패·목록
-//    └─ _buildList(data)         ✅  미션 카드 목록
+//    ├─ _pickLevel(level)        ✅  난이도 고르기·다시 고르기
+//    ├─ build()                  ✅  읽는 중·실패·난이도·목록 (뒤로 가기 처리)
+//    ├─ _buildLevels(data)       ✅  난이도 카드 목록
+//    └─ _buildList(data, level)  ✅  고른 난이도의 미션 카드 목록
+//
+// _levelStyle(level)  ✅  난도 색·아이콘 (함수)
+//
+// _LevelCard  난이도 카드 (StatelessWidget)
+// ├─ 프로퍼티
+// │  ├─ level · count · done          난이도·미션 수·성공 수
+// │  ├─ onTap                         눌렀을 때
+// │  └─ _description            ✅  난이도 설명 (게터)
+// └─ 메서드
+//    └─ build()                  ✅  아이콘·이름·설명·수
 //
 // _MissionCard  미션 카드 (StatelessWidget)
 // ├─ 프로퍼티
