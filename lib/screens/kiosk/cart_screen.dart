@@ -135,8 +135,12 @@ class _CartScreenState extends State<CartScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     // 결제 전 확인 (배우기·연습에서만, 실전은 안내 없음)
+    // 지금 할 일이 '결제하기'일 때만 — 아직 담을 메뉴가 남은 단계(메뉴 더 담기·수량 +)에서
+    // '아직 다 담지 않았어요'가 먼저 떠서 실수한 것처럼 보이지 않게
     final mission = session.mission;
-    final advice = session.showsGuide && mission != null && !cart.isEmpty
+    final aboutToPay = session.currentStep?.expect == 'cart:pay';
+    final advice =
+        session.showsGuide && aboutToPay && mission != null && !cart.isEmpty
         ? CartScreen.adviceFor(cart.items, mission)
         : null;
     // 닫은 문구와 같으면 숨김
@@ -432,7 +436,7 @@ class _BottomBar extends StatelessWidget {
 //      ├─ GuideBar                     (고정)
 //      ├─ Expanded › ListView
 //      │  ├─ FeedbackBanner             '괜찮아요!' (목록과 함께 스크롤)
-//      │  ├─ (미션과 다르면) FeedbackBanner(message)   결제 전 확인 — [알겠어요]로 닫기
+//      │  ├─ (결제하기 단계 · 미션과 다르면) FeedbackBanner(message)   결제 전 확인 — [알겠어요]로 닫기
 //      │  ├─ (비었으면) '장바구니가 비었어요'
 //      │  ├─ _CartRow ×n               (연습: 미션에 없는 줄 ✕ · 많은 수량 − 빛내기, p.10)
 //      │  │  └─ Card › Column  이름 · 옵션 · '한 개 5,000원'
