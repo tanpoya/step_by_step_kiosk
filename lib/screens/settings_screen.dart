@@ -1,7 +1,7 @@
 // ======================================================================
 // lib/screens/settings_screen.dart
 //
-// [화면 4] 설정 화면 — 글자 크기(최대 200%)·음성 안내·음성 속도·고대비·큰 버튼, 처음 설정으로·처음부터 다시.
+// [화면 4] 설정 화면 — 글자 크기(최대 200%)·음성 안내·음성 속도·음성 크기·고대비·큰 버튼, 처음 설정으로·처음부터 다시.
 //
 // 주요 구성
 //   - SettingsScreen : 슬라이더는 손을 뗄 때 한 번만 저장
@@ -27,7 +27,7 @@ import '../models/user_settings.dart';
 import '../providers/settings_provider.dart';
 // 프로필 서비스 ('처음부터 다시' — 이름·기록·설정 지우기)
 import '../services/profile_service.dart';
-// 음성 안내 서비스 (속도 들어 보기)
+// 음성 안내 서비스 (속도·크기 들어 보기)
 import '../services/tts_service.dart';
 
 /// [화면 4] 설정 화면 (StatefulWidget).
@@ -51,6 +51,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// 음성 속도 슬라이더를 움직이는 중인 값 (안 움직이면 null).
   double? _draggingRate;
+
+  /// 음성 크기 슬라이더를 움직이는 중인 값 (안 움직이면 null).
+  double? _draggingVolume;
 
   /// 쓸 음성 서비스 (게터).
   TtsService get _tts => widget.tts ?? TtsService.instance;
@@ -124,6 +127,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // 슬라이더에 보일 값 (움직이는 중이면 그 값)
     final scale = _draggingScale ?? s.textScale;
     final rate = _draggingRate ?? s.voiceRate;
+    final volume = _draggingVolume ?? s.voiceVolume;
 
     return Scaffold(
       appBar: AppBar(title: const Text('설정')), // 뒤로 가기 = 홈
@@ -182,12 +186,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _save(s.copyWith(voiceRate: v));
               },
             ),
-            // 들어 보기 (지금 속도로)
+            ListTile(
+              title: const Text('음성 크기'),
+              subtitle: Text(
+                s.copyWith(voiceVolume: volume).voiceVolumePercent,
+              ), // '60%'
+              enabled: s.voiceEnabled, // 음성이 꺼져 있으면 흐리게
+            ),
+            Slider(
+              value: volume,
+              min: UserSettings.minVoiceVolume,
+              max: UserSettings.maxVoiceVolume,
+              divisions: 4, // 20%씩 (20·40·60·80·100%)
+              label: s.copyWith(voiceVolume: volume).voiceVolumePercent,
+              semanticFormatterCallback: (v) =>
+                  '음성 크기 ${s.copyWith(voiceVolume: v).voiceVolumePercent}',
+              onChanged: s.voiceEnabled
+                  ? (v) => setState(() => _draggingVolume = v)
+                  : null, // 음성이 꺼져 있으면 못 움직임
+              onChangeEnd: (v) async {
+                setState(() => _draggingVolume = null);
+                await _save(s.copyWith(voiceVolume: v));
+                // 놓으면 바뀐 크기로 바로 들려줌
+                await _tts.speak('이 크기로 안내해 드려요', force: true);
+              },
+            ),
+            // 기기 음량과의 관계 안내
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                '휴대폰 음량 안에서 조절돼요. 너무 작으면 휴대폰 옆 음량 버튼을 올려 주세요.',
+                style: textTheme.bodySmall,
+              ),
+            ),
+            const SizedBox(height: 8),
+            // 들어 보기 (지금 속도·크기로)
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
                 onPressed: s.voiceEnabled
-                    ? () => _tts.speak('이 빠르기로 안내해 드려요', force: true)
+                    ? () => _tts.speak('이 빠르기와 크기로 안내해 드려요', force: true)
                     : null,
                 icon: const Icon(Icons.volume_up_rounded),
                 label: const Text('들어 보기'),
@@ -312,7 +350,8 @@ class _TextPreview extends StatelessWidget {
 //      ├─ _SectionTitle                '글자 크기 150%'
 //      ├─ _TextPreview                 '아메리카노 1잔 주세요' (고른 배율)
 //      ├─ Slider                       100% ~ 200%, 25%씩 (손을 뗄 때 저장)
-//      ├─ _SectionTitle '음성' › SwitchListTile 음성 안내 › ListTile 음성 속도 › Slider › 들어 보기
+//      ├─ _SectionTitle '음성' › SwitchListTile 음성 안내 › ListTile 음성 속도 › Slider
+//      │                         › ListTile 음성 크기 '60%' › Slider (20~100%, 놓으면 바로 들려줌) › 휴대폰 음량 안내 › 들어 보기
 //      ├─ _SectionTitle '보기' › SwitchListTile 고대비 · 큰 버튼
 //      └─ _SectionTitle '처음으로' › 처음 설정으로 · 처음부터 다시 (확인 대화상자)
 //
@@ -341,6 +380,7 @@ class _TextPreview extends StatelessWidget {
 // ├─ 프로퍼티
 // │  ├─ _draggingScale                움직이는 중인 글자 배율
 // │  ├─ _draggingRate                 움직이는 중인 음성 속도
+// │  ├─ _draggingVolume               움직이는 중인 음성 크기
 // │  └─ _tts                     ✅  쓸 음성 서비스 (게터)
 // └─ 메서드
 //    ├─ _save(next)              ✅  저장 (실패 알림)

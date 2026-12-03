@@ -38,6 +38,9 @@ class TtsService {
   /// 설정의 음성 속도 — 가장 빠르게.
   static const double maxRate = 1.5;
 
+  /// 설정의 음성 크기 — 기본값 (100% = 기기 미디어 음량 그대로).
+  static const double defaultVolume = 1.0;
+
   /// 기기 엔진의 '보통 속도' 값 (flutter_tts는 0.0~1.0, 안드로이드·iOS 모두 0.5가 보통).
   static const double _engineNormalRate = 0.5;
 
@@ -53,6 +56,9 @@ class TtsService {
   /// 설정의 음성 속도 (0.5 ~ 1.5, 1.0 = 보통).
   double _rate = defaultRate;
 
+  /// 설정의 음성 크기 (0.0 ~ 1.0, 기기 미디어 음량에 곱하는 비율).
+  double _volume = defaultVolume;
+
   /// 엔진을 쓸 수 있는지 (준비 중 오류가 나면 false → 이후 조용히 건너뜀).
   bool _available = true;
 
@@ -64,6 +70,9 @@ class TtsService {
 
   /// 설정의 음성 속도 (게터).
   double get rate => _rate;
+
+  /// 설정의 음성 크기 (게터).
+  double get volume => _volume;
 
   /// 엔진을 쓸 수 있는지 (게터).
   bool get available => _available;
@@ -87,6 +96,15 @@ class TtsService {
     // 이미 준비된 엔진이면 새 속도 적용 (아직이면 준비할 때 적용됨)
     if (_ready != null) {
       await _safely(() => _engine.setSpeechRate(engineRate(_rate)));
+    }
+  }
+
+  /// 음성 크기를 바꾼다 (0.0 ~ 1.0, 설정 '음성 크기'). 다음에 읽는 문장부터 적용된다.
+  Future<void> setVolume(double volume) async {
+    _volume = volume.clamp(0.0, 1.0); // 범위 밖이면 끝 값으로
+    // 이미 준비된 엔진이면 새 크기 적용 (아직이면 준비할 때 적용됨)
+    if (_ready != null) {
+      await _safely(() => _engine.setVolume(_volume));
     }
   }
 
@@ -133,6 +151,8 @@ class TtsService {
       await _engine.setLanguage(language);
       // 설정 속도 적용
       await _engine.setSpeechRate(engineRate(_rate));
+      // 설정 크기 적용
+      await _engine.setVolume(_volume);
     } catch (e) {
       // TTS 엔진이 없거나 막혀 있음 → 이후 조용히 건너뜀
       _available = false;
@@ -168,12 +188,12 @@ class TtsService {
 //   설정 속도 0.5 ~ 1.0(보통) ~ 1.5  →  엔진 속도 0.25 ~ 0.5(보통) ~ 0.75  (engineRate)
 //
 // [저장 상태]  (앱이 켜져 있는 동안만, 켜기·속도는 SettingsProvider가 저장 후 알려 줌)
-//   _enabled · _rate · _available · _lastText · _ready
+//   _enabled · _rate · _volume · _available · _lastText · _ready
 //
 // [쓰는 곳]
 //   lib/widgets/guide_bar.dart            단계 안내 자동 읽기 · 🔊 다시 듣기
-//   lib/providers/settings_provider.dart  음성 켜기·속도 설정을 반영
-//   lib/screens/settings_screen.dart      속도 미리 듣기
+//   lib/providers/settings_provider.dart  음성 켜기·속도·크기 설정을 반영
+//   lib/screens/settings_screen.dart      속도·크기 미리 듣기
 
 // ───────────────────────────── 멤버 정리 ─────────────────────────────
 //
@@ -184,21 +204,23 @@ class TtsService {
 // │  ├─ instance                      앱 전체가 같이 쓰는 서비스
 // │  ├─ language                      읽을 언어 ko-KR
 // │  ├─ minRate · defaultRate · maxRate  설정 속도 범위
+// │  ├─ defaultVolume                 설정 크기 기본 100%
 // │  ├─ _engineNormalRate             엔진 보통 속도 0.5
 // │  ├─ _tts                          음성 엔진
 // │  ├─ _ready                        준비 작업
-// │  ├─ _enabled · _rate              켜기·속도
+// │  ├─ _enabled · _rate · _volume    켜기·속도·크기
 // │  ├─ _available                    엔진 사용 가능 여부
 // │  ├─ _lastText                     마지막 문구
-// │  ├─ enabled · rate · available · lastText  ✅  상태 (게터)
+// │  ├─ enabled · rate · volume · available · lastText  ✅  상태 (게터)
 // │  └─ _engine                  ✅  엔진 만들기 (게터)
 // └─ 메서드
 //    ├─ engineRate(rate)         ✅  설정 속도 → 엔진 속도
 //    ├─ setEnabled(enabled)      ✅  켜기/끄기
 //    ├─ setRate(rate)            ✅  속도 바꾸기
+//    ├─ setVolume(volume)        ✅  크기 바꾸기
 //    ├─ speak(text, force)       ✅  문구 읽기
 //    ├─ stop()                   ✅  멈추기
 //    ├─ resetLast()              ✅  마지막 문구 잊기
 //    ├─ _ensureReady()           ✅  엔진 준비 (한 번)
-//    ├─ _prepare()               ✅  한국어·속도 설정
+//    ├─ _prepare()               ✅  한국어·속도·크기 설정
 //    └─ _safely(call)            ✅  오류 감싸기
