@@ -167,6 +167,9 @@ class SessionProvider extends ChangeNotifier {
   /// 세션 상태.
   SessionStatus _status = SessionStatus.idle;
 
+  /// 미션 없이 둘러보는 중인지 (매장만 있고 단계·채점 없음).
+  bool _browsing = false;
+
   /// 끝낸 단계 번호들 (옵션 단계는 순서가 바뀔 수 있어 집합으로).
   final Set<int> _done = {};
 
@@ -228,6 +231,9 @@ class SessionProvider extends ChangeNotifier {
 
   /// 연습 진행 중인지 (게터).
   bool get isRunning => _status == SessionStatus.running;
+
+  /// 미션 없이 둘러보는 중인지 (게터) — 이때 onAction은 모두 free, 안내창 대신 둘러보기 막대.
+  bool get isBrowsing => _browsing;
 
   /// 지금 단계 번호 (0부터, 다 끝나면 단계 수) — 아직 안 끝낸 첫 단계 (게터).
   int get stepIndex {
@@ -360,6 +366,7 @@ class SessionProvider extends ChangeNotifier {
     // 원래 미션 (미션 파일의 것, 못 찾으면 받은 미션 그대로 = 바꾸지 않음)
     final base = await _dataLoader.missionById(mission.id) ?? mission;
     // 값 채우기
+    _browsing = false; // 둘러보기였으면 끝
     _mission = mission;
     _mode = mode;
     _store = store;
@@ -388,8 +395,26 @@ class SessionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 세션을 비우고 시작 전으로 (홈으로 나갈 때).
+  /// 미션 없이 둘러보기 시작 — 매장만 정하고 단계·시간·채점 없이 (키오스크 화면이 매장 설정을 쓰도록).
+  /// 진행 중이 아니므로 onAction은 모두 free (누르는 대로 실행).
+  Future<void> browse(String storeId) async {
+    final store = await _dataLoader.loadStore(storeId); // 매장 읽기
+    _stopwatch
+      ..stop()
+      ..reset(); // 시간 재지 않음
+    _mission = null;
+    _mode = PracticeMode.learn; // 평소 배치 (실전의 반대 배치 아님)
+    _store = store;
+    _steps = const [];
+    _status = SessionStatus.idle;
+    _reset(); // 진행 상태 비우기
+    _browsing = true;
+    notifyListeners();
+  }
+
+  /// 세션을 비우고 시작 전으로 (홈으로 나갈 때·둘러보기를 끝낼 때).
   void clear() {
+    _browsing = false;
     _mission = null;
     _store = null;
     _steps = const [];
@@ -803,8 +828,10 @@ class SessionProvider extends ChangeNotifier {
 //   연습 모드 화면 → start(미션, 모드)
 //   ├─ 매장·단계 목록·원래 미션 읽기 → MissionVariator.adaptSteps(바뀐 주문이면 단계 맞춤)
 //   │  → _reset → running, 시간 재기 (기록만, 제한 없음)
+//   미션 고르기 '미션 없이 둘러보기' → browse(매장 ID)
+//   └─ 매장만 정함 (단계·시간·채점 없음, idle) → 키오스크 화면은 매장 설정을 쓰고 onAction은 free → 끝나면 clear
 //   화면 버튼 → KioskButton → onAction('menu:latte')
-//   ├─ 세션 밖                  → free (그대로 실행)
+//   ├─ 세션 밖 (둘러보기 포함)   → free (그대로 실행)
 //   ├─ 팝업이 떠 있음           → _answerPopup (팝업 답만 받음, 다른 행동은 waitPopup)
 //   ├─ _matchingStep 맞음       → _accept   correct  (옵션 단계는 순서 무관)
 //   │                              └─ _onWrongMenuOptions  잘못 고른 메뉴의 옵션·담기면 '뒤로' 카드 유지
@@ -824,6 +851,7 @@ class SessionProvider extends ChangeNotifier {
 //
 // [저장 상태]  (앱이 켜져 있는 동안만, 기록은 결과 화면이 RecordRepository로 저장)
 //   _mission·_store·_mode·_steps   지금 연습
+//   _browsing                      미션 없이 둘러보는 중
 //   _done · _mistakeSteps · _skipped  끝낸 단계 · 실수한 단계 · 건너뛴 단계 (번호 집합)
 //   _mistakeCounts                 실수 종류별 횟수
 //   _feedback · _hintVisible · _fixAction · _hintsUsed · _orderType · _pendingEvent · _shownEvents
@@ -835,6 +863,8 @@ class SessionProvider extends ChangeNotifier {
 //   lib/widgets/guide_bar.dart          currentStep·stepNumber·visibleHint·showHint·미션 카드
 //   lib/widgets/feedback_banner.dart    feedback·dismissFeedback
 //   lib/screens/level_screen.dart       start(미션, 모드)
+//   lib/screens/mission_select_screen.dart  browse(매장)·clear (미션 없이 둘러보기)
+//   lib/screens/kiosk/payment_screen.dart   isBrowsing (끝나면 결과 대신 미션 고르기로)
 //   lib/screens/kiosk/*                 store (실전 배치)·orderType
 //   lib/screens/result_screen.dart      mistakes·mistakeCounts·usedHint·elapsed·restart
 
@@ -866,6 +896,7 @@ class SessionProvider extends ChangeNotifier {
 // │  ├─ correctAnswers                    팝업별 올바른 답
 // │  ├─ _scenarioLoader · _dataLoader · _random   바깥 도구
 // │  ├─ _mission · _store · _mode · _steps · _status   세션 값
+// │  ├─ _browsing                      둘러보는 중
 // │  ├─ _done · _mistakeSteps · _mistakeCounts         진행·실수
 // │  ├─ _skipped                      건너뛴 단계
 // │  ├─ _feedback · _hintVisible · _hintsUsed          카드·힌트
@@ -875,6 +906,7 @@ class SessionProvider extends ChangeNotifier {
 // │  ├─ mission · mode · steps · status   ✅  세션 값 (게터)
 // │  ├─ store                    ✅  실전이면 반대 배치 매장 (게터)
 // │  ├─ isRunning                ✅  진행 중 여부 (게터)
+// │  ├─ isBrowsing               ✅  둘러보는 중인지 (게터)
 // │  ├─ stepIndex · currentStep  ✅  지금 단계 (게터)
 // │  ├─ stepNumber · totalSteps  ✅  단계 번호·수 (게터)
 // │  ├─ mistakes · mistakeCounts ✅  실수 횟수·종류별 (게터)
@@ -892,7 +924,8 @@ class SessionProvider extends ChangeNotifier {
 //    ├─ start(mission, mode)     ✅  세션 시작 (바뀐 주문이면 단계 맞춤)
 //    ├─ restart()                ✅  다시 하기
 //    ├─ finish()                 ✅  세션 끝
-//    ├─ clear()                  ✅  세션 비우기
+//    ├─ browse(storeId)          ✅  미션 없이 둘러보기 시작
+//    ├─ clear()                  ✅  세션 비우기 (둘러보기 끝)
 //    ├─ onAction(action)         ✅  행동 판단
 //    ├─ showHint()               ✅  힌트 보기
 //    ├─ dismissFeedback()        ✅  카드 닫기

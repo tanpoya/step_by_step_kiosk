@@ -6,6 +6,7 @@
 // 주요 구성
 //   - GuideBar  : 단계가 바뀌면 다시 그리고 음성으로 읽음 (같은 문장은 되풀이하지 않음)
 //   - _HintBox  : 연습 모드 힌트 상자
+//   - _BrowseBar : 미션 없이 둘러볼 때 '둘러보는 중 · 채점하지 않아요' + [끝내기]
 //
 // 담당     : 임재혁 (안내 · 미션 · 기록 시스템)
 // 구현 순서 : 13 / 42  ·  1주차 (11/16~11/22)
@@ -20,6 +21,8 @@ import 'package:flutter/material.dart';
 // context.watch·ProviderNotFoundException (세션 상태 읽기)
 import 'package:provider/provider.dart';
 
+// 라우트 이름 상수 (둘러보기 끝 → 미션 고르기)
+import '../app/app_routes.dart';
 // 앱 테마 상수 (여백·모서리)
 import '../app/app_theme.dart';
 // 팝업 종류 (MissionEvent)
@@ -83,6 +86,8 @@ class _GuideBarState extends State<GuideBar> {
     } on ProviderNotFoundException {
       return const SizedBox.shrink();
     }
+    // 미션 없이 둘러보는 중이면 둘러보기 막대만
+    if (session.isBrowsing) return const _BrowseBar();
     // 진행 중이 아니면 그리지 않음
     if (!session.isRunning) return const SizedBox.shrink();
     // 돌발 팝업이 떠 있으면 팝업 카드가 안내창 자리를 차지 (모든 모드, p.12-C)
@@ -485,11 +490,60 @@ class _MissionCard extends StatelessWidget {
   }
 }
 
+/// 둘러보기 막대 — 미션 없이 둘러볼 때 안내창 자리에 '둘러보는 중' 글자와 [끝내기] (StatelessWidget).
+class _BrowseBar extends StatelessWidget {
+  /// 둘러보기 막대를 만든다.
+  const _BrowseBar();
+
+  /// [끝내기] — 키오스크 화면을 모두 닫고 미션 고르기 화면으로 (미션 고르기가 세션을 비움).
+  static void exit(BuildContext context) {
+    Navigator.of(context).popUntil(ModalRoute.withName(AppRoutes.mission));
+  }
+
+  /// 그리기 — 연한 색 막대 안에 아이콘·글자(글자가 크면 여러 줄)·끝내기 버튼.
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 4), // 화면 가장자리 여백
+      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6), // 막대 안쪽 여백
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer, // 안내창(파랑)과 다른 연한 색
+        borderRadius: BorderRadius.circular(AppTheme.radius),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.explore_rounded, color: scheme.onSecondaryContainer),
+          const SizedBox(width: 10),
+          // 둘러보기 안내 (넘치면 다음 줄로)
+          Expanded(
+            child: Text(
+              '둘러보는 중이에요 · 미션도 채점도 없어요',
+              style: textTheme.titleSmall?.copyWith(
+                color: scheme.onSecondaryContainer,
+              ),
+            ),
+          ),
+          // 끝내기 (48dp 이상)
+          TextButton(
+            onPressed: () => exit(context),
+            style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+            child: const Text('끝내기'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ───────────────────────────── 파일 구조 ─────────────────────────────
 //
 // [import]
 //   package:flutter/material.dart     Container·IconButton·TextButton 등
 //   package:provider/provider.dart    context.watch<SessionProvider>
+//   ../app/app_routes.dart            /mission (둘러보기 끝)
 //   ../app/app_theme.dart             radius
 //   ../models/mission.dart            MissionEvent (팝업 종류)
 //   ../providers/session_provider.dart  지금 단계·힌트·팝업·미션
@@ -499,6 +553,7 @@ class _MissionCard extends StatelessWidget {
 //
 // [위젯 트리 (build)]
 //   GuideBar
+//   ├─ (둘러보는 중) _BrowseBar   Container (연한 색) › Row › 🧭 · '둘러보는 중이에요 · 미션도 채점도 없어요' · [끝내기]
 //   ├─ (세션 없음·진행 중 아님) SizedBox.shrink
 //   ├─ [팝업이 떠 있음 · 모든 모드] _EventPopup   최대 높이 60%
 //   │  └─ Container (흰 알림창·굵은 파란 테두리) › Column
@@ -528,6 +583,7 @@ class _MissionCard extends StatelessWidget {
 //   (같은 문구는 되풀이하지 않음, 🔊는 force로 다시 읽기)
 //   돌발 팝업 → _EventPopup 답 버튼 → KioskButton → onAction('popup:point=skip')
 //   → 올바른 답이면 엔진이 팝업을 닫고 원래 안내창으로 (배우기는 대처법 읽기·올바른 답 강조)
+//   둘러보는 중 [끝내기] → popUntil(/mission) — 미션 고르기 화면이 세션을 비움
 //
 // [쓰는 곳]
 //   lib/screens/kiosk/kiosk_start_screen.dart · menu_screen.dart · option_screen.dart
@@ -579,3 +635,8 @@ class _MissionCard extends StatelessWidget {
 // │  └─ session                       세션
 // └─ 메서드
 //    └─ build()                  ✅  미션 문장·확인 목록
+//
+// _BrowseBar  둘러보기 막대 (StatelessWidget)
+// └─ 메서드
+//    ├─ exit(context)            ✅  미션 고르기로 돌아가기 (static)
+//    └─ build()                  ✅  아이콘·안내·끝내기

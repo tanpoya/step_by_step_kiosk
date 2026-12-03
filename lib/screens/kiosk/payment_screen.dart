@@ -132,7 +132,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
   }
 
   /// 주문번호 [확인] — 결과 화면으로 (뒤로 가면 홈, 결제 화면으로는 돌아오지 않음).
+  /// 미션 없이 둘러보는 중이면 채점이 없으니 키오스크 화면을 닫고 미션 고르기로.
   void _finish() {
+    if (context.read<SessionProvider>().isBrowsing) {
+      Navigator.of(context).popUntil(ModalRoute.withName(AppRoutes.mission));
+      return;
+    }
     Navigator.of(context).pushNamedAndRemoveUntil(
       AppRoutes.result,
       ModalRoute.withName(AppRoutes.home), // 홈 위의 연습 화면들은 모두 닫음
@@ -591,6 +596,7 @@ class _OrderDone extends StatelessWidget {
 //   choose → (setPayment) waitCard | waitBarcode → paying → receipt → (setReceipt) done
 //   '다른 결제 방법' → choose (실수 아님)
 //   [확인] → /result (홈 위의 연습 화면은 모두 닫음, 뒤로 가면 홈)
+//   (미션 없이 둘러보는 중) 주문번호 [확인] → popUntil(/mission) — 결과·기록 없음
 //
 // [쓰는 곳]
 //   lib/app/app_routes.dart   AppRoutes.kioskPayment → PaymentScreen
@@ -620,7 +626,7 @@ class _OrderDone extends StatelessWidget {
 //    ├─ _backToChoose()          ✅  수단 다시 고르기
 //    ├─ _pay()                   ✅  결제 중 → 영수증
 //    ├─ _chooseReceipt(receipt)  ✅  영수증 저장·완료로
-//    ├─ _finish()                ✅  결과 화면으로
+//    ├─ _finish()                ✅  결과 화면으로 (둘러보기면 미션 고르기로)
 //    └─ build()                  ✅  안내창·단계별 내용
 //
 // _PhaseTitle  단계 제목 (StatelessWidget)

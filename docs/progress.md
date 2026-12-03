@@ -13,7 +13,7 @@
 - 원본 코드는 참고만 하고 **새로 구현**, 구현 순서는 `docs/implementation_plan.md`의 1~42
 - **1주차 파일 1~18 구현 완료** — 필요한 파일이 없는 부분은 비워 둠 (`docs/pending_work.md`)
 - `main.dart` 연결 완료(Settings·Session·Cart Provider, 설정 테마·글자 배율·라우트) — **앱 안에서 시작 → 홈 → 미션 → 연습 모드 → 키오스크 → 결제 → 결과 → 기록까지 이어짐**, 13개 라우트 모두 실제 화면
-- **파일 42개 모두 구현 완료** — `flutter analyze` 0개, `flutter test` 77개 통과
+- **파일 42개 모두 구현 완료** — `flutter analyze` 0개, `flutter test` 78개 통과
 - 홈 오늘의 미션 카드 구현 (48단계)
 - 미션 28개(카페·버거 쉬움·보통·어려움 3개씩, 병원·주민센터 2·2·1개), 미션 고르기는 난이도 → 미션 두 단계 (60단계)
 - 에뮬레이터에서 시작 → 홈 → 미션 → 배우기 → 키오스크 → 결제 → 결과 → 공유 → 기록 흐름 확인 (49단계)
@@ -809,3 +809,15 @@
 - `lib/screens/kiosk/menu_screen.dart`: 사진이 틀을 꽉 채우게 (`BoxFit.contain` → `cover`, 넘치는 가장자리는 잘라냄), 사이드형은 둥근 모서리로 자름
 - `lib/models/menu_item.dart`(주석 예시 경로) · `docs/ai_context.md` · `docs/pending_work.md`(메뉴 그림 ✅) 갱신
 - 확인: `flutter analyze` 0개 → `flutter test` 77개 통과 → 에뮬레이터 카페 탭형(커피·음료)·버거 사이드형·옵션 화면에 사진 표시, 오류 로그 없음
+
+### 63. 미션 없이 둘러보기 (2026-12-04)
+
+- 요청: 미션 말고도 키오스크를 그냥 둘러볼 수 있는 버튼 추가·구현
+- `lib/screens/mission_select_screen.dart`: 난이도 카드 아래 '미션 없이 둘러보기' 카드(`_BrowseCard`, '차근 카페 키오스크를 마음대로 눌러 봐요. 채점하지 않아요')
+  - 누르면 장바구니 비우기 → `SessionProvider.browse(매장)` → 키오스크 시작 화면, 돌아오면(끝내기·주문 완료·뒤로) 세션 비우기
+- `lib/providers/session_provider.dart`: `browse(storeId)`·`isBrowsing` — 매장만 정하고 단계·시간·채점 없음(진행 중 아님 → `onAction`은 모두 free). 매장 설정(병원 본인 확인·결제 없음, 주민센터 결제 전 본인 확인, 글자·단위)이 그대로 쓰이게 세션에 매장을 둠. `start`·`clear`는 둘러보기를 끝냄
+- `lib/widgets/guide_bar.dart`: 둘러보는 중이면 안내창 자리에 `_BrowseBar` — '둘러보는 중이에요 · 미션도 채점도 없어요' + [끝내기](미션 고르기로)
+- `lib/screens/kiosk/payment_screen.dart`: 둘러보는 중이면 주문번호·대기 번호 [확인] → 결과 화면 대신 미션 고르기로 (기록 없음)
+- 테스트: 세션 '미션 없이 둘러보기' 1개 (매장만 정함·모든 행동 free·실수 0·clear·미션 시작하면 둘러보기 끝) → 78개
+- `docs/ai_context.md`: 둘러보기 규칙 한 줄
+- 확인: `dart format` → `flutter analyze` 0개 → `flutter test` 78개 통과 → 에뮬레이터 병원 둘러보기(처음 왔어요 → 아무 생년월일 → 가정의학과·진료 받기 → 접수하기 → 대기 번호 확인 → 미션 고르기로), 카페 둘러보기 중 [끝내기] → 미션 고르기, 이어서 미션 배우기를 시작하면 안내창이 평소대로

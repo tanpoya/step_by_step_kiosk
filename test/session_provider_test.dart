@@ -505,6 +505,39 @@ void main() {
       expect(s.mistakes, 0);
     });
   });
+
+  group('미션 없이 둘러보기', () {
+    test('browse: 매장만 정하고 모든 행동 free · 시작하면 둘러보기 끝 · clear', () async {
+      // 둘러보기 시작 (병원 — 매장 설정을 화면이 쓰는지)
+      final s = SessionProvider(random: FixedRandom(popups: false));
+      await s.browse('hospital');
+      expect(s.isBrowsing, isTrue);
+      expect(s.isRunning, isFalse); // 진행 중 아님 (안내·채점 없음)
+      expect(s.store?.id, 'hospital'); // 화면이 쓸 매장
+      expect(s.store?.kiosk.payment, isFalse); // 병원 설정 그대로
+      expect(s.mission, isNull);
+      // 어떤 행동이든 그대로 실행, 실수 기록 없음
+      for (final a in [
+        'start:first',
+        'id:number=123456',
+        'menu:ortho',
+        'cart:pay',
+      ]) {
+        expect(s.onAction(a), ActionResult.free);
+      }
+      expect(s.mistakes, 0);
+      // 둘러보기 끝
+      s.clear();
+      expect(s.isBrowsing, isFalse);
+      expect(s.store, isNull);
+      // 둘러본 뒤 미션을 시작하면 둘러보기가 아님
+      await s.browse('cafe');
+      final mission = (await DataLoader.instance.missionById('cafe_m1'))!;
+      await s.start(mission, PracticeMode.learn);
+      expect(s.isBrowsing, isFalse);
+      expect(s.isRunning, isTrue);
+    });
+  });
 }
 
 // ───────────────────────────── 파일 구조 ─────────────────────────────
@@ -526,7 +559,8 @@ void main() {
 //   ├─ group 틀린 채로 진행한 뒤  포장 실수 뒤 맞는 메뉴 · 건너뛴 단계 고치기 · 다른 메뉴 빼고 다시 담기
 //                              · 다른 메뉴의 옵션에서도 '뒤로' 카드 유지 · 포장 실수 뒤 옵션은 카드 없음
 //   ├─ group 화면 이동 단계 건너뛰기  메뉴 더 담기 대신 뒤로 가기(모드 3개) · 이동 단계가 아니면 그대로 막힘
-//   └─ group 병원 접수·무인민원발급기 본인 확인  다른 생년월일 = 실수 · 배우기는 막음 · 주민번호 → 지문 → 결제
+//   ├─ group 병원 접수·무인민원발급기 본인 확인  다른 생년월일 = 실수 · 배우기는 막음 · 주민번호 → 지문 → 결제
+//   └─ group 미션 없이 둘러보기  매장만 정함·모든 행동 free·실수 없음 · clear · 미션 시작하면 둘러보기 끝
 //   ('제한 시간' 테스트는 기준이 바뀌어 '시간 제한 없음' 테스트로 바꿈 — p.13-2)
 //
 // [쓰는 곳]
@@ -547,4 +581,4 @@ void main() {
 // (최상위 함수)
 // ├─ startSession(missionId, mode, popups)  ✅  세션 시작
 // ├─ pressCorrect(s)             ✅  정답(또는 팝업 올바른 답) 누르기
-// └─ main()                      ✅  테스트 32개 (그룹 8개)
+// └─ main()                      ✅  테스트 33개 (그룹 9개)
