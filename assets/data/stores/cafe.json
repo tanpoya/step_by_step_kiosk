@@ -18,7 +18,9 @@
             "size",
             "shot",
             "syrup"
-          ]
+          ],
+          "desc": "HOT / ICE",
+          "best": true
         },
         {
           "id": "latte",
@@ -31,7 +33,9 @@
             "shot",
             "milk",
             "syrup"
-          ]
+          ],
+          "desc": "우유 변경 가능",
+          "best": true
         },
         {
           "id": "vanilla_latte",
@@ -43,7 +47,8 @@
             "size",
             "shot",
             "milk"
-          ]
+          ],
+          "desc": "달콤한 바닐라"
         },
         {
           "id": "cappuccino",
@@ -56,7 +61,8 @@
             "shot",
             "milk",
             "syrup"
-          ]
+          ],
+          "desc": "풍성한 우유 거품"
         }
       ]
     },
@@ -72,7 +78,8 @@
           "options": [
             "size"
           ],
-          "description": "얼음이 들어간 차가운 음료"
+          "description": "얼음이 들어간 차가운 음료",
+          "desc": "상큼한 레몬"
         },
         {
           "id": "strawberry_latte",
@@ -83,7 +90,9 @@
             "size",
             "milk"
           ],
-          "description": "얼음이 들어간 차가운 음료"
+          "description": "얼음이 들어간 차가운 음료",
+          "desc": "딸기 + 우유",
+          "best": true
         },
         {
           "id": "green_tea",
@@ -93,7 +102,8 @@
           "options": [
             "temp",
             "size"
-          ]
+          ],
+          "desc": "HOT / ICE"
         }
       ]
     },
@@ -106,21 +116,25 @@
           "name": "치즈케이크",
           "price": 4500,
           "image": "assets/images/menu/cafe_cheesecake.png",
-          "options": []
+          "options": [],
+          "desc": "진한 치즈 맛",
+          "best": true
         },
         {
           "id": "croissant",
           "name": "크루아상",
           "price": 3200,
           "image": "assets/images/menu/cafe_croissant.png",
-          "options": []
+          "options": [],
+          "desc": "버터 향 가득"
         },
         {
           "id": "cookie",
           "name": "초코쿠키",
           "price": 2000,
           "image": "assets/images/menu/cafe_cookie.png",
-          "options": []
+          "options": [],
+          "desc": "초코칩 듬뿍"
         }
       ]
     }

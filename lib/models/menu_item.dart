@@ -33,6 +33,8 @@ class MenuItem {
     required this.price,
     this.image = '',
     this.optionGroupIds = const [],
+    this.description = '',
+    this.best = false,
   });
 
   /// JSON 한 칸 → 메뉴.
@@ -51,6 +53,8 @@ class MenuItem {
       optionGroupIds: rawOptions
           .map((e) => e.toString())
           .toList(growable: false),
+      description: json['desc'] as String? ?? '', // 이름 아래 짧은 설명 (없으면 빈 글자)
+      best: json['best'] == true, // 인기 메뉴 표시 (없으면 false)
     );
   }
 
@@ -68,6 +72,12 @@ class MenuItem {
 
   /// 이 메뉴의 옵션 그룹 ID 목록 — 옵션 화면에 이 순서대로 줄이 생긴다 (예: ['temp', 'size', 'shot']).
   final List<String> optionGroupIds;
+
+  /// 메뉴 칸에서 이름 아래 흐리게 보일 짧은 설명 (예: 'HOT / ICE'). 없으면 빈 글자.
+  final String description;
+
+  /// 인기 메뉴인지 — 메뉴 칸 그림 위에 'BEST' 배지 (실제 키오스크의 추천 표시).
+  final bool best;
 
   /// 고를 옵션이 있는지. 없으면 옵션 화면에서 '담기'만 누른다 (예: 치즈케이크·콜라) (게터).
   bool get hasOptions => optionGroupIds.isNotEmpty;
@@ -102,7 +112,9 @@ class MenuItem {
 //     "name": "카페라떼",
 //     "price": 3500,
 //     "image": "assets/images/menu/cafe_latte.png",
-//     "options": ["temp", "size", "shot"]              ← optionGroups의 키 (빈 목록이면 옵션 없음)
+//     "options": ["temp", "size", "shot"],             ← optionGroups의 키 (빈 목록이면 옵션 없음)
+//     "desc": "우유 변경 가능",                          ← (선택) 이름 아래 짧은 설명
+//     "best": true                                     ← (선택) 'BEST' 배지
 //   }
 //   버거: "options": ["set", "drink", "side", "request"]   사이드·음료 메뉴: []
 //
@@ -134,6 +146,8 @@ class MenuItem {
 // │  ├─ price                         기본 가격
 // │  ├─ image                         그림 경로
 // │  ├─ optionGroupIds                옵션 그룹 ID 목록
+// │  ├─ description                   짧은 설명
+// │  ├─ best                          인기 메뉴 표시
 // │  ├─ hasOptions               ✅  옵션 유무 (게터)
 // │  ├─ hasImage                 ✅  그림 경로 유무 (게터)
 // │  └─ priceText                ✅  가격 글자 (게터)

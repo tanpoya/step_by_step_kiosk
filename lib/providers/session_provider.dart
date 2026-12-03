@@ -168,6 +168,10 @@ class SessionProvider extends ChangeNotifier {
   /// 실수한 단계 번호들 (실수는 단계마다 최대 1번).
   final Set<int> _mistakeSteps = {};
 
+  /// 틀린 채로 진행해서 건너뛴 단계 번호들 (연습·실전). [_done]에도 들어 있고,
+  /// 나중에 그 단계의 정답을 누르면(뒤로 가서 고치기) 여기서 빠진다.
+  final Set<int> _skipped = {};
+
   /// 실수 종류별 횟수.
   final Map<MistakeKind, int> _mistakeCounts = {};
 
@@ -400,6 +404,15 @@ class SessionProvider extends ChangeNotifier {
     final matched = _matchingStep(action);
     if (matched != null) return _accept(matched, action);
 
+    // 이미 끝낸 단계와 같은 행동 (뒤로 가서 다시 고르기·건너뛴 단계 고치기) → 실수 아님
+    final redone = _matchingDoneStep(action);
+    if (redone != null) return _redo(redone, action);
+
+    // 연습·실전: 지금 단계를 틀린 채로 진행한 뒤 다음 단계를 맞게 하면 그 단계로 넘어감
+    // (예: '포장'을 잘못 누르고 그대로 '아메리카노' → 메뉴 실수로 보지 않음)
+    final ahead = _matchingAheadStep(action);
+    if (ahead != null) return _skipTo(ahead, action);
+
     // 실수가 아닌 행동인지
     if (_isNeutral(action)) {
       // 빛내던 고치는 행동을 했으면 빛내기 끄기
@@ -435,6 +448,7 @@ class SessionProvider extends ChangeNotifier {
   void _reset() {
     _done.clear();
     _mistakeSteps.clear();
+    _skipped.clear();
     _mistakeCounts.clear();
     _feedback = null;
     _hintVisible = false;
@@ -460,6 +474,56 @@ class SessionProvider extends ChangeNotifier {
       if (!_done.contains(j) && _steps[j].matches(action)) return j;
     }
     return null;
+  }
+
+  /// 이미 끝낸 단계 중 이 행동과 맞는 단계 번호 (없으면 null).
+  /// '수량 +'는 다시 누르면 수량이 늘어나므로 제외 (수량 실수로 판단).
+  int? _matchingDoneStep(String action) {
+    // 수량 더하기는 다시 하면 주문이 바뀜
+    if (StepDef.typeOf(action) == 'cart' &&
+        StepDef.valueOf(action).startsWith('inc=')) {
+      return null;
+    }
+    // 끝낸 단계 중 같은 행동
+    for (final j in _done) {
+      if (_steps[j].matches(action)) return j;
+    }
+    return null;
+  }
+
+  /// 끝낸 단계를 다시 함 — 실수 아님. 건너뛴 단계였으면 고친 것이라 카드·빛내기를 끔.
+  ActionResult _redo(int index, String action) {
+    // 건너뛴 단계를 이제 맞게 고침
+    if (_skipped.remove(index)) {
+      _feedback = null; // 고쳤으니 카드 닫기
+      _fixAction = null; // 빛내기 끄기
+    }
+    // 매장/포장을 다시 골랐으면 기억도 바꿈
+    if (StepDef.typeOf(action) == 'start') _orderType = StepDef.valueOf(action);
+    notifyListeners();
+    return ActionResult.neutral;
+  }
+
+  /// 연습·실전에서 지금 단계를 틀린 채로 진행했을 때, 이 행동과 맞는 뒤쪽 단계 번호 (없으면 null).
+  /// 배우기는 틀린 행동을 막으므로 건너뛸 일이 없고, 지금 단계에서 틀린 적이 없으면 순서대로만 받는다.
+  int? _matchingAheadStep(String action) {
+    if (_mode.blocksWrong) return null; // 배우기
+    final i = stepIndex;
+    if (!_mistakeSteps.contains(i)) return null; // 지금 단계는 아직 틀린 적 없음
+    // 뒤쪽의 안 끝낸 단계 중 처음 맞는 것
+    for (var j = i + 1; j < _steps.length; j++) {
+      if (!_done.contains(j) && _steps[j].matches(action)) return j;
+    }
+    return null;
+  }
+
+  /// 앞의 안 끝낸 단계들을 '건너뜀'으로 표시하고 [index] 단계를 정답 처리한다.
+  /// 건너뛴 단계의 실수는 이미 1번 기록되어 있고, 결과는 채점기가 실제 주문으로 판단한다.
+  ActionResult _skipTo(int index, String action) {
+    for (var k = stepIndex; k < index; k++) {
+      if (_done.add(k)) _skipped.add(k); // 끝낸 것으로 두되 건너뜀 표시
+    }
+    return _accept(index, action);
   }
 
   /// 실수가 아닌 행동인지 (p.13-3 '실수 아님').
@@ -694,6 +758,8 @@ class SessionProvider extends ChangeNotifier {
 //   ├─ _matchingStep 맞음       → _accept   correct  (옵션 단계는 순서 무관)
 //   │                              └─ _maybeRaiseEvent  품절(매장/포장 뒤)·세트 권유('단품' 뒤)·포인트('결제하기' 뒤)
 //   │                              └─ 마지막 단계면 finish
+//   ├─ _matchingDoneStep 맞음   → _redo     neutral  (끝낸 단계 다시 하기·건너뛴 단계 고치기, '수량 +'는 제외)
+//   ├─ _matchingAheadStep 맞음  → _skipTo   correct  (연습·실전: 지금 단계를 틀린 채 진행 → 앞 단계는 건너뜀 표시)
 //   ├─ _isNeutral               → neutral  (탭·✕·수량 −·메뉴 더 담기·맞는 옵션 다시 누르기)
 //   └─ 그 밖                    → _reject  실수 기록(단계마다 1번)·'괜찮아요' 문구
 //                                    배우기 wrongBlocked / 연습·실전 wrongAllowed
@@ -705,7 +771,7 @@ class SessionProvider extends ChangeNotifier {
 //
 // [저장 상태]  (앱이 켜져 있는 동안만, 기록은 결과 화면이 RecordRepository로 저장)
 //   _mission·_store·_mode·_steps   지금 연습
-//   _done · _mistakeSteps          끝낸 단계 · 실수한 단계 (번호 집합)
+//   _done · _mistakeSteps · _skipped  끝낸 단계 · 실수한 단계 · 건너뛴 단계 (번호 집합)
 //   _mistakeCounts                 실수 종류별 횟수
 //   _feedback · _hintVisible · _fixAction · _hintsUsed · _orderType · _pendingEvent · _shownEvents
 //   _stopwatch                     걸린 시간
@@ -747,6 +813,7 @@ class SessionProvider extends ChangeNotifier {
 // │  ├─ _scenarioLoader · _dataLoader · _random   바깥 도구
 // │  ├─ _mission · _store · _mode · _steps · _status   세션 값
 // │  ├─ _done · _mistakeSteps · _mistakeCounts         진행·실수
+// │  ├─ _skipped                      건너뛴 단계
 // │  ├─ _feedback · _hintVisible · _hintsUsed          카드·힌트
 // │  ├─ _fixAction                    연습: 빛낼 고치는 행동
 // │  ├─ _orderType · _pendingEvent · _shownEvents      주문 방식·팝업
@@ -777,6 +844,10 @@ class SessionProvider extends ChangeNotifier {
 //    ├─ dismissFeedback()        ✅  카드 닫기
 //    ├─ _reset()                 ✅  진행 상태 비우기
 //    ├─ _matchingStep(action)    ✅  맞는 단계 찾기
+//    ├─ _matchingDoneStep(action)  ✅  끝낸 단계 중 맞는 것
+//    ├─ _redo(index, action)     ✅  끝낸 단계 다시 하기·건너뛴 단계 고치기
+//    ├─ _matchingAheadStep(action)  ✅  틀린 채 진행 뒤 맞는 뒤쪽 단계
+//    ├─ _skipTo(index, action)   ✅  앞 단계 건너뜀 표시 + 정답 처리
 //    ├─ _isNeutral(action)       ✅  실수 아님 판단
 //    ├─ _accept(index, action)   ✅  정답 처리
 //    ├─ _reject(action)          ✅  틀림 처리
