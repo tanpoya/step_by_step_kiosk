@@ -39,7 +39,7 @@ class MenuItem {
 
   /// JSON 한 칸 → 메뉴.
   /// 예: {"id": "latte", "name": "카페라떼", "price": 3500,
-  ///      "image": "assets/images/menu/cafe_latte.png", "options": ["temp", "size", "shot"]}
+  ///      "image": "assets/images/menu/cafe_latte.jpg", "options": ["temp", "size", "shot"]}
   factory MenuItem.fromJson(Map<String, dynamic> json) {
     // 옵션 그룹 ID 목록 (없으면 빈 목록 = 옵션 없는 메뉴)
     final rawOptions = json['options'] as List<dynamic>? ?? const [];
@@ -111,7 +111,7 @@ class MenuItem {
 //     "id": "latte",                                   ← onAction 'menu:latte'
 //     "name": "카페라떼",
 //     "price": 3500,
-//     "image": "assets/images/menu/cafe_latte.png",
+//     "image": "assets/images/menu/cafe_latte.jpg",
 //     "options": ["temp", "size", "shot"],             ← optionGroups의 키 (빈 목록이면 옵션 없음)
 //     "desc": "우유 변경 가능",                          ← (선택) 이름 아래 짧은 설명
 //     "best": true                                     ← (선택) 'BEST' 배지

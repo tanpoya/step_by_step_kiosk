@@ -6,7 +6,7 @@
 
 ## 현재 상태 요약
 
-- `assets/data/` JSON은 내용 있음, 메뉴 PNG는 0바이트
+- `assets/data/` JSON은 내용 있음, 카페·버거 메뉴 사진 50장(위키미디어 공용, 62단계) — 병원·주민센터는 아이콘
 - 작업 규칙·설계 문서: `CLAUDE.md`, `docs/ai_context.md`, `docs/implementation_plan.md`
 - `pubspec.yaml` 패키지(share_plus·intl 포함)·assets 등록 완료
 - 매장·미션·시나리오 JSON 피드백 반영 완료 (`layout`, 버거 요청사항, events, 결제 방식·영수증, 별점/실전 시간 기준, 버거 어려움 미션)
@@ -797,3 +797,15 @@
 - `lib/screens/level_screen.dart`: 처음 하는 미션은 고른 카드 그대로, 기록이 있는(해 본) 미션만 주문을 바꿈 (`RecordRepository.loadAll`로 확인)
   - 안내 문구: 그대로면 '다시 할 때는 주문 내용이 조금씩 바뀌어요', 바꿨으면 '해 본 미션이라 이번에는 주문 내용을 조금 바꿨어요' (`_varied` 게터)
 - 확인: `dart format` → `flutter analyze` 0개 → `flutter test` 77개 통과 → 에뮬레이터 병원 쉬움에서 미션을 번갈아 골라도 처음 하는 정형외과 미션은 카드 그대로, 해 본 내과 미션만 바뀐 주문, 오류 로그 없음
+
+### 62. 메뉴 사진 넣기 — 실제 키오스크처럼 (2026-12-04)
+
+- 요청: 실제 키오스크처럼 웹에서 사진을 찾아 넣기
+- 사진 출처: 위키미디어 공용(Wikimedia Commons)에서 자유 라이선스(CC0·퍼블릭 도메인·CC BY·CC BY-SA)만 골라 메뉴마다 후보 4~8장을 받고, 한 장씩 보고 고름 — 브랜드 로고(프랜차이즈 컵·포장지·병)가 보이는 사진과 술처럼 보이는 사진은 뺌
+- `assets/images/menu/`: 카페 26장 · 버거 24장을 `{storeId}_{menuId}.jpg`로 (긴 변 480px, 모두 1.7MB), 같은 이름의 빈 `.png`는 지움
+  - 병원·주민센터 19개는 진료과·서류라 사진 대신 지금의 종류별 아이콘 그대로 (실제 병원·민원 키오스크도 글자·아이콘)
+- `assets/data/stores/cafe.json`·`burger.json`: 그림 경로 `.png` → `.jpg`
+- 새 문서 `docs/image_credits.md`: 사진 50장의 원본·작성자·라이선스 (CC BY·CC BY-SA는 출처 표기 필요)
+- `lib/screens/kiosk/menu_screen.dart`: 사진이 틀을 꽉 채우게 (`BoxFit.contain` → `cover`, 넘치는 가장자리는 잘라냄), 사이드형은 둥근 모서리로 자름
+- `lib/models/menu_item.dart`(주석 예시 경로) · `docs/ai_context.md` · `docs/pending_work.md`(메뉴 그림 ✅) 갱신
+- 확인: `flutter analyze` 0개 → `flutter test` 77개 통과 → 에뮬레이터 카페 탭형(커피·음료)·버거 사이드형·옵션 화면에 사진 표시, 오류 로그 없음
