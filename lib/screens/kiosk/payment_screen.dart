@@ -9,6 +9,8 @@
 //   - _CardSlot     : 카드 단말기 + 실제 카드 모양 버튼 — 누르면 카드가 투입구로 쑥 들어가는 애니메이션
 //   - _CardArt      : 세로 신용카드 그림 (IC칩·비접촉 표시·가린 번호)
 //   - _CardReader   : 카드 단말기 (투입구·불빛)
+//   - _BarcodeWait  : 바코드 읽는 곳 + 휴대폰 버튼 — 누르면 휴대폰이 읽는 곳에 닿고 빨간 빛줄이 훑은 뒤 '삑'
+//   - _PhoneArt     : 결제 앱 바코드 화면이 뜬 휴대폰 그림 · _BarcodeReader : 바코드 읽는 곳 (유리창·불빛)
 //
 // 담당     : 이진우 (키오스크 연습 화면 · 앱 구조)
 // 구현 순서 : 24 / 42  ·  2주차 (11/23~11/29)
@@ -164,10 +166,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
       ),
       PaymentPhase.waitCard => _CardSlot(onInsert: _pay, onBack: _backToChoose),
       PaymentPhase.waitBarcode => _BarcodeWait(
+        total: total,
         onScan: _pay,
         onBack: _backToChoose,
       ),
-      PaymentPhase.paying => _Paying(card: _method == PaymentMethod.card),
+      PaymentPhase.paying => _Paying(
+        card: _method == PaymentMethod.card,
+        barcode: _method == PaymentMethod.barcode,
+        total: total,
+      ),
       PaymentPhase.receipt => _ReceiptChoice(onChoose: _chooseReceipt),
       PaymentPhase.done => _OrderDone(
         number: _orderNumber,
@@ -683,78 +690,453 @@ class _Chip extends StatelessWidget {
   }
 }
 
-/// 바코드·QR 기다림 — 휴대폰 화면 그림 버튼 (StatelessWidget, p.12-D).
-class _BarcodeWait extends StatelessWidget {
+/// 바코드·QR 기다림 — 바코드 읽는 곳 아래에 결제 앱 화면이 뜬 휴대폰 버튼 (StatefulWidget, p.12-D).
+/// 기다리는 동안 휴대폰이 읽는 곳 쪽으로 살짝 들썩이고, 누르면 읽는 곳에 닿은 뒤 빨간 빛줄이
+/// 바코드를 훑고 '삑!'과 함께 초록 불 → '결제 중'. (기기의 '애니메이션 줄이기'면 바로 넘어감)
+class _BarcodeWait extends StatefulWidget {
   /// 바코드 기다림을 만든다.
-  const _BarcodeWait({required this.onScan, required this.onBack});
+  const _BarcodeWait({
+    required this.onScan,
+    required this.onBack,
+    required this.total,
+  });
 
-  /// 바코드를 댔을 때 할 일.
+  /// 바코드를 다 읽었을 때 할 일 (결제 중으로).
   final VoidCallback onScan;
 
   /// '다른 결제 방법' 할 일.
   final VoidCallback onBack;
 
-  /// 그리기 — 읽는 곳 표시, 바코드가 뜬 휴대폰 버튼, 다른 방법 버튼.
+  /// 결제 금액 글자 (휴대폰 화면에 보임).
+  final String total;
+
+  /// 상태 객체 만들기.
+  @override
+  State<_BarcodeWait> createState() => _BarcodeWaitState();
+}
+
+/// 바코드 기다림 상태 — 들썩임·다가가기·빛줄 훑기 애니메이션.
+class _BarcodeWaitState extends State<_BarcodeWait>
+    with TickerProviderStateMixin {
+  /// 기다리는 동안 읽는 곳 쪽으로 들썩임 (계속 되풀이).
+  late final AnimationController _bob = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  /// 누르면 읽는 곳으로 다가감 (한 번).
+  late final AnimationController _move = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 550),
+  );
+
+  /// 빨간 빛줄이 바코드를 위아래로 훑음 (한 번 왕복).
+  late final AnimationController _scan = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+  );
+
+  /// 다 읽었는지 (초록 불·'삑!').
+  bool _beeped = false;
+
+  /// 화면을 닫으면 애니메이션 정리.
+  @override
+  void dispose() {
+    _bob.dispose();
+    _move.dispose();
+    _scan.dispose();
+    super.dispose();
+  }
+
+  /// 휴대폰을 눌렀을 때 — 다가가기 → 빛줄 훑기 → '삑!'·초록 불 → 결제 중.
+  Future<void> _onTap() async {
+    if (_move.isAnimating || _scan.isAnimating || _beeped) return; // 두 번 누름 막기
+    // 기기 설정이 '애니메이션 줄이기'면 바로 넘어감
+    if (MediaQuery.of(context).disableAnimations) {
+      widget.onScan();
+      return;
+    }
+    _bob.stop();
+    await _move.forward(); // 읽는 곳에 닿기
+    if (!mounted) return;
+    await _scan.forward(); // 빛줄 훑기
+    if (!mounted) return;
+    setState(() => _beeped = true); // 삑! 초록 불
+    await Future<void>.delayed(const Duration(milliseconds: 450));
+    if (mounted) widget.onScan();
+  }
+
+  /// 그리기 — 제목, 읽는 곳, 움직이는 휴대폰, 안내, 다른 방법.
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    // 휴대폰 크기 — 화면 폭의 42% (110~170), 세로 2배
+    final width = (MediaQuery.sizeOf(context).width * 0.42).clamp(110.0, 170.0);
+    final height = width * 2.0;
+    const gap = 40.0; // 읽는 곳과 휴대폰 사이 (다가가면 줄어듦)
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _PhaseTitle('휴대폰 바코드를 대 주세요', '결제 앱의 바코드 화면을 아래 읽는 곳에 비춰요'),
-        // 읽는 곳 (빨간 줄이 있는 창)
-        Center(
-          child: Container(
-            width: 180,
-            height: 40,
-            decoration: BoxDecoration(
-              border: Border.all(color: scheme.onSurface, width: 3),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            alignment: Alignment.center,
-            child: Container(height: 3, color: Colors.redAccent), // 스캔 빛줄
+        const _PhaseTitle('휴대폰 바코드를 대 주세요', '결제 앱의 바코드 화면을 읽는 곳에 비춰요'),
+        SizedBox(
+          height: _BarcodeReader.heightFor(context) + gap + height,
+          child: AnimatedBuilder(
+            animation: Listenable.merge([_bob, _move, _scan]),
+            builder: (context, child) {
+              // 들썩임 (위로 0~8) + 다가가기 (위로 gap + 6 — 읽는 곳 아래 끝에 살짝 겹쳐 닿은 모습)
+              final bob = Curves.easeInOut.transform(_bob.value) * 8;
+              final move =
+                  Curves.easeOutCubic.transform(_move.value) * (gap + 6);
+              // 빛줄 위치 (0 → 1 → 0, 훑는 중에만)
+              final laser = _scan.isAnimating || _scan.value > 0
+                  ? (1 - (2 * _scan.value - 1).abs())
+                  : null;
+              return Stack(
+                alignment: Alignment.topCenter,
+                children: [
+                  // 휴대폰 (읽는 곳 아래에서 위로 다가감)
+                  Positioned(
+                    top: _BarcodeReader.heightFor(context) + gap - bob - move,
+                    child: KioskButton(
+                      action: 'pay:scan', // 엔진에 보낼 행동
+                      borderless: true, // 휴대폰 그림이 곧 버튼
+                      padding: EdgeInsets.zero,
+                      semanticLabel: '휴대폰 바코드 대기',
+                      onPressed: _onTap,
+                      child: _PhoneArt(
+                        width: width,
+                        total: widget.total,
+                        laser: _beeped ? null : laser,
+                        ok: _beeped,
+                      ),
+                    ),
+                  ),
+                  // 바코드 읽는 곳 (휴대폰보다 앞에 — 닿으면 살짝 겹침)
+                  Positioned(
+                    top: 0,
+                    child: _BarcodeReader(width: width + 60, ok: _beeped),
+                  ),
+                ],
+              );
+            },
           ),
         ),
-        Icon(Icons.arrow_upward_rounded, size: 40, color: scheme.primary),
-        // 휴대폰 그림 버튼 (누르면 스캔)
-        Center(
-          child: SizedBox(
-            width: 160,
-            child: KioskButton(
-              action: 'pay:scan', // 엔진에 보낼 행동
-              onPressed: onScan,
-              minHeight: AppTheme.bigButtonHeight(
-                context,
-                fraction: 0.16,
-                min: 110,
-                max: 180,
-              ), // 휴대폰 그림 (화면 높이에 비례)
-              semanticLabel: '휴대폰 바코드 대기',
-              child: const Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.smartphone_rounded, size: 40), // 휴대폰
-                  Icon(Icons.qr_code_2_rounded, size: 40), // 화면의 바코드
-                  Text('휴대폰 대기'),
-                ],
+        const SizedBox(height: 8),
+        // 안내 (손가락 그림 + 글자, 다 읽으면 '삑!')
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              _beeped ? Icons.check_circle_rounded : Icons.touch_app_rounded,
+              color: _beeped ? const Color(0xFF2E9E5B) : scheme.primary,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                _beeped ? '삑! 바코드를 읽었어요' : '휴대폰을 누르면 읽는 곳에 대요',
+                style: textTheme.bodyMedium,
+                textAlign: TextAlign.center,
               ),
             ),
-          ),
+          ],
         ),
-        const SizedBox(height: 16),
-        TextButton(onPressed: onBack, child: const Text('다른 결제 방법')),
+        const SizedBox(height: 8),
+        // 결제 수단 다시 고르기 (실수 아님, 읽는 중에는 막힘)
+        TextButton(
+          onPressed: _move.isAnimating || _scan.isAnimating || _beeped
+              ? null
+              : widget.onBack,
+          child: const Text('다른 결제 방법'),
+        ),
       ],
     );
   }
 }
 
-/// 결제 중 — 카드로 냈으면 단말기에 꽂힌 카드 끝·깜빡이는 불빛·진행 막대, 바코드는 돌아가는 동그라미 (StatefulWidget).
+/// 바코드 읽는 곳 — 짙은 회색 몸체에 '바코드 읽는 곳' 글자·불빛, 아래 검은 유리창 (StatelessWidget).
+class _BarcodeReader extends StatelessWidget {
+  /// 읽는 곳을 만든다.
+  const _BarcodeReader({required this.width, this.ok = false, this.blink});
+
+  /// 몸체 폭.
+  final double width;
+
+  /// 다 읽었는지 (불빛 초록, 아니면 빨강).
+  final bool ok;
+
+  /// 불빛 깜빡임 (결제 중, 없으면 켜진 채).
+  final Animation<double>? blink;
+
+  /// 몸체 높이 (글자 크기에 따라).
+  static double heightFor(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(16 * 1.3) + 46;
+
+  /// 그리기 — 몸체 · 글자 · 불빛 · 유리창(빨간 빛 번짐).
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final color = ok ? const Color(0xFF43D17A) : const Color(0xFFFF5252);
+    final light = Container(
+      width: 14,
+      height: 14,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(color: color.withValues(alpha: 0.7), blurRadius: 8),
+        ],
+      ),
+    );
+    return Container(
+      width: width,
+      height: heightFor(context),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF4A4F57), Color(0xFF2B2E33)],
+        ),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '바코드 읽는 곳',
+                  style: textTheme.labelSmall?.copyWith(color: Colors.white70),
+                  maxLines: 1,
+                ),
+              ),
+              if (blink != null)
+                FadeTransition(opacity: blink!, child: light)
+              else
+                light,
+            ],
+          ),
+          const SizedBox(height: 6),
+          // 유리창 (검은 창 + 가운데 빨간 빛 번짐)
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black,
+                    (ok ? const Color(0xFF43D17A) : const Color(0xFFFF5252))
+                        .withValues(alpha: 0.45),
+                    Colors.black,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 결제 앱 화면이 뜬 휴대폰 그림 — 검은 테두리, 위 '간편결제' 띠, 금액, 바코드·번호, QR 표시 (StatelessWidget).
+/// [laser]가 있으면 그 위치(0 위 ~ 1 아래)에 빨간 빛줄, [ok]면 초록 체크를 덮어 보여 준다. 실제 결제 정보는 없음.
+class _PhoneArt extends StatelessWidget {
+  /// 휴대폰 그림을 만든다.
+  const _PhoneArt({
+    required this.width,
+    required this.total,
+    this.laser,
+    this.ok = false,
+  });
+
+  /// 휴대폰 폭 (높이는 2배).
+  final double width;
+
+  /// 화면의 결제 금액 글자.
+  final String total;
+
+  /// 빨간 빛줄 위치 (0~1, 없으면 null).
+  final double? laser;
+
+  /// 다 읽었는지 (초록 체크).
+  final bool ok;
+
+  /// 그리기 — 테두리 · 화면(띠·금액·바코드·번호·QR) · 빛줄 · 체크.
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final height = width * 2.0;
+    final pad = width * 0.06; // 테두리 두께
+    final l = laser;
+    return Container(
+      width: width,
+      height: height,
+      padding: EdgeInsets.all(pad),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C1C1E), // 검은 테두리
+        borderRadius: BorderRadius.circular(width * 0.14),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black26,
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(width * 0.1),
+        child: ColoredBox(
+          color: Colors.white,
+          child: Stack(
+            children: [
+              Column(
+                children: [
+                  // 위 띠 '간편결제'
+                  Container(
+                    width: double.infinity,
+                    color: const Color(0xFF2F6FEB),
+                    padding: EdgeInsets.symmetric(vertical: width * 0.05),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '간편결제',
+                        style: textTheme.labelMedium?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: width * 0.08),
+                  // 결제 금액
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      total,
+                      style: textTheme.titleMedium?.copyWith(
+                        color: Colors.black87,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: width * 0.08),
+                  // 바코드 (막대 무늬) + 번호
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: width * 0.08),
+                    child: SizedBox(
+                      height: width * 0.45,
+                      width: double.infinity,
+                      child: const CustomPaint(painter: _BarcodePainter()),
+                    ),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '8 801234 567890',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: Colors.black87,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  // QR 표시 (아래)
+                  Icon(
+                    Icons.qr_code_2_rounded,
+                    size: width * 0.32,
+                    color: Colors.black87,
+                  ),
+                  SizedBox(height: width * 0.06),
+                ],
+              ),
+              // 빨간 빛줄 (훑는 중)
+              if (l != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: (height - pad * 2) * (0.15 + 0.55 * l),
+                  child: Container(
+                    height: 3,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF3B30),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFFF3B30).withValues(alpha: 0.6),
+                          blurRadius: 8,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              // 다 읽음 — 초록 체크를 화면 가운데에
+              if (ok)
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: Colors.white.withValues(alpha: 0.75),
+                    child: Icon(
+                      Icons.check_circle_rounded,
+                      size: width * 0.45,
+                      color: const Color(0xFF2E9E5B),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 바코드 막대 무늬 그리기 — 정해진 굵기 순서로 검은 막대를 늘어놓음 (CustomPainter).
+class _BarcodePainter extends CustomPainter {
+  /// 무늬 그리기를 만든다.
+  const _BarcodePainter();
+
+  /// 막대 굵기 순서 (1 = 가는 막대, 짝수 번째는 검정·홀수 번째는 빈칸).
+  static const List<int> _pattern = [
+    2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, //
+    2, 2, 1, 1, 3, 1, 2, 1, 1, 2, 1, 1, 3, 2, 1, 2, 1, 1, 2, 3,
+  ];
+
+  /// 그리기 — 폭에 맞춰 막대 단위를 나누고 검은 칸만 칠함.
+  @override
+  void paint(Canvas canvas, Size size) {
+    final total = _pattern.fold<int>(0, (a, b) => a + b);
+    final unit = size.width / total; // 막대 한 단위 폭
+    final paint = Paint()..color = Colors.black;
+    var x = 0.0;
+    for (var i = 0; i < _pattern.length; i++) {
+      final w = _pattern[i] * unit;
+      if (i.isEven) canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), paint);
+      x += w;
+    }
+  }
+
+  /// 무늬가 바뀌지 않으므로 다시 그리지 않음.
+  @override
+  bool shouldRepaint(covariant _BarcodePainter oldDelegate) => false;
+}
+
+/// 결제 중 — 카드면 단말기에 꽂힌 카드 끝, 바코드면 읽는 곳에 댄 휴대폰, 깜빡이는 초록 불·진행 막대 (StatefulWidget).
 class _Paying extends StatefulWidget {
   /// 결제 중 화면을 만든다.
-  const _Paying({this.card = false});
+  const _Paying({this.card = false, this.barcode = false, this.total = ''});
 
   /// 카드로 결제 중인지 (꽂힌 카드 모습을 보여 줌).
   final bool card;
+
+  /// 바코드로 결제 중인지 (읽는 곳에 댄 휴대폰 모습을 보여 줌).
+  final bool barcode;
+
+  /// 결제 금액 글자 (휴대폰 화면).
+  final String total;
 
   /// 상태 객체 만들기.
   @override
@@ -780,6 +1162,32 @@ class _PayingState extends State<_Paying> with SingleTickerProviderStateMixin {
   /// 그리기 — 제목, (카드) 단말기 + 꽂힌 카드 끝 + 진행 막대 / (바코드) 동그라미.
   @override
   Widget build(BuildContext context) {
+    // 바코드: 읽는 곳(초록 불 깜빡임)에 댄 휴대폰 윗부분 + 진행 막대
+    if (widget.barcode) {
+      final phone = (MediaQuery.sizeOf(context).width * 0.42).clamp(
+        110.0,
+        170.0,
+      );
+      return Column(
+        children: [
+          const _PhaseTitle('결제 중이에요', '휴대폰을 떼지 마세요 (실제 결제는 되지 않아요)'),
+          _BarcodeReader(width: phone + 60, ok: true, blink: _blink),
+          // 읽는 곳에 닿아 있는 휴대폰 (위쪽 55%만)
+          ClipRect(
+            child: Align(
+              alignment: Alignment.topCenter,
+              heightFactor: 0.55,
+              child: _PhoneArt(width: phone, total: widget.total, ok: true),
+            ),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: phone + 60,
+            child: const LinearProgressIndicator(minHeight: 8),
+          ),
+        ],
+      );
+    }
     if (!widget.card) {
       return const Column(
         children: [
@@ -945,6 +1353,9 @@ class _OrderDone extends StatelessWidget {
 //   waitCard  _CardSlot: _CardReader(투입구·주황 불) + ClipRect › AnimatedBuilder › KioskButton › _CardArt
 //             (들썩임 _bob 되풀이 → 누르면 _insert로 카드 높이 72%만큼 위로 = 단말기 속으로 → 초록 불 → onInsert)
 //   paying    _Paying(card): _CardReader(초록 불 깜빡임) + 꽂힌 카드 끝(아래 28%) + 진행 막대
+//   waitBarcode  _BarcodeWait: Stack [_PhoneArt(KioskButton 'pay:scan') 아래서 위로 다가감][_BarcodeReader 앞]
+//             (들썩임 _bob → 누르면 _move 다가가기 → _scan 빨간 빛줄 왕복 → '삑!' 초록 불·체크 → onScan)
+//   paying    _Paying(barcode): _BarcodeReader(초록 불 깜빡임) + 댄 휴대폰 윗부분(55%) + 진행 막대
 //
 // [화면 흐름]
 //   /kiosk/cart '결제하기' → /kiosk/payment (이 화면, 배우기면 포인트 팝업이 먼저)
@@ -1031,15 +1442,47 @@ class _OrderDone extends StatelessWidget {
 // └─ 메서드
 //    └─ build()                  ✅  금색 판·접점 선
 //
-// _BarcodeWait  바코드 기다림 (StatelessWidget)
+// _BarcodeWait  바코드 기다림 (StatefulWidget)
 // ├─ 프로퍼티
-// │  └─ onScan · onBack               스캔·다른 방법
+// │  ├─ onScan · onBack               스캔·다른 방법
+// │  └─ total                         결제 금액 글자
 // └─ 메서드
-//    └─ build()                  ✅  읽는 곳·휴대폰 버튼
+//    └─ createState()            ✅  상태 객체 만들기
+//
+// _BarcodeWaitState  바코드 기다림 상태 (들썩임·다가가기·빛줄 애니메이션)
+// ├─ 프로퍼티
+// │  ├─ _bob · _move · _scan          들썩임·다가가기·빛줄 훑기
+// │  └─ _beeped                       다 읽었는지 ('삑!'·초록 불)
+// └─ 메서드
+//    ├─ dispose()                ✅  애니메이션 정리
+//    ├─ _onTap()                 ✅  다가가기 → 빛줄 → 삑 → 결제 중
+//    └─ build()                  ✅  읽는 곳·움직이는 휴대폰·안내·다른 방법
+//
+// _BarcodeReader  바코드 읽는 곳 (StatelessWidget)
+// ├─ 프로퍼티
+// │  ├─ width · ok · blink            폭·초록 불·깜빡임
+// └─ 메서드
+//    ├─ heightFor(context)       ✅  몸체 높이 (static)
+//    └─ build()                  ✅  몸체·글자·불빛·유리창
+//
+// _PhoneArt  결제 앱 휴대폰 그림 (StatelessWidget)
+// ├─ 프로퍼티
+// │  ├─ width · total                 폭·금액 글자
+// │  └─ laser · ok                    빨간 빛줄 위치·초록 체크
+// └─ 메서드
+//    └─ build()                  ✅  테두리·간편결제 띠·금액·바코드·번호·QR·빛줄·체크
+//
+// _BarcodePainter  바코드 막대 무늬 (CustomPainter)
+// ├─ 프로퍼티
+// │  └─ _pattern                      막대 굵기 순서
+// └─ 메서드
+//    ├─ paint(canvas, size)      ✅  검은 막대 칠하기
+//    └─ shouldRepaint(oldDelegate)  ✅  다시 그리지 않음
 //
 // _Paying  결제 중 (StatefulWidget)
 // ├─ 프로퍼티
-// │  └─ card                          카드 결제인지
+// │  ├─ card · barcode                카드·바코드 결제인지
+// │  └─ total                         결제 금액 글자 (휴대폰 화면)
 // └─ 메서드
 //    └─ createState()            ✅  상태 객체 만들기
 //
@@ -1048,7 +1491,7 @@ class _OrderDone extends StatelessWidget {
 // │  └─ _blink                        불빛 깜빡임
 // └─ 메서드
 //    ├─ dispose()                ✅  정리
-//    └─ build()                  ✅  (카드) 단말기·꽂힌 카드 끝·진행 막대 / (바코드) 동그라미
+//    └─ build()                  ✅  (카드) 단말기·꽂힌 카드 끝 / (바코드) 읽는 곳·댄 휴대폰 + 진행 막대
 //
 // _ReceiptChoice  영수증 고르기 (StatelessWidget)
 // ├─ 프로퍼티
