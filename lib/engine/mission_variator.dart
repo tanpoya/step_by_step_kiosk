@@ -432,9 +432,14 @@ class MissionVariator {
     );
   }
 
-  /// 메뉴 단계 힌트 — 배치에 맞춰 위쪽 탭 / 왼쪽 목록의 분류 이름으로.
+  /// 메뉴 단계 힌트 — 배치에 맞춰 위쪽 탭 / 왼쪽 목록 / (무인민원발급기 모양) 분류 칸의 이름으로.
   static String _menuHint(Store store, String menuId, String name) {
     final category = store.categoryOf(menuId)?.name ?? '';
+    // 무인민원발급기 모양: 분류 칸을 누르면 서류가 나옴
+    if (store.layout == StoreLayout.tab &&
+        store.kiosk.menuStyle == KioskConfig.styleCivil) {
+      return "'$category'${_hasBatchim(category) ? '을' : '를'} 누르면 나오는 서류예요. '$name' 이름을 찾아요";
+    }
     return store.layout == StoreLayout.side
         ? "왼쪽 '$category' 목록에 있는 메뉴예요. '$name' 이름을 찾아요"
         : "위쪽 '$category' 탭에 있는 메뉴예요. '$name' 이름을 찾아요";

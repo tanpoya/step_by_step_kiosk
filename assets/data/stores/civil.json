@@ -1,7 +1,7 @@
 {
   "storeId": "civil",
   "name": "차근 주민센터",
-  "layout": "side",
+  "layout": "tab",
   "defaultCategory": "resident",
   "kiosk": {
     "kind": "civil",
@@ -39,7 +39,10 @@
     "doneSubtitle": "아래 출력구에서 서류를 꼭 챙기세요",
     "numberLabel": "발급 번호",
     "banner": "수수료는 카드·바코드로 내요",
-    "identityLabel": "주민번호 앞자리"
+    "identityLabel": "주민번호 앞자리",
+    "brandColor": "#1E3F7A",
+    "brandDark": "#132B57",
+    "menuStyle": "civil"
   },
   "categories": [
     {
@@ -50,7 +53,6 @@
           "id": "resident_copy",
           "name": "주민등록등본",
           "price": 200,
-          "image": "assets/images/menu/civil_resident_copy.png",
           "options": [
             "history",
             "idnum"
@@ -62,7 +64,6 @@
           "id": "resident_abstract",
           "name": "주민등록초본",
           "price": 200,
-          "image": "assets/images/menu/civil_resident_abstract.png",
           "options": [
             "history",
             "idnum"
@@ -79,7 +80,6 @@
           "id": "family_relation",
           "name": "가족관계증명서",
           "price": 500,
-          "image": "assets/images/menu/civil_family_relation.png",
           "options": [
             "detail"
           ],
@@ -90,7 +90,6 @@
           "id": "basic_cert",
           "name": "기본증명서",
           "price": 500,
-          "image": "assets/images/menu/civil_basic_cert.png",
           "options": [
             "detail"
           ],
@@ -100,7 +99,6 @@
           "id": "marriage_cert",
           "name": "혼인관계증명서",
           "price": 500,
-          "image": "assets/images/menu/civil_marriage_cert.png",
           "options": [
             "detail"
           ],
@@ -116,7 +114,6 @@
           "id": "local_tax",
           "name": "지방세 납세증명서",
           "price": 200,
-          "image": "assets/images/menu/civil_local_tax.png",
           "options": [],
           "desc": "세금을 냈다는 증명"
         },
@@ -124,7 +121,6 @@
           "id": "health_insurance",
           "name": "건강보험 자격득실 확인서",
           "price": 100,
-          "image": "assets/images/menu/civil_health_insurance.png",
           "options": [],
           "desc": "건강보험 가입 기록"
         },
@@ -132,7 +128,6 @@
           "id": "building_register",
           "name": "건축물대장",
           "price": 300,
-          "image": "assets/images/menu/civil_building_register.png",
           "options": [],
           "desc": "건물 정보"
         }
