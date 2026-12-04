@@ -779,13 +779,17 @@ class SessionProvider extends ChangeNotifier {
   String _feedbackText(MistakeKind kind, StepDef? step) {
     // 무엇이 다른지
     final reason = switch (kind) {
-      MistakeKind.orderType =>
-        "이번 미션은 '${_store?.kiosk.startLabel(_mission?.goal.orderType) ?? ''}'이에요.",
+      MistakeKind.orderType => _isItIs(
+        '이번 미션은',
+        _store?.kiosk.startLabel(_mission?.goal.orderType) ?? '',
+      ),
       MistakeKind.menu => _menuReason(step),
       MistakeKind.option => '미션과 다른 옵션이에요.',
       MistakeKind.quantity => '수량을 확인해 주세요.',
-      MistakeKind.payment =>
-        "이번 미션은 '${_mission?.goal.payment?.label ?? '카드 결제'}'예요.",
+      MistakeKind.payment => _isItIs(
+        '이번 미션은',
+        _mission?.goal.payment?.label ?? '카드 결제',
+      ),
       MistakeKind.receipt =>
         _mission?.goal.receipt ?? false
             ? '이번 미션은 영수증을 받아요.'
@@ -810,11 +814,15 @@ class SessionProvider extends ChangeNotifier {
   /// 고르는 것의 이름 — 음식점 '메뉴', 병원 '진료과', 무인민원발급기 '서류'.
   String get _itemWord => _store?.kiosk.itemWord ?? '메뉴';
 
+  /// "앞말 '이름'이에요." / "앞말 '이름'예요." — 이름 끝 받침에 맞춰 (예: '포장'이에요 · '아메리카노'예요 · 'QR'이에요).
+  static String _isItIs(String head, String name) =>
+      "$head '$name'${MissionVariator.hasBatchim(name) ? '이에요' : '예요'}.";
+
   /// 메뉴 실수 이유 — 지금 단계가 메뉴 고르기면 그 메뉴 이름을 알려 줌.
   String _menuReason(StepDef? step) {
     if (step != null && step.actionType == 'menu') {
       final name = _store?.menuById(step.actionValue)?.name;
-      if (name != null) return "미션 $_itemWord는 '$name'이에요.";
+      if (name != null) return _isItIs('미션 $_itemWord는', name);
     }
     return '미션에 없는 $_itemWord예요. ${_store?.kiosk.cartTitle ?? '장바구니'}에서 ✕로 뺄 수 있어요.';
   }
@@ -972,6 +980,7 @@ class SessionProvider extends ChangeNotifier {
 //    ├─ _classify(action, step)  ✅  실수 종류
 //    ├─ _feedbackText(kind, step)  ✅  카드 문구
 //    ├─ _itemWord                ✅  고르는 것 이름 (메뉴·진료과·서류) (게터)
+//    ├─ _isItIs(head, name)      ✅  'OO'이에요/예요 (받침에 맞춰)
 //    ├─ _menuReason(step)        ✅  메뉴 실수 이유
 //    ├─ _popupFix(event)         ✅  팝업 고치는 방법
 //    └─ dispose()                ✅  시간 재기 멈춤
