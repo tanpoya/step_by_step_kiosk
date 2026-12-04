@@ -404,5 +404,10 @@
         }
       ]
     }
+  },
+  "kiosk": {
+    "brandColor": "#FFC81E",
+    "brandDark": "#3B2A20",
+    "banner": "오늘의 추천 · 아이스 카라멜마키아토"
   }
 }
