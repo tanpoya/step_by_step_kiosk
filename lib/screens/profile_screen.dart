@@ -66,6 +66,20 @@ class ProfileScreen extends StatefulWidget {
   /// 음성 안내를 켜면 들려줄 예시 문장.
   static const String voiceSample = '이렇게 지금 할 일을 소리로 알려 드려요';
 
+  /// 소리 크기 고르기 — (이름, 그림, 값) 작게 40% · 보통 70% · 크게 100%.
+  static const List<(String, IconData, double)> volumeChoices = [
+    ('작게', Icons.volume_mute_rounded, 0.4),
+    ('보통', Icons.volume_down_rounded, 0.7),
+    ('크게', Icons.volume_up_rounded, 1.0),
+  ];
+
+  /// 말 빠르기 고르기 — (이름, 그림, 값) 천천히 0.75 · 보통 1.0 · 빠르게 1.25.
+  static const List<(String, IconData, double)> rateChoices = [
+    ('천천히', Icons.directions_walk_rounded, 0.75),
+    ('보통', Icons.accessibility_new_rounded, 1.0),
+    ('빠르게', Icons.directions_run_rounded, 1.25),
+  ];
+
   /// 화면 상태 객체 만들기.
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -104,6 +118,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (enabled) {
       await TtsService.instance.speak(ProfileScreen.voiceSample, force: true);
     }
+  }
+
+  /// 소리 크기·말 빠르기 바꾸기 — 설정에 바로 반영·저장하고 바뀐 소리로 예시 문장을 들려줌.
+  Future<void> _setVoice({double? volume, double? rate}) async {
+    final provider = context.read<SettingsProvider>();
+    await provider.update(
+      provider.settings.copyWith(voiceVolume: volume, voiceRate: rate),
+    );
+    await TtsService.instance.speak(ProfileScreen.voiceSample, force: true);
   }
 
   /// 이름 저장(빈 이름 = 건너뛰기) 후 홈으로 — 시작 화면처럼 바꿔 끼워 뒤로 가도 돌아오지 않음.
@@ -187,11 +210,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  /// ② 음성 안내 고르기 — 설명 + [들을게요] [안 들을게요] + [다음].
+  /// ② 음성 안내 고르기 — 설명 + [들을게요] [안 들을게요]
+  /// (+ 들을게요면 소리 크기 [작게][보통][크게] · 말 빠르기 [천천히][보통][빠르게] · 다시 듣기) + [다음].
   Widget _buildVoiceStep() {
     final textTheme = Theme.of(context).textTheme;
-    // 지금 음성 안내 설정 (바뀌면 다시 그림, 처음 값은 켜짐)
-    final enabled = context.watch<SettingsProvider>().settings.voiceEnabled;
+    // 지금 음성 설정 (바뀌면 다시 그림, 처음 값은 켜짐)
+    final settings = context.watch<SettingsProvider>().settings;
+    final enabled = settings.voiceEnabled;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch, // 가로로 꽉 채움
@@ -217,6 +242,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
           label: '안 들을게요',
           selected: !enabled,
           onPressed: () => _chooseVoice(false),
+        ),
+        // 들을게요면 소리 크기·말 빠르기 고르기 (부드럽게 펼쳐짐)
+        AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          alignment: Alignment.topCenter,
+          child: enabled
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 24),
+                    // 소리 크기
+                    Text('소리 크기', style: textTheme.titleLarge),
+                    const SizedBox(height: 8),
+                    _LevelRow(
+                      choices: ProfileScreen.volumeChoices,
+                      current: settings.voiceVolume,
+                      onChoose: (v) => _setVoice(volume: v),
+                    ),
+                    const SizedBox(height: 20),
+                    // 말 빠르기
+                    Text('말 빠르기', style: textTheme.titleLarge),
+                    const SizedBox(height: 8),
+                    _LevelRow(
+                      choices: ProfileScreen.rateChoices,
+                      current: settings.voiceRate,
+                      onChoose: (v) => _setVoice(rate: v),
+                    ),
+                    const SizedBox(height: 8),
+                    // 지금 크기·빠르기로 다시 듣기
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => TtsService.instance.speak(
+                          ProfileScreen.voiceSample,
+                          force: true,
+                        ),
+                        icon: const Icon(Icons.replay_rounded),
+                        label: const Text('다시 듣기'),
+                      ),
+                    ),
+                    Text(
+                      '그래도 작으면 휴대폰 옆 음량 버튼을 올려 주세요.',
+                      style: textTheme.bodyMedium,
+                    ),
+                  ],
+                )
+              : const SizedBox(width: double.infinity),
         ),
         const SizedBox(height: 16),
         // 다음 단계로
@@ -321,6 +393,70 @@ class _ScaleButton extends StatelessWidget {
   }
 }
 
+/// 단계 버튼 줄 — 소리 크기·말 빠르기의 세 단계 버튼 (StatelessWidget).
+class _LevelRow extends StatelessWidget {
+  /// 단계 버튼 줄을 만든다.
+  const _LevelRow({
+    required this.choices,
+    required this.current,
+    required this.onChoose,
+  });
+
+  /// 고를 것들 (이름, 그림, 값).
+  final List<(String, IconData, double)> choices;
+
+  /// 지금 설정 값 (가장 가까운 단계를 고른 것으로 표시).
+  final double current;
+
+  /// 골랐을 때 할 일 (값을 넘김).
+  final ValueChanged<double> onChoose;
+
+  /// 그리기 — 글자 130% 이하면 가로 세 칸, 더 크면 위아래로.
+  @override
+  Widget build(BuildContext context) {
+    // 지금 값에 가장 가까운 단계
+    var nearest = 0;
+    for (var i = 1; i < choices.length; i++) {
+      if ((choices[i].$3 - current).abs() <
+          (choices[nearest].$3 - current).abs()) {
+        nearest = i;
+      }
+    }
+    // 버튼들 (고른 것은 채운 버튼 + ✓)
+    final buttons = [
+      for (var i = 0; i < choices.length; i++)
+        _ChoiceButton(
+          icon: choices[i].$2,
+          label: choices[i].$1,
+          selected: i == nearest,
+          onPressed: () => onChoose(choices[i].$3),
+        ),
+    ];
+    // 글자가 크면 위아래로 (가로 세 칸이면 글자가 넘침)
+    if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final b in buttons)
+            Padding(padding: const EdgeInsets.only(bottom: 8), child: b),
+        ],
+      );
+    }
+    // 가로 세 칸 — 고른 버튼(✓)이 두 줄이 되어도 세 칸 높이를 같게
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < buttons.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(child: buttons[i]),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// 고르기 버튼 — 아이콘 · 이름, 고른 것은 채운 색·✓ (음성 안내 단계) (StatelessWidget).
 class _ChoiceButton extends StatelessWidget {
   /// 고르기 버튼을 만든다.
@@ -390,6 +526,10 @@ class _ChoiceButton extends StatelessWidget {
 //      ├─ [② 음성 안내] Column
 //      │  ├─ Text ×2                 제목 · 설명 (설정에서 바꿀 수 있음)
 //      │  ├─ _ChoiceButton ×2        🔊 들을게요 · 🔇 안 들을게요 (고른 것 ✓)
+//      │  ├─ (들을게요) AnimatedSize › Column
+//      │  │  ├─ '소리 크기' + _LevelRow  [작게][보통][크게] (글자 130% 넘으면 위아래로)
+//      │  │  ├─ '말 빠르기' + _LevelRow  [천천히][보통][빠르게]
+//      │  │  └─ TextButton '다시 듣기' · 휴대폰 음량 안내
 //      │  └─ FilledButton            다음
 //      └─ [③ 이름] Column
 //         ├─ Text ×2                 제목 · 설명 (가입·비밀번호 없음)
@@ -401,6 +541,7 @@ class _ChoiceButton extends StatelessWidget {
 //   /start '바로 시작하기' → (처음 실행) /profile (이 화면, 시작 화면을 바꿔 끼움)
 //   ① 단계 버튼 → SettingsProvider.update(textScale) → 앱 전체 글자 즉시 반영·저장 → [다음]
 //   ② 들을게요/안 들을게요 → SettingsProvider.update(voiceEnabled) → TtsService 켜기/끄기·저장
+//      들을게요면 소리 크기·말 빠르기 단계 버튼 → update(voiceVolume·voiceRate) → 바뀐 소리로 예시 문장
 //      (들을게요는 예시 문장을 읽어 줌) → [다음]
 //   ③ [시작하기]·키보드 완료 → saveName(이름) / [건너뛰기] → saveName('')
 //   → /home (바꿔 끼움 — 뒤로 가도 프로필로 돌아오지 않음, 다음 실행부터는 바로 홈)
@@ -418,7 +559,8 @@ class _ChoiceButton extends StatelessWidget {
 // │  ├─ scaleLabels                   글자 크기 단계 이름
 // │  ├─ scaleStep · voiceStep · nameStep  단계 번호 0·1·2
 // │  ├─ stepTitles                    단계별 제목줄 글자
-// │  └─ voiceSample                   음성 예시 문장
+// │  ├─ voiceSample                   음성 예시 문장
+// │  └─ volumeChoices · rateChoices   소리 크기 3단계 · 말 빠르기 3단계
 // └─ 메서드
 //    └─ createState()            ✅  상태 객체 만들기
 //
@@ -431,10 +573,11 @@ class _ChoiceButton extends StatelessWidget {
 //    ├─ dispose()                ✅  입력칸 정리
 //    ├─ _chooseScale(scale)      ✅  글자 크기 반영·저장
 //    ├─ _chooseVoice(enabled)    ✅  음성 안내 켜기/끄기·저장 (켜면 예시 읽기)
+//    ├─ _setVoice(volume, rate)  ✅  소리 크기·말 빠르기 저장 + 예시 읽기
 //    ├─ _finish(name)            ✅  이름 저장·홈으로
 //    ├─ build()                  ✅  단계별 화면
 //    ├─ _buildScaleStep()        ✅  ① 글자 크기 고르기
-//    ├─ _buildVoiceStep()        ✅  ② 음성 안내 고르기
+//    ├─ _buildVoiceStep()        ✅  ② 음성 안내 고르기 (+ 소리 크기·말 빠르기)
 //    └─ _buildNameStep()         ✅  ③ 이름 입력
 //
 // _ScaleButton  글자 크기 단계 버튼 (StatelessWidget)
@@ -444,6 +587,12 @@ class _ChoiceButton extends StatelessWidget {
 // │  └─ onPressed                     눌렀을 때
 // └─ 메서드
 //    └─ build()                  ✅  ✓·이름·퍼센트 버튼
+//
+// _LevelRow  단계 버튼 줄 (StatelessWidget)
+// ├─ 프로퍼티
+// │  ├─ choices · current · onChoose  단계들 · 지금 값 · 골랐을 때
+// └─ 메서드
+//    └─ build()                  ✅  가장 가까운 단계 표시 · 가로 세 칸 / 위아래
 //
 // _ChoiceButton  고르기 버튼 (StatelessWidget)
 // ├─ 프로퍼티
