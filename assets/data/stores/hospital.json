@@ -37,7 +37,10 @@
     "showQty": false,
     "doneTitle": "접수가 완료되었어요",
     "doneSubtitle": "대기 번호가 불리면 진료실 앞으로 가세요",
-    "numberLabel": "대기 번호"
+    "numberLabel": "대기 번호",
+    "brandColor": "#0B7F73",
+    "brandDark": "#1D3B53",
+    "menuStyle": "clinic"
   },
   "categories": [
     {
@@ -48,7 +51,6 @@
           "id": "internal_medicine",
           "name": "내과",
           "price": 0,
-          "image": "assets/images/menu/hospital_internal_medicine.png",
           "options": [
             "purpose"
           ],
@@ -59,7 +61,6 @@
           "id": "family_medicine",
           "name": "가정의학과",
           "price": 0,
-          "image": "assets/images/menu/hospital_family_medicine.png",
           "options": [
             "purpose"
           ],
@@ -69,7 +70,6 @@
           "id": "pediatrics",
           "name": "소아청소년과",
           "price": 0,
-          "image": "assets/images/menu/hospital_pediatrics.png",
           "options": [
             "purpose"
           ],
@@ -79,7 +79,6 @@
           "id": "neurology",
           "name": "신경과",
           "price": 0,
-          "image": "assets/images/menu/hospital_neurology.png",
           "options": [
             "purpose"
           ],
@@ -95,7 +94,6 @@
           "id": "orthopedics",
           "name": "정형외과",
           "price": 0,
-          "image": "assets/images/menu/hospital_orthopedics.png",
           "options": [
             "purpose"
           ],
@@ -106,7 +104,6 @@
           "id": "general_surgery",
           "name": "외과",
           "price": 0,
-          "image": "assets/images/menu/hospital_general_surgery.png",
           "options": [
             "purpose"
           ],
@@ -116,7 +113,6 @@
           "id": "rehabilitation",
           "name": "재활의학과",
           "price": 0,
-          "image": "assets/images/menu/hospital_rehabilitation.png",
           "options": [
             "purpose"
           ],
@@ -132,7 +128,6 @@
           "id": "ophthalmology",
           "name": "안과",
           "price": 0,
-          "image": "assets/images/menu/hospital_ophthalmology.png",
           "options": [
             "purpose"
           ],
@@ -142,7 +137,6 @@
           "id": "ent",
           "name": "이비인후과",
           "price": 0,
-          "image": "assets/images/menu/hospital_ent.png",
           "options": [
             "purpose"
           ],
@@ -152,7 +146,6 @@
           "id": "dermatology",
           "name": "피부과",
           "price": 0,
-          "image": "assets/images/menu/hospital_dermatology.png",
           "options": [
             "purpose"
           ],
@@ -162,7 +155,6 @@
           "id": "dental",
           "name": "치과",
           "price": 0,
-          "image": "assets/images/menu/hospital_dental.png",
           "options": [
             "purpose"
           ],

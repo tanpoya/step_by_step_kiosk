@@ -13,7 +13,11 @@
 //                아래 주문 막대(고른 메뉴 그림 줄 → 합계 칸 → 맨 끝 [결제하기]) — 매장 색은 JSON kiosk.brandColor·brandDark
 //   - 버거 모양(탭형 + kiosk.menuStyle 'burger', 실제 버거 키오스크 사진): 빨간 머리띠, 흰 바탕 밑줄 탭,
 //                흰 바탕 3열 칸(빨간 NEW 글자·그림·이름·빨간 가격), 아래 [고른 메뉴 그림 줄 | 총 금액] + [취소][결제하기]
-//   - 사이드형(실전 모드 버거·주민센터): 위 NEW 알림 띠, 왼쪽 아이콘 + 이름 분류, 큰 분류 제목, 가격이 위에 있는 테두리 없는 칸,
+//   - 무인민원발급기 모양(탭형 + 'civil', 공공 무인민원발급기 표준 화면): '발급을 원하시는 증명서를 선택하십시오',
+//                남색 분류 칸 → 누르면 그 분류의 서류 칸(수수료), 아래 [고른 서류 | 수수료 합계] + [전화면][결제하기]
+//   - 병원 접수 모양(탭형 + 'clinic', 병원 무인 접수 태블릿): 흰 바탕 안내 글자, 밑줄 탭, 체크 표시 진료과 카드,
+//                아래 [고른 진료과 | 선택 개수] + [이전][다음]
+//   - 사이드형(실전 모드의 카페·버거·병원·주민센터): 위 NEW 알림 띠, 왼쪽 아이콘 + 이름 분류, 큰 분류 제목, 가격이 위에 있는 테두리 없는 칸,
 //                    아래 '내 주문 · 매장' 판 + [주문 취소]·[장바구니 보기]
 //
 // 담당     : 이진우 (키오스크 연습 화면 · 앱 구조)
@@ -114,6 +118,12 @@ class _MenuScreenState extends State<MenuScreen> {
   /// 지금 고른 카테고리 ID (null이면 매장의 기본 카테고리).
   String? _categoryId;
 
+  /// 무인민원발급기 모양에서 서류 칸을 보는 중인지 (false면 분류 칸 화면).
+  bool _civilDocs = false;
+
+  /// 무인민원발급기 모양 — 분류 칸으로 돌아가기 ('전화면'·뒤로 가기).
+  void _civilBack() => setState(() => _civilDocs = false);
+
   /// 넘겨받은 값을 읽고 매장 읽기를 시작 (context가 준비된 뒤라 여기서).
   @override
   void didChangeDependencies() {
@@ -143,7 +153,10 @@ class _MenuScreenState extends State<MenuScreen> {
 
   /// 카테고리 탭을 눌렀을 때 — 그 카테고리의 메뉴로 바꿔 보여 줌 (엔진에서는 실수 아님).
   void _selectCategory(String categoryId) {
-    setState(() => _categoryId = categoryId);
+    setState(() {
+      _categoryId = categoryId;
+      _civilDocs = true; // 무인민원발급기 모양은 그 분류의 서류 칸으로
+    });
   }
 
   /// 메뉴 칸을 눌렀을 때 — 옵션 화면으로 매장·메뉴·주문 방식을 넘긴다.
@@ -178,9 +191,21 @@ class _MenuScreenState extends State<MenuScreen> {
       builder: (context, snapshot) {
         // 읽은 매장 (아직이면 null)
         final store = snapshot.data;
-        return Scaffold(
-          appBar: AppBar(title: Text(_title(store))), // '차근 카페 · 포장'
-          body: SafeArea(child: _buildBody(snapshot)),
+        // 무인민원발급기 모양의 서류 칸 화면이면 뒤로 가기 = 분류 칸으로 (화면은 닫지 않음)
+        final civilDocs =
+            _civilDocs &&
+            store != null &&
+            store.layout == StoreLayout.tab &&
+            store.kiosk.menuStyle == KioskConfig.styleCivil;
+        return PopScope(
+          canPop: !civilDocs,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _civilBack();
+          },
+          child: Scaffold(
+            appBar: AppBar(title: Text(_title(store))), // '차근 카페 · 포장'
+            body: SafeArea(child: _buildBody(snapshot)),
+          ),
         );
       },
     );
@@ -223,13 +248,50 @@ class _MenuScreenState extends State<MenuScreen> {
     final config = store.kiosk;
     // 매장 색 (탭형 카페 — 없거나 고대비면 null)
     final brand = side ? null : KioskBrandTheme.brandOf(context, config);
-    // 버거 모양 메뉴판인지 (탭형 + kiosk.menuStyle 'burger')
+    // 메뉴판 모양 (탭형에서만): 버거 · 무인민원발급기 · 병원 접수
     final burger = !side && config.menuStyle == KioskConfig.styleBurger;
-    // 아래 주문 막대: 사이드형은 '내 주문' 판, 버거 모양은 총 금액 + [취소][결제하기], 탭형은 고른 메뉴·합계·결제하기
+    final civil = !side && config.menuStyle == KioskConfig.styleCivil;
+    final clinic = !side && config.menuStyle == KioskConfig.styleClinic;
+    // 무인민원발급기: 분류 칸 화면인지 (서류 칸을 고르기 전)
+    final civilHome = civil && !_civilDocs;
+    final scheme = Theme.of(context).colorScheme;
+    // 아래 주문 막대: 사이드형 '내 주문' 판 / 버거·무인민원발급기·병원은 두 줄 막대 / 그 밖 탭형은 한 줄 막대
     final Widget bottomBar = side
         ? _OrderPanel(orderType: _orderType, config: config)
         : burger
-        ? _BurgerOrderBar(config: config, brand: brand)
+        ? _TwoRowOrderBar(
+            config: config,
+            brand: brand,
+            totalTitle: '총 금액',
+            leftLabel: '취소', // 담은 메뉴 모두 빼기 (확인 창)
+            onLeft: (context, cart) => _OrderPanel.cancelOrder(context, cart),
+            rightLabel: config.payLabel,
+          )
+        : civil
+        ? _TwoRowOrderBar(
+            config: config,
+            brand: brand,
+            totalTitle: '수수료 합계',
+            leftLabel: '전화면', // 서류 칸이면 분류 칸으로, 분류 칸이면 앞 화면으로
+            leftIcon: Icons.arrow_back_rounded,
+            leftColor: Colors.red.shade700, // 실제 기계의 빨간 동그라미 버튼
+            onLeft: (context, _) =>
+                civilHome ? Navigator.of(context).maybePop() : _civilBack(),
+            rightLabel: config.payLabel,
+          )
+        : clinic
+        ? _TwoRowOrderBar(
+            config: config,
+            brand: brand,
+            totalTitle: '고른 ${config.itemWord}',
+            showAmount: false, // 금액 대신 개수
+            leftLabel: '이전',
+            leftIcon: Icons.arrow_back_rounded,
+            leftColor: scheme.onSurfaceVariant, // 회색 이전 버튼
+            onLeft: (context, _) => Navigator.of(context).maybePop(),
+            rightLabel: '다음', // 접수 내용 확인 화면으로
+            rightIcon: Icons.arrow_forward_rounded,
+          )
         : _OrderBar(config: config, brand: brand);
     // 메뉴 격자 (+ 좁은 화면이면 아래 막대를 목록 끝에)
     final grid = _MenuGrid(
@@ -237,6 +299,8 @@ class _MenuScreenState extends State<MenuScreen> {
       onTap: _openMenu,
       side: side,
       burger: burger, // 버거 모양 칸 (3열·NEW·빨간 가격)
+      civil: civil, // 무인민원발급기 모양 서류 칸 (남색·수수료)
+      clinic: clinic, // 병원 접수 모양 카드 (흰 카드·체크)
       priceColor: burger ? brand?.color : null, // 버거는 빨간 가격
       showPrice: config.showPrice, // 병원 접수는 가격을 숨김
       kind: config.kind, // 그림이 없을 때 대신할 아이콘 종류
@@ -261,40 +325,73 @@ class _MenuScreenState extends State<MenuScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 매장 머리글 (매장 색이면 어두운 머리띠 + 오늘의 추천, 좁은 화면이면 생략)
-                  if (!compact)
-                    _StoreHeading(
-                      name: store.name,
+                  // 무인민원발급기: 안내 머리글 + 분류 칸 / (서류 칸이면) 지나온 길 + 서류 칸
+                  if (civil) ...[
+                    _CivilHeading(
                       banner: config.banner,
-                      brand: brand,
-                      burger: burger,
+                      categoryName: civilHome ? null : category?.name,
+                      compact: compact, // 좁은 화면이면 지나온 길만
                     ),
-                  // 분류: 버거 모양은 흰 바탕 밑줄 탭, 그 밖은 알약 탭
-                  if (burger)
+                    Expanded(
+                      child: civilHome
+                          ? _CivilCategoryGrid(
+                              store: store,
+                              onSelect: _selectCategory,
+                              footer: compact ? bottomBar : null,
+                            )
+                          : grid,
+                    ),
+                  ] else if (clinic) ...[
+                    // 병원 접수: 흰 안내 머리글 + 밑줄 탭 + 체크 카드
+                    if (!compact) _ClinicHeading(config: config),
                     _UnderlineTabs(
                       store: store,
                       selectedId: category?.id,
                       onSelect: _selectCategory,
                       brand: brand,
-                    )
-                  else
-                    _CategoryTabs(
-                      store: store,
-                      selectedId: category?.id,
-                      onSelect: _selectCategory,
-                      brand: brand,
                     ),
-                  // 메뉴 격자 (매장 색이면 실제 키오스크처럼 흰 바탕)
-                  Expanded(
-                    child: brand == null
-                        ? grid
-                        : ColoredBox(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerLowest,
-                            child: grid,
-                          ),
-                  ),
+                    Expanded(
+                      child: ColoredBox(
+                        color: scheme.surfaceContainerLowest,
+                        child: grid,
+                      ),
+                    ),
+                  ] else ...[
+                    // 매장 머리글 (매장 색이면 어두운 머리띠 + 오늘의 추천, 좁은 화면이면 생략)
+                    if (!compact)
+                      _StoreHeading(
+                        name: store.name,
+                        banner: config.banner,
+                        brand: brand,
+                        burger: burger,
+                      ),
+                    // 분류: 버거 모양은 흰 바탕 밑줄 탭, 그 밖은 알약 탭
+                    if (burger)
+                      _UnderlineTabs(
+                        store: store,
+                        selectedId: category?.id,
+                        onSelect: _selectCategory,
+                        brand: brand,
+                      )
+                    else
+                      _CategoryTabs(
+                        store: store,
+                        selectedId: category?.id,
+                        onSelect: _selectCategory,
+                        brand: brand,
+                      ),
+                    // 메뉴 격자 (매장 색이면 실제 키오스크처럼 흰 바탕)
+                    Expanded(
+                      child: brand == null
+                          ? grid
+                          : ColoredBox(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerLowest,
+                              child: grid,
+                            ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -789,6 +886,8 @@ class _MenuGrid extends StatelessWidget {
     required this.onTap,
     this.side = false,
     this.burger = false,
+    this.civil = false,
+    this.clinic = false,
     this.priceColor,
     this.showPrice = true,
     this.kind = KioskConfig.food,
@@ -798,6 +897,12 @@ class _MenuGrid extends StatelessWidget {
 
   /// 버거 모양 칸(NEW 글자·그림·이름·빨간 가격, 휴대폰 3열)으로 그릴지.
   final bool burger;
+
+  /// 무인민원발급기 모양 서류 칸(남색 칸·흰 이름·노란 수수료)으로 그릴지.
+  final bool civil;
+
+  /// 병원 접수 모양 카드(흰 카드·이름·설명·고르면 체크)로 그릴지.
+  final bool clinic;
 
   /// 가격 글자 색 (버거 모양 빨강, 없으면 기본).
   final Color? priceColor;
@@ -854,8 +959,13 @@ class _MenuGrid extends StatelessWidget {
         // 칸 높이 (글자 배율 반영)
         // 탭형: 그림 틀 + 여백 + 이름 두 줄 + 설명 한 줄 + 가격 한 줄
         // 사이드형: 가격 한 줄 + 그림 + 여백 + 이름 두 줄
+        // 무인민원발급기: 이름 두 줄 + 수수료 한 줄 + 여백 / 병원: 이름 두 줄 + 설명 한 줄 + 여백
         // 버거: NEW 줄 + 그림 + 여백 + 이름 두 줄 + 가격 한 줄
-        final tileHeight = burger
+        final tileHeight = civil
+            ? scaler.scale(21 * 1.35) * 2 + scaler.scale(17 * 1.4) + 32
+            : clinic
+            ? scaler.scale(21 * 1.35) * 2 + scaler.scale(16 * 1.45) + 36
+            : burger
             ? scaler.scale(16 * 1.45) +
                   imageHeight +
                   _BurgerMenuTile.gaps +
@@ -897,7 +1007,17 @@ class _MenuGrid extends StatelessWidget {
                 ),
                 delegate: SliverChildBuilderDelegate(
                   // 배치에 맞는 칸 (사이드형 / 탭형)
-                  (context, index) => burger
+                  (context, index) => civil
+                      ? _CivilDocTile(
+                          menu: items[index],
+                          onTap: () => onTap(items[index]),
+                        )
+                      : clinic
+                      ? _ClinicMenuTile(
+                          menu: items[index],
+                          onTap: () => onTap(items[index]),
+                        )
+                      : burger
                       ? _BurgerMenuTile(
                           menu: items[index],
                           showPrice: showPrice,
@@ -1328,6 +1448,353 @@ class _BurgerMenuTile extends StatelessWidget {
   }
 }
 
+/// 무인민원발급기 머리글 — 연한 바탕에 확성기 그림과 '발급을 원하시는 증명서를 선택하십시오.' (StatelessWidget).
+/// 서류 칸 화면이면 지나온 길('주민등록 › 서류를 골라 주세요')을 함께 보여 준다.
+class _CivilHeading extends StatelessWidget {
+  /// 머리글을 만든다.
+  const _CivilHeading({this.banner, this.categoryName, this.compact = false});
+
+  /// 좁은 화면인지 — 큰 안내는 빼고 지나온 길 한 줄만 (분류 칸 화면이면 아무것도 없음).
+  final bool compact;
+
+  /// 안내 한 줄 (예: '수수료는 카드·바코드로 내요', 없거나 좁은 화면이면 null).
+  final String? banner;
+
+  /// 서류 칸 화면의 분류 이름 (분류 칸 화면이면 null).
+  final String? categoryName;
+
+  /// 그리기 — 확성기 그림 + 굵은 안내(‘증명서’는 빨간 글자) + 작은 안내·지나온 길.
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final path = categoryName;
+    // 좁은 화면: 지나온 길 한 줄만 (없으면 빈 자리)
+    if (compact) {
+      if (path == null) return const SizedBox.shrink();
+      return Container(
+        color: scheme.primaryContainer,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: Text(
+          '$path › 서류 고르기',
+          style: textTheme.bodyMedium?.copyWith(
+            color: scheme.primary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+    }
+    return Container(
+      color: scheme.primaryContainer, // 연한 남색 바탕
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Row(
+        children: [
+          Icon(Icons.campaign_rounded, color: scheme.primary, size: 36),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // '발급을 원하시는 증명서를 선택하십시오.' (증명서만 빨간 글자)
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(text: '발급을 원하시는 '),
+                      TextSpan(
+                        text: '증명서',
+                        style: TextStyle(color: Colors.red.shade700),
+                      ),
+                      TextSpan(text: path == null ? '를 선택하십시오.' : '를 골라 주세요.'),
+                    ],
+                  ),
+                  style: textTheme.titleSmall?.copyWith(
+                    color: scheme.onPrimaryContainer,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                // 지나온 길 (서류 칸 화면) 또는 안내 한 줄
+                if (path != null)
+                  Text(
+                    '$path › 서류 고르기',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  )
+                else if (banner != null)
+                  Text(
+                    banner!,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 무인민원발급기 분류 칸 — 남색 큰 칸에 흰 분류 이름, 화면 폭에 맞춰 2~4열 (StatelessWidget).
+/// 누르면 그 분류의 서류 칸으로 ('tab:{분류}', 엔진에서 실수 아님).
+/// 배우기·힌트에서 눌러야 할 서류가 이 분류에 있으면 칸을 강조한다.
+class _CivilCategoryGrid extends StatelessWidget {
+  /// 분류 칸 격자를 만든다.
+  const _CivilCategoryGrid({
+    required this.store,
+    required this.onSelect,
+    this.footer,
+  });
+
+  /// 분류를 꺼낼 매장.
+  final Store store;
+
+  /// 분류 칸을 눌렀을 때 할 일 (서류 칸으로).
+  final ValueChanged<String> onSelect;
+
+  /// 목록 끝에 붙일 위젯 (좁은 화면의 주문 막대).
+  final Widget? footer;
+
+  /// 엔진이 강조하는 행동 (세션이 없으면 null).
+  static String? _highlighted(BuildContext context) {
+    try {
+      return context.select<SessionProvider, String?>(
+        (s) => s.highlightedAction,
+      );
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  /// 그리기 — 분류 칸 격자 (+ 좁은 화면이면 아래 막대).
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final textTheme = Theme.of(context).textTheme;
+    // 강조할 서류가 들어 있는 분류
+    final target = _highlighted(context);
+    final columns = MenuScreen.columnsForWidth(
+      MediaQuery.sizeOf(context).width,
+    );
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.all(16),
+          sliver: SliverGrid(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: scaler.scale(1) > 1.5 ? 1 : columns, // 글자가 크면 1열
+              mainAxisExtent: scaler.scale(21 * 1.35) * 2 + 40, // 이름 두 줄 + 여백
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+            ),
+            delegate: SliverChildBuilderDelegate((context, i) {
+              final category = store.categories[i];
+              // 이 분류의 서류 중 하나를 눌러야 하면 강조
+              final hasTarget =
+                  target != null &&
+                  category.items.any((m) => target == 'menu:${m.id}');
+              return KioskButton(
+                action: 'tab:${category.id}', // 엔진에 보낼 행동 (실수 아님)
+                primary: true, // 남색 칸·흰 글자
+                highlighted: hasTarget,
+                minHeight: 64,
+                onPressed: () => onSelect(category.id),
+                child: Text(
+                  category.name,
+                  style: textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                ),
+              );
+            }, childCount: store.categories.length),
+          ),
+        ),
+        if (footer != null) SliverToBoxAdapter(child: footer),
+      ],
+    );
+  }
+}
+
+/// 무인민원발급기 서류 칸 — 남색 칸에 흰 서류 이름, 아래 노란 수수료 ('무료' · '200원') (StatelessWidget).
+class _CivilDocTile extends StatelessWidget {
+  /// 서류 칸을 만든다.
+  const _CivilDocTile({required this.menu, required this.onTap});
+
+  /// 보여 줄 서류.
+  final MenuItem menu;
+
+  /// 눌렀을 때 할 일 (옵션 화면으로).
+  final VoidCallback onTap;
+
+  /// 그리기 — KioskButton(남색) 안에 이름·수수료.
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final fee = menu.price == 0 ? '무료' : menu.priceText; // 수수료 글자
+    return KioskButton(
+      action: 'menu:${menu.id}', // 엔진에 보낼 행동
+      primary: true, // 남색 칸
+      padding: const EdgeInsets.all(8),
+      semanticLabel: '${menu.name}, 수수료 $fee',
+      onPressed: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // 서류 이름 (흰 굵은 글자, 두 줄까지)
+          Text(
+            menu.name,
+            style: textTheme.titleMedium?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+            ),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 4),
+          // 수수료 (노란 글자)
+          Text(
+            fee,
+            style: textTheme.labelMedium?.copyWith(
+              color: const Color(0xFFFFD54F),
+            ),
+            maxLines: 1,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 병원 접수 머리글 — 흰 바탕에 '진료과를 골라 주세요'와 작은 안내 (StatelessWidget).
+class _ClinicHeading extends StatelessWidget {
+  /// 머리글을 만든다.
+  const _ClinicHeading({required this.config});
+
+  /// 매장의 키오스크 설정 (고르는 것 이름 '진료과').
+  final KioskConfig config;
+
+  /// 그리기 — 큰 굵은 안내 + 흐린 작은 안내.
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final word = config.itemWord; // '진료과'
+    return Container(
+      color: scheme.surfaceContainerLowest, // 흰 바탕
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '오늘 진료 받을 $word를 골라 주세요',
+            style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          Text(
+            '여러 곳이면 하나씩 골라 담아요',
+            style: textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 병원 접수 카드 — 흰 카드에 진료과 이름·설명, 접수 내용에 담았으면 대표색 테두리와 체크 (StatelessWidget).
+class _ClinicMenuTile extends StatelessWidget {
+  /// 카드를 만든다.
+  const _ClinicMenuTile({required this.menu, required this.onTap});
+
+  /// 보여 줄 진료과.
+  final MenuItem menu;
+
+  /// 눌렀을 때 할 일 (방문 목적 화면으로).
+  final VoidCallback onTap;
+
+  /// 그리기 — 이름(+ 오른쪽 위 체크 동그라미)·설명.
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    // 이미 담았는지 (담은 진료과는 체크)
+    final picked = context.select<CartProvider, bool>(
+      (c) => c.items.any((i) => i.menuId == menu.id),
+    );
+    return KioskButton(
+      action: 'menu:${menu.id}', // 엔진에 보낼 행동
+      borderless: true, // 카드는 안에서 직접 그림
+      padding: EdgeInsets.zero,
+      semanticLabel: [
+        menu.name,
+        if (menu.description.isNotEmpty) menu.description,
+        if (picked) '골랐음',
+      ].join(', '),
+      onPressed: onTap,
+      child: Container(
+        width: double.infinity,
+        height: double.infinity,
+        padding: const EdgeInsets.fromLTRB(14, 12, 10, 10),
+        decoration: BoxDecoration(
+          color: picked ? scheme.primaryContainer : scheme.surface,
+          borderRadius: BorderRadius.circular(AppTheme.radius),
+          border: Border.all(
+            color: picked ? scheme.primary : scheme.outlineVariant,
+            width: picked ? 2.5 : 1.5,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 진료과 이름 (두 줄까지)
+                Expanded(
+                  child: Text(
+                    menu.name,
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                    textAlign: TextAlign.start, // 카드 왼쪽 정렬 (버튼 기본 가운데 대신)
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                // 체크 동그라미 (담았으면 채움)
+                Icon(
+                  picked
+                      ? Icons.check_circle_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  color: picked ? scheme.primary : scheme.outline,
+                ),
+              ],
+            ),
+            const Spacer(),
+            // 짧은 설명 (흐린 글자)
+            if (menu.description.isNotEmpty)
+              Text(
+                menu.description,
+                style: textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.start,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// 'BEST' 배지 — 인기 메뉴 그림 틀 위의 테두리 알약 (StatelessWidget).
 class _BestBadge extends StatelessWidget {
   /// 배지를 만든다.
@@ -1490,17 +1957,47 @@ class _OrderBar extends StatelessWidget {
   }
 }
 
-/// 버거 모양 아래 주문 막대 — 위 줄 [고른 메뉴 그림 줄 | 총 금액], 아래 줄 [취소][결제하기] (StatelessWidget).
-/// 실제 버거 키오스크 사진의 구성. [취소]는 담은 메뉴를 모두 빼고(확인 창), [결제하기]는 주문 확인 화면으로.
-class _BurgerOrderBar extends StatelessWidget {
-  /// 버거 주문 막대를 만든다.
-  const _BurgerOrderBar({this.config = const KioskConfig(), this.brand});
+/// 두 줄 주문 막대 — 위 줄 [고른 메뉴 그림 줄 | 합계], 아래 줄 [왼쪽 버튼][오른쪽 큰 버튼] (StatelessWidget).
+/// 버거(총 금액 · [취소][결제하기]) · 무인민원발급기(수수료 합계 · [전화면][결제하기]) · 병원(고른 진료과 · [이전][다음]).
+/// 오른쪽 버튼은 주문 확인(장바구니) 화면으로, 담은 것이 없으면 막힌다.
+class _TwoRowOrderBar extends StatelessWidget {
+  /// 두 줄 주문 막대를 만든다.
+  const _TwoRowOrderBar({
+    required this.config,
+    required this.totalTitle,
+    required this.leftLabel,
+    required this.onLeft,
+    required this.rightLabel,
+    this.brand,
+    this.showAmount = true,
+    this.leftIcon,
+    this.leftColor,
+    this.rightIcon = Icons.payments_rounded,
+  });
 
-  /// 매장의 키오스크 설정 (단위·가격 표시·결제 버튼 이름).
+  /// 매장의 키오스크 설정 (단위·가격 표시).
   final KioskConfig config;
 
-  /// 매장 색 (빨강·진한 갈색, 없으면 앱 색).
+  /// 매장 색 (오른쪽 버튼·금액 = 대표색, 없으면 앱 색).
   final BrandColors? brand;
+
+  /// 합계 제목 ('총 금액' · '수수료 합계' · '고른 진료과').
+  final String totalTitle;
+
+  /// 금액을 보여 줄지 (false면 개수만).
+  final bool showAmount;
+
+  /// 왼쪽 버튼 이름·그림·색.
+  final String leftLabel;
+  final IconData? leftIcon;
+  final Color? leftColor;
+
+  /// 왼쪽 버튼을 눌렀을 때 (장바구니를 함께 받음).
+  final void Function(BuildContext context, CartProvider cart) onLeft;
+
+  /// 오른쪽 버튼 이름·그림.
+  final String rightLabel;
+  final IconData rightIcon;
 
   /// 막대 그리기 — 흰 바탕 + 진한 위쪽 선, 두 줄 (글자가 크면 각 줄을 위아래로).
   @override
@@ -1509,31 +2006,38 @@ class _BurgerOrderBar extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final scaler = MediaQuery.textScalerOf(context);
     final cart = context.watch<CartProvider>();
-    final red = brand?.color ?? scheme.primary; // 금액·결제하기
-    final dark = brand?.dark ?? scheme.onSurface; // '총 금액' 글자·선
+    final accent = brand?.color ?? scheme.primary; // 금액·오른쪽 버튼
+    final dark = brand?.dark ?? scheme.onSurface; // 글자·선
+    final left = leftColor ?? dark; // 왼쪽 버튼 색
     // 글자 130% 이하면 각 줄을 가로로
     final oneRow = scaler.scale(1) <= _OrderBar.wideTextLimit;
+    // 오른쪽 버튼 글자색: 대표색이 밝으면 진한 색, 어두우면 흰색
+    final onAccent = brand == null
+        ? scheme.onPrimary
+        : (accent.computeLuminance() > 0.4 ? dark : Colors.white);
 
     // 고른 메뉴 그림 줄 (✕로 빼기)
     final strip = _SelectedStrip(config: config);
-    // 총 금액 (오른쪽 정렬, 빨간 큰 금액)
+    // 합계 (오른쪽 정렬, 큰 금액 또는 개수)
     final total = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Text(
-          '총 금액 · ${cart.totalQty}${config.unit}',
+          showAmount
+              ? '$totalTitle · ${cart.totalQty}${config.unit}'
+              : totalTitle,
           style: textTheme.labelMedium?.copyWith(color: dark),
           maxLines: 1,
         ),
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            config.showPrice
-                ? cart.totalText
+            showAmount && config.showPrice
+                ? (cart.total == 0 && !cart.isEmpty ? '무료' : cart.totalText)
                 : '${cart.totalQty}${config.unit}',
             style: textTheme.titleLarge?.copyWith(
-              color: red,
+              color: accent,
               fontWeight: FontWeight.w900,
             ),
             maxLines: 1,
@@ -1541,26 +2045,26 @@ class _BurgerOrderBar extends StatelessWidget {
         ),
       ],
     );
-    // [취소] — 담은 메뉴를 모두 빼기 (확인 창, 비었으면 막힘)
-    final cancel = OutlinedButton(
+    // 왼쪽 버튼 (테두리 버튼)
+    final leftButton = OutlinedButton.icon(
       style: OutlinedButton.styleFrom(
-        foregroundColor: dark,
+        foregroundColor: left,
         minimumSize: const Size(0, 64),
-        side: BorderSide(color: dark, width: 1.5),
+        padding: const EdgeInsets.symmetric(horizontal: 10), // 좁은 칸에서도 한 줄로
+        side: BorderSide(color: left, width: 1.5),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.radius),
         ),
       ),
-      onPressed: cart.isEmpty
-          ? null
-          : () => _OrderPanel.cancelOrder(context, cart),
-      child: const Text('취소'),
+      onPressed: () => onLeft(context, cart),
+      icon: leftIcon == null ? const SizedBox.shrink() : Icon(leftIcon),
+      label: Text(leftLabel),
     );
-    // [결제하기] — 빨간 채운 버튼, 주문 확인 화면으로 (비었으면 막힘)
-    final pay = FilledButton.icon(
+    // 오른쪽 큰 버튼 — 대표색 채운 버튼, 주문 확인 화면으로 (비었으면 막힘)
+    final rightButton = FilledButton.icon(
       style: FilledButton.styleFrom(
-        backgroundColor: red,
-        foregroundColor: Colors.white,
+        backgroundColor: accent,
+        foregroundColor: onAccent,
         minimumSize: const Size(0, 64),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.radius),
@@ -1569,8 +2073,8 @@ class _BurgerOrderBar extends StatelessWidget {
       onPressed: cart.isEmpty
           ? null
           : () => Navigator.of(context).pushNamed(AppRoutes.kioskCart),
-      icon: const Icon(Icons.payments_rounded),
-      label: Text(config.payLabel),
+      icon: Icon(rightIcon),
+      label: Text(rightLabel),
     );
 
     return Container(
@@ -1583,7 +2087,7 @@ class _BurgerOrderBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 위 줄: 그림 줄 | 총 금액
+          // 위 줄: 그림 줄 | 합계
           if (oneRow)
             SizedBox(
               height: scaler.scale(36) + 48,
@@ -1602,19 +2106,19 @@ class _BurgerOrderBar extends StatelessWidget {
             total,
           ],
           const SizedBox(height: 8),
-          // 아래 줄: [취소][결제하기] (결제하기가 더 넓게, 글자가 크면 위아래로)
+          // 아래 줄: [왼쪽][오른쪽] (오른쪽이 더 넓게, 글자가 크면 위아래로)
           if (oneRow)
             Row(
               children: [
-                Expanded(child: cancel),
+                Expanded(child: leftButton),
                 const SizedBox(width: 8),
-                Expanded(flex: 2, child: pay),
+                Expanded(flex: 2, child: rightButton),
               ],
             )
           else ...[
-            cancel,
+            leftButton,
             const SizedBox(height: 8),
-            pay,
+            rightButton,
           ],
         ],
       ),
@@ -1966,6 +2470,11 @@ class _OrderPanel extends StatelessWidget {
 //            │  │  ├─ _CategoryTabs       가운데 정렬 알약 분류 버튼 ('tab:coffee'), 넘치면 가로 스크롤 — 매장 색이면 노란 띠 위, 고른 탭은 진한 색
 //            │  │  │  (버거 모양) _UnderlineTabs  흰 띠 글자 탭, 고른 탭은 진한 굵은 글자 + 빨간 밑줄
 //            │  │  └─ _MenuGrid           (버거 모양) _BurgerMenuTile 3열 — 빨간 NEW/BEST · 그림 · 이름 · 빨간 가격
+//            │  │  (무인민원발급기 모양) _CivilHeading '발급을 원하시는 증명서를 선택하십시오.'(증명서 빨강) + 안내/지나온 길
+//            │  │                         분류 칸 화면: _CivilCategoryGrid 남색 칸('tab:resident', 눌러야 할 서류가 있으면 강조)
+//            │  │                         서류 칸 화면: _MenuGrid › _CivilDocTile 남색 칸 · 노란 수수료 (뒤로·전화면 = 분류 칸)
+//            │  │  (병원 접수 모양) _ClinicHeading '오늘 진료 받을 진료과를 골라 주세요' + _UnderlineTabs
+//            │  │                         + _MenuGrid › _ClinicMenuTile 흰 카드 · 설명 · 체크(담았으면 청록 테두리)
 //            │  └─ [사이드형] Column
 //            │     ├─ _PromoBanner         매장 kiosk.banner ('NEW 세트 사이드를…', 없거나 좁은 화면이면 생략)
 //            │     └─ Row
@@ -1979,7 +2488,10 @@ class _OrderPanel extends StatelessWidget {
 //            └─ (넓은 화면) 아래 막대     탭형 _OrderBar
 //                                          글자 130% 이하: Row [_SelectedStrip 고른 메뉴 그림 줄(카드마다 ✕ 빼기)][합계 2개 · 7,300원][결제하기]
 //                                          그보다 크면: _SelectedStrip / Row [합계(Expanded)][결제하기]
-//                                          버거 모양 _BurgerOrderBar [그림 줄 | 총 금액 · 6,500원] / [취소][결제하기(빨강)]
+//                                          _TwoRowOrderBar [그림 줄 | 합계] / [왼쪽][오른쪽]
+//                                            버거: 총 금액 · [취소][결제하기(빨강)]
+//                                            무인민원발급기: 수수료 합계 · [전화면(빨강 테두리)][결제하기(남색)]
+//                                            병원: 고른 진료과 n개 · [이전(회색)][다음(청록)]
 //                                          사이드형 _OrderPanel '내 주문 · 매장' · '1개 · 4,500원' · [주문 취소] [장바구니 보기]
 //
 //   열 수: 기기 폭 600 미만 2열 · 840 미만 3열 · 그 이상 4열 (p.13-4), 버거 모양은 한 열 더 (휴대폰 3열)
@@ -2021,10 +2533,12 @@ class _OrderPanel extends StatelessWidget {
 // │  ├─ _storeId                      매장 ID
 // │  ├─ _orderType                    주문 방식
 // │  ├─ _storeFuture                  매장 읽기
-// │  └─ _categoryId                   고른 카테고리 ID
+// │  ├─ _categoryId                   고른 카테고리 ID
+// │  └─ _civilDocs                    무인민원발급기 서류 칸을 보는 중
 // └─ 메서드
 //    ├─ didChangeDependencies()  ✅  세션 매장 또는 넘긴 값으로 매장 읽기
-//    ├─ _selectCategory(categoryId)  ✅  분류 바꾸기
+//    ├─ _civilBack()             ✅  무인민원발급기 분류 칸으로 (전화면·뒤로)
+//    ├─ _selectCategory(categoryId)  ✅  분류 바꾸기 (무인민원발급기는 서류 칸으로)
 //    ├─ _openMenu(menu)          ✅  옵션 화면으로
 //    ├─ _title(store)            ✅  제목줄 글자
 //    ├─ build()                  ✅  FutureBuilder + Scaffold
@@ -2072,6 +2586,7 @@ class _OrderPanel extends StatelessWidget {
 // │  ├─ onTap                         메뉴를 눌렀을 때
 // │  ├─ side                          사이드형 칸으로
 // │  ├─ burger · priceColor           버거 모양 칸 · 가격 색
+// │  ├─ civil · clinic                무인민원발급기 서류 칸 · 병원 카드
 // │  ├─ showPrice                     가격 표시 (병원은 숨김)
 // │  ├─ kind                          키오스크 종류 (대신할 아이콘)
 // │  ├─ title                         분류 제목 (사이드형)
@@ -2113,6 +2628,38 @@ class _OrderPanel extends StatelessWidget {
 //    ├─ imageHeightFor(tileWidth)  ✅  칸 폭에 맞는 그림 높이
 //    └─ build()                  ✅  NEW/BEST·그림·이름·빨간 가격
 //
+// _CivilHeading  무인민원발급기 머리글 (StatelessWidget)
+// ├─ 프로퍼티
+// │  ├─ banner · categoryName         안내 한 줄 · 서류 칸 화면의 분류 이름
+// │  └─ compact                       좁은 화면 (지나온 길만)
+// └─ 메서드
+//    └─ build()                  ✅  확성기·안내(증명서 빨강)·지나온 길
+//
+// _CivilCategoryGrid  무인민원발급기 분류 칸 (StatelessWidget)
+// ├─ 프로퍼티
+// │  ├─ store · onSelect · footer     매장 · 눌렀을 때 · 목록 끝 위젯
+// └─ 메서드
+//    ├─ _highlighted(context)    ✅  엔진이 강조하는 행동 (static)
+//    └─ build()                  ✅  남색 분류 칸 격자 (눌러야 할 서류가 있으면 강조)
+//
+// _CivilDocTile  무인민원발급기 서류 칸 (StatelessWidget)
+// ├─ 프로퍼티
+// │  └─ menu · onTap                  서류 · 눌렀을 때
+// └─ 메서드
+//    └─ build()                  ✅  남색 칸·흰 이름·노란 수수료
+//
+// _ClinicHeading  병원 접수 머리글 (StatelessWidget)
+// ├─ 프로퍼티
+// │  └─ config                        고르는 것 이름
+// └─ 메서드
+//    └─ build()                  ✅  '오늘 진료 받을 진료과를 골라 주세요'
+//
+// _ClinicMenuTile  병원 접수 카드 (StatelessWidget)
+// ├─ 프로퍼티
+// │  └─ menu · onTap                  진료과 · 눌렀을 때
+// └─ 메서드
+//    └─ build()                  ✅  이름·설명·체크 (담았으면 대표색 테두리)
+//
 // _BestBadge  'BEST' 배지 (StatelessWidget)
 // └─ 메서드
 //    └─ build()                  ✅  테두리 알약 'BEST'
@@ -2125,12 +2672,14 @@ class _OrderPanel extends StatelessWidget {
 // └─ 메서드
 //    └─ build()                  ✅  고른 메뉴 그림 줄·합계 칸·결제하기 (비면 막힘 → 주문 확인 화면)
 //
-// _BurgerOrderBar  버거 모양 아래 주문 막대 (StatelessWidget)
+// _TwoRowOrderBar  두 줄 주문 막대 — 버거·무인민원발급기·병원 (StatelessWidget)
 // ├─ 프로퍼티
-// │  ├─ config                        단위·가격 표시·결제 버튼 이름
-// │  └─ brand                         매장 색
+// │  ├─ config · brand                단위·가격 표시 · 매장 색
+// │  ├─ totalTitle · showAmount       합계 제목 · 금액 표시 여부
+// │  ├─ leftLabel · leftIcon · leftColor · onLeft   왼쪽 버튼
+// │  └─ rightLabel · rightIcon        오른쪽 버튼 (주문 확인 화면으로)
 // └─ 메서드
-//    └─ build()                  ✅  [그림 줄 | 총 금액] / [취소][결제하기] (글자가 크면 위아래로)
+//    └─ build()                  ✅  [그림 줄 | 합계] / [왼쪽][오른쪽] (글자가 크면 위아래로)
 //
 // _SelectedStrip  고른 메뉴 그림 줄 (StatelessWidget)
 // ├─ 프로퍼티

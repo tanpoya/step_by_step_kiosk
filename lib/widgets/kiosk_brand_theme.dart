@@ -29,7 +29,7 @@ typedef BrandColors = ({Color color, Color dark});
 
 /// 매장 색 테마 (StatelessWidget).
 /// 매장 색이 있으면 [child]에 매장 색 테마를 입히고, 없거나 고대비 설정이면 앱 테마 그대로.
-/// 눌러야 할 버튼의 강조 테두리 색(tertiary)은 바꾸지 않아 배우기·연습 안내가 그대로 보인다.
+/// 눌러야 할 버튼의 강조 테두리 색(tertiary)은 그대로 두되, 매장 색이 어두우면 칸 위에서 잘 보이게 밝은 주황으로.
 class KioskBrandTheme extends StatelessWidget {
   /// 매장 색 테마를 만든다 — 매장 설정을 직접 넘길 때.
   const KioskBrandTheme({
@@ -84,6 +84,9 @@ class KioskBrandTheme extends StatelessWidget {
         onSecondary: brand.dark,
         secondaryContainer: light,
         onSecondaryContainer: brand.dark,
+        // 눌러야 할 버튼의 강조 테두리 — 어두운 매장 색(남색·빨강·청록) 칸 위에서도 잘 보이게 밝은 주황
+        // (밝은 매장 색인 카페는 앱 기본 강조 색 그대로)
+        tertiary: bright ? null : const Color(0xFFFFA000),
       ),
       // 제목줄: 진한 색 바탕 + 대표색 글자·뒤로 가기
       appBarTheme: base.appBarTheme.copyWith(
@@ -138,7 +141,7 @@ class KioskBrandTheme extends StatelessWidget {
 //   라우트 표 → KioskBrandTheme.session(child: 키오스크 화면) — 세션 매장(연습·둘러보기)의 색
 //   (세션 없이 매장 설정을 알 때는 KioskBrandTheme(config: …))
 //   → 주요 버튼(담기·결제하기)·고른 선택지·안내창·제목줄이 매장 색으로
-//   (강조 테두리 tertiary는 그대로 — 배우기·연습 안내)
+//   (강조 테두리 tertiary는 그대로, 어두운 매장 색이면 밝은 주황 — 배우기·연습 안내)
 //
 // [쓰는 곳]
 //   lib/app/app_routes.dart   /kiosk/start·menu·option·cart·payment·identity 를 .session으로 감쌈

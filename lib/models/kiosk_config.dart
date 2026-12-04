@@ -82,6 +82,12 @@ class KioskConfig {
   /// 메뉴판 모양 — 버거 (빨간 머리띠·밑줄 탭·3열 칸·NEW 글자·아래 '총 금액'과 [취소][결제하기]).
   static const String styleBurger = 'burger';
 
+  /// 메뉴판 모양 — 무인민원발급기 (남색 분류 칸 → 그 분류의 서류 칸, 아래 '수수료 합계'와 [전화면][결제하기]).
+  static const String styleCivil = 'civil';
+
+  /// 메뉴판 모양 — 병원 접수 태블릿 (흰 바탕 밑줄 탭·체크 카드, 아래 [이전][다음]).
+  static const String styleClinic = 'clinic';
+
   /// '#RRGGBB' 글자 → 0xFFRRGGBB 색 값 (형식이 틀리거나 없으면 null).
   static int? parseColor(Object? value) {
     if (value is! String) return null;
@@ -240,7 +246,7 @@ class KioskConfig {
   /// 매장 진한 색 (0xFFRRGGBB, 없으면 앱 기본 색) — 예: 카페 진한 갈색. 머리띠·고른 분류·결제하기 버튼.
   final int? brandDark;
 
-  /// 메뉴판 모양 ('basic' · 'burger', 탭형 배치에서만 씀).
+  /// 메뉴판 모양 ('basic' · 'burger' · 'civil' · 'clinic', 탭형 배치에서만 씀).
   final String menuStyle;
 
   /// 매장 색이 있는지 (두 색 모두) (게터).
@@ -275,6 +281,7 @@ class KioskConfig {
 //   }
 //   카페: "kiosk": {"brandColor": "#FFC81E", "brandDark": "#3B2A20", "banner": "오늘의 추천 …"}  ('#RRGGBB')
 //   버거: "kiosk": {"brandColor": "#D2351F", "brandDark": "#4A2617", "menuStyle": "burger", "banner": "…"}
+//   주민센터: "menuStyle": "civil" (남색) · 병원: "menuStyle": "clinic" (청록)
 //
 // [동작 흐름]
 //   Store.fromJson → KioskConfig.fromJson(json['kiosk'])
@@ -315,7 +322,7 @@ class KioskConfig {
 // │  ├─ doneTitle · doneSubtitle · numberLabel   마지막 화면
 // │  ├─ banner                        알림 띠
 // │  ├─ brandColor · brandDark        매장 대표색·진한 색
-// │  ├─ styleBasic · styleBurger      메뉴판 모양 값
+// │  ├─ styleBasic · styleBurger · styleCivil · styleClinic   메뉴판 모양 값
 // │  ├─ menuStyle                     메뉴판 모양
 // │  ├─ isFood                   ✅  음식점인지 (게터)
 // │  └─ hasBrand                 ✅  매장 색이 있는지 (게터)
