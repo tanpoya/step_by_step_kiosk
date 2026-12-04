@@ -1,7 +1,7 @@
 {
   "storeId": "burger",
   "name": "차근 버거",
-  "layout": "side",
+  "layout": "tab",
   "defaultCategory": "burger",
   "categories": [
     {
@@ -80,7 +80,8 @@
             "drink",
             "side",
             "request"
-          ]
+          ],
+          "new": true
         },
         {
           "id": "spicy_chicken",
@@ -92,7 +93,8 @@
             "drink",
             "side",
             "request"
-          ]
+          ],
+          "new": true
         },
         {
           "id": "fish",
@@ -128,7 +130,8 @@
             "drink",
             "side",
             "request"
-          ]
+          ],
+          "new": true
         }
       ]
     },
@@ -163,7 +166,8 @@
           "name": "어니언링",
           "price": 2800,
           "image": "assets/images/menu/burger_onion_rings.jpg",
-          "options": []
+          "options": [],
+          "new": true
         },
         {
           "id": "coleslaw",
@@ -225,7 +229,8 @@
           "name": "제로 콜라",
           "price": 2000,
           "image": "assets/images/menu/burger_coke_zero.jpg",
-          "options": []
+          "options": [],
+          "new": true
         },
         {
           "id": "iced_tea",
@@ -239,7 +244,8 @@
           "name": "바닐라 쉐이크",
           "price": 3000,
           "image": "assets/images/menu/burger_vanilla_shake.jpg",
-          "options": []
+          "options": [],
+          "new": true
         }
       ]
     }
@@ -344,6 +350,9 @@
     }
   },
   "kiosk": {
-    "banner": "세트 사이드를 치즈스틱으로 바꿀 수 있어요"
+    "banner": "세트 사이드를 치즈스틱으로 바꿀 수 있어요",
+    "brandColor": "#D2351F",
+    "brandDark": "#4A2617",
+    "menuStyle": "burger"
   }
 }

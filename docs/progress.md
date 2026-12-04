@@ -867,3 +867,18 @@
 - `lib/screens/kiosk/option_screen.dart`: '담기' 버튼의 `beforeAction`으로 골라져 있는 값 알리기
 - 테스트: 세션 '기본값 그대로 담기' 3개 (기본값 S 그대로 담기 모드 3개 실수 0 · M을 고른 실수는 그대로 1번 · 틀린 메뉴 화면의 기본값은 무시) → 81개
 - 확인: `dart format` → `flutter analyze` 0개 → `flutter test` 81개 통과 → 에뮬레이터 카페 연습에서 HOT만 누르고 S는 그대로 '담기' → '괜찮아요' 카드 없이 장바구니(6/10 단계)
+
+### 68. 버거 메뉴 화면을 실제 버거 키오스크처럼 (2026-12-04)
+
+- 요청: 버거 화면도 사진(버거 키오스크)처럼 — 고른 메뉴는 아래, 그 옆 결제 금액, 끝에 결제하기, 색도 버거처럼 (카페를 그대로 쓰지 말고 사진의 디자인으로)
+- `assets/data/stores/burger.json`: `layout` side → tab (사진처럼 메뉴가 화면 폭을 다 씀, 실전 모드는 반대 배치라 사이드형), `kiosk` — `brandColor` `#D2351F`(빨강) · `brandDark` `#4A2617`(진한 갈색) · `menuStyle` `burger`, 새 메뉴 6개 `"new": true`
+- 버거 시나리오 9개: 힌트·안내 '왼쪽 'X' 목록' → '위쪽 'X' 탭' (탭형 배치에 맞게)
+- `lib/models/menu_item.dart`: `isNew` (JSON `new`) · `lib/models/kiosk_config.dart`: `menuStyle` (`basic`·`burger`)
+- `lib/screens/kiosk/menu_screen.dart` (버거 모양)
+  - 빨간 머리띠(흰 매장 이름 + 흰 [NEW] 꼬리표 알림), 흰 바탕 밑줄 탭(`_UnderlineTabs`, 고른 탭은 진한 굵은 글자 + 빨간 밑줄)
+  - 메뉴 칸 `_BurgerMenuTile`: 휴대폰 3열, 위 빨간 기울임 'NEW'/'BEST', 그림, 이름, 빨간 굵은 가격 (글자가 크면 열을 줄임)
+  - 아래 `_BurgerOrderBar`: 위 줄 [고른 메뉴 그림 줄(✕ 빼기) | 총 금액 · 2개 / 6,500원(빨강)], 아래 줄 [취소(모두 빼기, 확인 창)][결제하기(빨강)] — 글자 130% 넘으면 위아래로
+  - 사이드형 '주문 취소' 확인 창을 `_OrderPanel.cancelOrder`로 함께 씀
+- `lib/widgets/kiosk_brand_theme.dart`: 대표색이 어두우면(버거 빨강) 주요 버튼·고른 선택지·안내창은 빨강 바탕에 흰 글자, 제목줄 글자는 흰색 (카페 노랑은 그대로 진한 갈색 바탕에 노란 글자)
+- `docs/ai_context.md`: 배치·매장 색·버거 모양 규칙
+- 확인: `dart format` → `flutter analyze` 0개 → `flutter test` 81개 통과(화면 크기 10개 넘침 0) → 에뮬레이터 버거 둘러보기(불고기버거 + 감자튀김 → 총 금액 6,500원, ✕·취소·결제하기)·연습(빨간 안내창·단품 선택·세트 권유 팝업·담기)

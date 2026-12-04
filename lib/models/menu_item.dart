@@ -35,6 +35,7 @@ class MenuItem {
     this.optionGroupIds = const [],
     this.description = '',
     this.best = false,
+    this.isNew = false,
   });
 
   /// JSON 한 칸 → 메뉴.
@@ -55,6 +56,7 @@ class MenuItem {
           .toList(growable: false),
       description: json['desc'] as String? ?? '', // 이름 아래 짧은 설명 (없으면 빈 글자)
       best: json['best'] == true, // 인기 메뉴 표시 (없으면 false)
+      isNew: json['new'] == true, // 새 메뉴 표시 (없으면 false)
     );
   }
 
@@ -78,6 +80,9 @@ class MenuItem {
 
   /// 인기 메뉴인지 — 메뉴 칸 그림 위에 'BEST' 배지 (실제 키오스크의 추천 표시).
   final bool best;
+
+  /// 새 메뉴인지 (버거 메뉴판의 빨간 'NEW' 글자).
+  final bool isNew;
 
   /// 고를 옵션이 있는지. 없으면 옵션 화면에서 '담기'만 누른다 (예: 치즈케이크·콜라) (게터).
   bool get hasOptions => optionGroupIds.isNotEmpty;
@@ -148,6 +153,7 @@ class MenuItem {
 // │  ├─ optionGroupIds                옵션 그룹 ID 목록
 // │  ├─ description                   짧은 설명
 // │  ├─ best                          인기 메뉴 표시
+// │  ├─ isNew                         새 메뉴 ('NEW')
 // │  ├─ hasOptions               ✅  옵션 유무 (게터)
 // │  ├─ hasImage                 ✅  그림 경로 유무 (게터)
 // │  └─ priceText                ✅  가격 글자 (게터)
