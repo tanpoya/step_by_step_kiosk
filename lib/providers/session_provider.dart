@@ -498,6 +498,29 @@ class SessionProvider extends ChangeNotifier {
       ..reset();
   }
 
+  /// 옵션 화면에 이미 골라져 있는 값(기본값 포함)을 받아, 지금 기다리는 옵션 단계와 같으면 누른 것으로 친다.
+  /// '담기'를 엔진에 묻기 직전에 부름 — 기본값 S를 그대로 두고 담아도 실수가 아니다.
+  /// 다른 값(M 등)은 단계와 안 맞아 그대로 남고 '담기'가 실수가 된다. 미션과 다른 메뉴의 화면이면 아무것도 안 함.
+  void acceptSelectedOptions(String menuId, Map<String, String> selected) {
+    if (!isRunning || _pendingEvent != null) return; // 진행 중·팝업 없음일 때만
+    // 지금 단계가 옵션 선택일 때만
+    final i = stepIndex;
+    if (i >= _steps.length || !_steps[i].isOptionChoice) return;
+    // 이 옵션 단계들의 메뉴(앞쪽 가장 가까운 메뉴 단계)가 화면의 메뉴인지 — 다르거나 건너뛴 단계면 무시
+    for (var k = i - 1; k >= 0; k--) {
+      if (_steps[k].actionType != 'menu') continue;
+      if (_steps[k].actionValue != menuId || _skipped.contains(k)) return;
+      break;
+    }
+    // 골라져 있는 값마다 기다리는 옵션 단계와 맞으면 정답 처리
+    for (final e in selected.entries) {
+      final action = 'opt:${e.key}=${e.value}';
+      final index = _matchingStep(action);
+      if (index != null && _steps[index].isOptionChoice) _accept(index, action);
+      if (_pendingEvent != null || !isRunning) return; // 팝업이 뜨거나 끝나면 멈춤
+    }
+  }
+
   /// 행동과 맞는 단계 번호 (없으면 null).
   /// 지금 단계가 옵션 선택이면, 연달아 있는 옵션 선택 단계 중 아직 안 한 것과도 비교 (순서 무관).
   int? _matchingStep(String action) {
@@ -830,6 +853,8 @@ class SessionProvider extends ChangeNotifier {
 //   │  → _reset → running, 시간 재기 (기록만, 제한 없음)
 //   미션 고르기 '미션 없이 둘러보기' → browse(매장 ID)
 //   └─ 매장만 정함 (단계·시간·채점 없음, idle) → 키오스크 화면은 매장 설정을 쓰고 onAction은 free → 끝나면 clear
+//   옵션 화면 '담기' → (엔진에 묻기 전) acceptSelectedOptions(메뉴, 골라져 있는 값)
+//   └─ 기다리는 옵션 단계와 같은 값(기본값 S 등)은 누른 것으로 → 그다음 onAction('opt:add')
 //   화면 버튼 → KioskButton → onAction('menu:latte')
 //   ├─ 세션 밖 (둘러보기 포함)   → free (그대로 실행)
 //   ├─ 팝업이 떠 있음           → _answerPopup (팝업 답만 받음, 다른 행동은 waitPopup)
@@ -937,6 +962,7 @@ class SessionProvider extends ChangeNotifier {
 //    ├─ _isNavigationStep(step)  ✅  화면 이동 단계인지 (탭·메뉴 더 담기)
 //    ├─ _skipTo(index, action)   ✅  앞 단계 끝냄 처리(이동 단계 외 건너뜀 표시) + 정답 처리
 //    ├─ _onWrongMenuOptions(index, action)  ✅  잘못 고른 메뉴의 옵션을 누르는 중인지
+//    ├─ acceptSelectedOptions(menuId, selected)  ✅  이미 골라진 옵션을 누른 것으로 ('담기' 직전)
 //    ├─ _isNeutral(action)       ✅  실수 아님 판단
 //    ├─ _accept(index, action)   ✅  정답 처리
 //    ├─ _reject(action)          ✅  틀림 처리

@@ -506,6 +506,57 @@ void main() {
     });
   });
 
+  group('기본값 그대로 담기', () {
+    // 카페 쉬움(cafe_m1): 매장 → 아메리카노 → HOT → 사이즈 S(기본값) → 담기 …
+    // 옵션 화면이 미리 골라 둔 값 (사이즈 S·샷 추가 안 함·시럽 없음)
+    const defaults = {'size': 'S', 'shot': '0', 'syrup': 'none'};
+
+    test('기본값 S를 그대로 두고 담기 → 실수 없이 다음 단계', () async {
+      for (final mode in PracticeMode.values) {
+        final s = await startSession('cafe_m1', mode);
+        s.onAction('start:dinein');
+        s.onAction('menu:americano');
+        expect(s.onAction('opt:temp=hot'), ActionResult.correct);
+        // '담기' 직전: 골라져 있는 값 알리기 → S 단계가 끝남
+        s.acceptSelectedOptions('americano', {'temp': 'hot', ...defaults});
+        expect(s.onAction('opt:add'), ActionResult.correct, reason: '$mode');
+        expect(s.mistakes, 0, reason: '$mode');
+        expect(s.currentStep?.expect, 'cart:pay');
+      }
+    });
+
+    test('다른 값(M)이 골라져 있으면 그대로 실수', () async {
+      final s = await startSession('cafe_m1', PracticeMode.practice);
+      s.onAction('start:dinein');
+      s.onAction('menu:americano');
+      s.onAction('opt:temp=hot');
+      s.onAction('opt:size=M'); // 틀림 (실수 1)
+      s.acceptSelectedOptions('americano', {
+        'temp': 'hot',
+        ...defaults,
+        'size': 'M',
+      });
+      s.onAction('opt:add'); // 연습은 틀린 채 진행 (S 단계는 건너뜀 표시)
+      // M을 고른 실수는 그대로 1번 (기본값 처리로 지워지지 않음)
+      expect(s.mistakeCounts[MistakeKind.option], 1);
+      expect(s.mistakes, 1);
+    });
+
+    test('미션과 다른 메뉴의 옵션 화면이면 무시', () async {
+      final s = await startSession('cafe_m1', PracticeMode.practice);
+      s.onAction('start:dinein');
+      s.onAction('menu:latte'); // 틀린 메뉴 (연습은 실행, 메뉴 단계는 그대로)
+      s.acceptSelectedOptions('latte', {'temp': 'hot', ...defaults});
+      expect(s.currentStep?.expect, 'menu:americano'); // 아무 단계도 끝나지 않음
+      // 라떼 화면에서 HOT을 누르면 메뉴 단계는 건너뜀 표시 → 다음은 사이즈 단계
+      s.onAction('opt:temp=hot');
+      expect(s.currentStep?.expect, 'opt:size=S');
+      // 라떼 화면의 기본값 S는 미션 메뉴(아메리카노)의 것이 아니라 무시
+      s.acceptSelectedOptions('latte', {'temp': 'hot', ...defaults});
+      expect(s.currentStep?.expect, 'opt:size=S');
+    });
+  });
+
   group('미션 없이 둘러보기', () {
     test('browse: 매장만 정하고 모든 행동 free · 시작하면 둘러보기 끝 · clear', () async {
       // 둘러보기 시작 (병원 — 매장 설정을 화면이 쓰는지)
@@ -560,6 +611,7 @@ void main() {
 //                              · 다른 메뉴의 옵션에서도 '뒤로' 카드 유지 · 포장 실수 뒤 옵션은 카드 없음
 //   ├─ group 화면 이동 단계 건너뛰기  메뉴 더 담기 대신 뒤로 가기(모드 3개) · 이동 단계가 아니면 그대로 막힘
 //   ├─ group 병원 접수·무인민원발급기 본인 확인  다른 생년월일 = 실수 · 배우기는 막음 · 주민번호 → 지문 → 결제
+//   ├─ group 기본값 그대로 담기  기본값 S 그대로 담기(모드 3개) 실수 0 · 다른 값이면 실수 · 다른 메뉴 화면은 무시
 //   └─ group 미션 없이 둘러보기  매장만 정함·모든 행동 free·실수 없음 · clear · 미션 시작하면 둘러보기 끝
 //   ('제한 시간' 테스트는 기준이 바뀌어 '시간 제한 없음' 테스트로 바꿈 — p.13-2)
 //
@@ -581,4 +633,4 @@ void main() {
 // (최상위 함수)
 // ├─ startSession(missionId, mode, popups)  ✅  세션 시작
 // ├─ pressCorrect(s)             ✅  정답(또는 팝업 올바른 답) 누르기
-// └─ main()                      ✅  테스트 33개 (그룹 9개)
+// └─ main()                      ✅  테스트 36개 (그룹 10개)

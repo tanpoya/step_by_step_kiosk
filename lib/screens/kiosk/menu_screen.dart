@@ -44,8 +44,6 @@ import '../../models/store.dart';
 import '../../providers/cart_provider.dart';
 // 세션 = 시나리오 엔진 (연습 중인 매장 — 실전은 반대 배치)
 import '../../providers/session_provider.dart';
-// 설정 공유 상태 (고대비면 매장 색 대신 앱 색)
-import '../../providers/settings_provider.dart';
 // 데이터 로더 (매장 메뉴판 읽기)
 import '../../services/data_loader.dart';
 // 키오스크 공통 버튼 (탭·메뉴 칸)
@@ -53,6 +51,8 @@ import '../../services/data_loader.dart';
 import '../../widgets/feedback_banner.dart';
 // 공통 안내창 ('지금 할 일'·실전 미션 카드)
 import '../../widgets/guide_bar.dart';
+// 매장 색 테마 (카페 노랑·진한 갈색)
+import '../../widgets/kiosk_brand_theme.dart';
 import '../../widgets/kiosk_button.dart';
 // 키오스크 시작 화면 (넘기는 값의 키 argStore·argOrderType)
 import 'kiosk_start_screen.dart';
@@ -157,31 +157,6 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  /// 매장 색 (대표색·진한 색) — 매장 JSON에 있고 고대비 설정이 아닐 때만, 아니면 null.
-  ({Color color, Color dark})? _brandOf(KioskConfig config) {
-    if (!config.hasBrand) return null; // 매장 색 없음 (병원 등)
-    // 고대비 설정이면 앱의 고대비 색을 그대로 (설정이 등록되지 않은 테스트는 고대비 아님)
-    try {
-      if (context.read<SettingsProvider>().settings.highContrast) return null;
-    } on ProviderNotFoundException {
-      // 설정 없음 → 매장 색 사용
-    }
-    return (color: Color(config.brandColor!), dark: Color(config.brandDark!));
-  }
-
-  /// 매장 색을 입힌 테마 — 고른 분류·주요 버튼은 진한 색 바탕에 대표색 글자 (강조 테두리 색은 그대로).
-  ThemeData _brandTheme(({Color color, Color dark}) brand) {
-    final theme = Theme.of(context);
-    return theme.copyWith(
-      colorScheme: theme.colorScheme.copyWith(
-        primary: brand.dark, // 고른 분류·BEST 배지
-        onPrimary: brand.color, // 그 위 글자
-        secondary: brand.color,
-        onSecondary: brand.dark,
-      ),
-    );
-  }
-
   /// 제목줄 글자 — '차근 카페 · 포장' (주문 방식이 없으면 매장 이름만).
   String _title(Store? store) {
     // 매장을 아직 못 읽었으면 '메뉴'
@@ -245,7 +220,7 @@ class _MenuScreenState extends State<MenuScreen> {
     // 키오스크 종류별 설정 (가격 표시·장바구니 이름·알림 띠)
     final config = store.kiosk;
     // 매장 색 (탭형 카페 — 없거나 고대비면 null)
-    final brand = side ? null : _brandOf(config);
+    final brand = side ? null : KioskBrandTheme.brandOf(context, config);
     // 아래 주문 막대: 사이드형은 '내 주문' 판, 탭형은 고른 메뉴·합계·결제하기 막대
     final Widget bottomBar = side
         ? _OrderPanel(orderType: _orderType, config: config)
@@ -272,8 +247,9 @@ class _MenuScreenState extends State<MenuScreen> {
         Expanded(
           child: switch (store.layout) {
             // 탭형: 위쪽에 매장 머리글과 분류 탭, 아래 격자 (매장 색이 있으면 그 색으로)
-            StoreLayout.tab => Theme(
-              data: brand == null ? Theme.of(context) : _brandTheme(brand),
+            StoreLayout.tab => KioskBrandTheme(
+              // 세션 밖(테스트)에서도 매장 색이 보이게 (라우트가 이미 감쌌으면 같은 색)
+              config: config,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1505,7 +1481,7 @@ class _OrderPanel extends StatelessWidget {
 //   ../../models/store.dart           Store·StoreLayout (카테고리·배치)
 //   ../../providers/cart_provider.dart     장바구니 개수·합계
 //   ../../providers/session_provider.dart  연습 중인 매장 (실전은 반대 배치)
-//   ../../providers/settings_provider.dart  고대비면 매장 색 대신 앱 색
+//   ../../widgets/kiosk_brand_theme.dart  KioskBrandTheme·brandOf (매장 색)
 //   ../../services/data_loader.dart   매장 읽기
 //   ../../widgets/feedback_banner.dart  실수 피드백 카드
 //   ../../widgets/guide_bar.dart      공통 안내창
@@ -1521,7 +1497,7 @@ class _OrderPanel extends StatelessWidget {
 //            ├─ GuideBar · FeedbackBanner  '지금 할 일' / 실전 미션 카드 · '괜찮아요!' 카드
 //            ├─ Expanded
 //            │  ├─ [탭형] Column
-//            │  │  (매장 색이 있으면 Theme으로 고른 분류·배지를 진한 색으로)
+//            │  │  (KioskBrandTheme — 매장 색이면 고른 분류·배지가 진한 색)
 //            │  │  ├─ _StoreHeading       매장 색: 진한 머리띠 '차근 카페'(노랑) + '오늘의 추천 …'(흰 글자) / 없으면 큰 머리글 (좁은 화면이면 생략)
 //            │  │  ├─ _CategoryTabs       가운데 정렬 알약 분류 버튼 ('tab:coffee'), 넘치면 가로 스크롤 — 매장 색이면 노란 띠 위, 고른 탭은 진한 색
 //            │  │  └─ _MenuGrid
@@ -1584,8 +1560,6 @@ class _OrderPanel extends StatelessWidget {
 //    ├─ didChangeDependencies()  ✅  세션 매장 또는 넘긴 값으로 매장 읽기
 //    ├─ _selectCategory(categoryId)  ✅  분류 바꾸기
 //    ├─ _openMenu(menu)          ✅  옵션 화면으로
-//    ├─ _brandOf(config)         ✅  매장 색 (없거나 고대비면 null)
-//    ├─ _brandTheme(brand)       ✅  매장 색을 입힌 테마
 //    ├─ _title(store)            ✅  제목줄 글자
 //    ├─ build()                  ✅  FutureBuilder + Scaffold
 //    └─ _buildBody(snapshot)     ✅  안내창·배치별 메뉴판

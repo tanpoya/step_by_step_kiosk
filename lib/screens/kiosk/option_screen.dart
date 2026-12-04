@@ -38,6 +38,8 @@ import '../../models/store.dart';
 // 데이터 로더 (매장 메뉴판 읽기)
 // 장바구니 공유 상태 (담기)
 import '../../providers/cart_provider.dart';
+// 세션 = 시나리오 엔진 ('담기' 전에 골라져 있는 옵션 알리기)
+import '../../providers/session_provider.dart';
 import '../../services/data_loader.dart';
 // 키오스크 공통 버튼 (선택지·담기)
 // 실수 피드백 카드 ('괜찮아요!')
@@ -233,6 +235,9 @@ class _OptionScreenState extends State<OptionScreen> {
       total: _total,
       enabled: _canAdd,
       onAdd: _add,
+      // 엔진에 '담기'를 묻기 전에 골라져 있는 값(기본값 포함)을 알림 — 기본값 그대로 담아도 실수 아님
+      beforeAdd: (session) =>
+          session.acceptSelectedOptions(_menu!.id, Map.of(_selected)),
       label: config.addLabel,
       showPrice: config.showPrice,
     );
@@ -469,9 +474,13 @@ class _AddBar extends StatelessWidget {
     required this.total,
     required this.enabled,
     required this.onAdd,
+    this.beforeAdd,
     this.label = '담기',
     this.showPrice = true,
   });
+
+  /// 엔진에 '담기'를 묻기 전에 할 일 (골라져 있는 옵션 알리기).
+  final void Function(SessionProvider session)? beforeAdd;
 
   /// 버튼 이름 ('담기' · '선택').
   final String label;
@@ -521,6 +530,7 @@ class _AddBar extends StatelessWidget {
             action: 'opt:add', // 엔진에 보낼 행동
             primary: true, // 채운 색·높은 버튼
             onPressed: enabled ? onAdd : null, // 다 안 골랐으면 막힘
+            beforeAction: beforeAdd, // 골라져 있는 옵션을 먼저 알림
             child: Text(showPrice ? '$label · ${formatWon(total)}' : label),
           ),
         ],
@@ -537,6 +547,7 @@ class _AddBar extends StatelessWidget {
 //   ../../models/cart_item.dart       CartItem.fromSelection
 //   ../../models/kiosk_config.dart    KioskConfig (버튼 이름 '담기'·'선택', 가격 표시, 아이콘 종류)
 //   ../../providers/cart_provider.dart     add (담기)
+//   ../../providers/session_provider.dart  acceptSelectedOptions (기본값 그대로 담아도 실수 아님)
 //   ../../app/app_routes.dart         /kiosk/cart 이동
 //   ../../app/app_theme.dart          pagePadding·radius
 //   ../../models/menu_item.dart       MenuItem·formatWon
@@ -574,6 +585,7 @@ class _AddBar extends StatelessWidget {
 //     버거: 단품/세트 → (세트) 세트 음료·세트 사이드 줄 나타남 → 요청사항 (p.12-B)
 //           세트 → 단품으로 바꾸면 음료·사이드 선택이 지워짐
 //   '담기' (필수 줄을 다 고르면) → CartProvider.add(CartItem.fromSelection) → /kiosk/cart (바꿔 끼움)
+//     (엔진에 묻기 전 SessionProvider.acceptSelectedOptions — 기본값이 미션과 같으면 누른 것으로, 기본값 그대로 담아도 실수 아님)
 //   뒤로 가기 → 메뉴 다시 고르기
 //
 // [쓰는 곳]
@@ -627,6 +639,7 @@ class _AddBar extends StatelessWidget {
 // │  ├─ total                         합계 금액
 // │  ├─ enabled                       담기 가능 여부
 // │  ├─ onAdd                         담기 할 일
+// │  ├─ beforeAdd                     엔진에 묻기 전 (골라져 있는 옵션 알리기)
 // │  ├─ label                         버튼 이름 ('담기'·'선택')
 // │  └─ showPrice                     합계 표시
 // └─ 메서드
