@@ -44,6 +44,8 @@ import '../screens/kiosk/cart_screen.dart';
 import '../screens/kiosk/payment_screen.dart';
 // 본인 확인 화면 (병원·무인민원발급기)
 import '../screens/kiosk/identity_screen.dart';
+// 매장 색 테마 (키오스크 화면을 매장 색으로)
+import '../widgets/kiosk_brand_theme.dart';
 // [화면 11] 결과 화면
 import '../screens/result_screen.dart';
 
@@ -138,12 +140,20 @@ class AppRoutes {
     profile: (_) => const ProfileScreen(), // 프로필 (첫 실행)
     settings: (_) => const SettingsScreen(), // [화면 4] 설정
     record: (_) => const RecordScreen(), // [화면 3] 기록
-    kioskStart: (_) => const KioskStartScreen(), // [화면 6] 키오스크 시작
-    kioskMenu: (_) => const MenuScreen(), // [화면 7] 메뉴
-    kioskOption: (_) => const OptionScreen(), // [화면 8] 옵션
-    kioskCart: (_) => const CartScreen(), // [화면 9] 장바구니
-    kioskPayment: (_) => const PaymentScreen(), // [화면 10] 결제
-    kioskIdentity: (_) => const IdentityScreen(), // 본인 확인
+    // 키오스크 화면은 매장 색 테마로 감쌈 (카페 노랑·진한 갈색, 매장 색이 없으면 그대로)
+    kioskStart: (_) => const KioskBrandTheme.session(
+      child: KioskStartScreen(),
+    ), // [화면 6] 키오스크 시작
+    kioskMenu: (_) =>
+        const KioskBrandTheme.session(child: MenuScreen()), // [화면 7] 메뉴
+    kioskOption: (_) =>
+        const KioskBrandTheme.session(child: OptionScreen()), // [화면 8] 옵션
+    kioskCart: (_) =>
+        const KioskBrandTheme.session(child: CartScreen()), // [화면 9] 장바구니
+    kioskPayment: (_) =>
+        const KioskBrandTheme.session(child: PaymentScreen()), // [화면 10] 결제
+    kioskIdentity: (_) =>
+        const KioskBrandTheme.session(child: IdentityScreen()), // 본인 확인
     result: (_) => const ResultScreen(), // [화면 11] 결과
   };
 
@@ -239,6 +249,7 @@ class _ComingSoonScreen extends StatelessWidget {
 //   ../screens/kiosk/cart_screen.dart          CartScreen
 //   ../screens/kiosk/payment_screen.dart       PaymentScreen
 //   ../screens/result_screen.dart              ResultScreen
+//   ../widgets/kiosk_brand_theme.dart          KioskBrandTheme.session (키오스크 화면을 매장 색으로)
 //
 // [위젯 트리 (build)]  _ComingSoonScreen
 //   Scaffold
@@ -262,6 +273,7 @@ class _ComingSoonScreen extends StatelessWidget {
 //                       └──────── 메뉴 더 담기 ─────────┘   다시 하기 → /kiosk/start
 //                                                         홈으로 → /home · 기록 보기 → /record
 //
+//   키오스크 화면 6개는 KioskBrandTheme.session으로 감싸 세션 매장 색(카페 노랑·진한 갈색)을 입힘
 //   구현된 화면: /start · /profile · /home · /mission · /level · /settings · /record · /kiosk/start · /kiosk/menu · /kiosk/option · /kiosk/cart · /kiosk/payment · /kiosk/identity · /result
 //   나머지 라우트는 _ComingSoonScreen으로 연결됨 → 화면을 구현할 때마다 routes의 '구현된 화면'에 추가
 //

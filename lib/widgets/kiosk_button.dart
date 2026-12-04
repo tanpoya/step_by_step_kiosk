@@ -48,7 +48,11 @@ class KioskButton extends StatelessWidget {
     this.semanticLabel,
     this.pill = false,
     this.borderless = false,
+    this.beforeAction,
   });
+
+  /// 엔진에 묻기 바로 전에 할 일 (세션이 있을 때만) — 옵션 '담기'가 골라져 있는 값을 먼저 알릴 때.
+  final void Function(SessionProvider session)? beforeAction;
 
   /// 알약 모양(양 끝이 둥근)으로 그릴지 — 메뉴 화면의 분류 탭.
   final bool pill;
@@ -96,6 +100,8 @@ class KioskButton extends StatelessWidget {
       onPressed?.call(); // 세션이 없으면 그냥 실행
       return;
     }
+    // 엔진에 묻기 전에 할 일 (예: 골라져 있는 옵션 알리기)
+    beforeAction?.call(session);
     // 엔진 판단
     final result = session.onAction(action);
     // 틀렸으면 짧게 진동 (막혔든 실행되든)
@@ -244,7 +250,7 @@ class KioskButton extends StatelessWidget {
 // [화면 흐름]
 //   누름 → _handleTap
 //   ├─ 세션 없음 → 그냥 onPressed
-//   └─ SessionProvider.onAction(action)
+//   └─ (beforeAction) → SessionProvider.onAction(action)
 //      ├─ 틀림(wrongBlocked·wrongAllowed) → 짧은 진동
 //      ├─ applies = true  → onPressed (화면 이동·담기)
 //      └─ applies = false → 실행 안 함 (배우기의 틀린 버튼·팝업 먼저)
@@ -282,6 +288,7 @@ class KioskButton extends StatelessWidget {
 // │  ├─ padding                       안쪽 여백
 // │  ├─ semanticLabel                 화면 읽기용 이름
 // │  ├─ pill                          알약 모양 (분류 탭)
+// │  ├─ beforeAction                  엔진에 묻기 전에 할 일
 // │  └─ borderless                    테두리·배경 없음 (메뉴 칸)
 // └─ 메서드
 //    ├─ _handleTap(context)      ✅  엔진에 묻기·진동·실행
