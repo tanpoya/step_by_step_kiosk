@@ -6,11 +6,11 @@
 // 주요 구성
 //   - MenuScreen : 지금 고른 탭 관리, 메뉴를 누르면 옵션 화면으로
 //   - _MenuTile  : 메뉴 칸 하나 (그림 틀 + BEST 배지, 아래에 이름·설명·가격)
-//   - _CartBar   : '장바구니 3개 · 10,500원' + 아래에 붙은 탭 모양 [장바구니 보기]
+//   - _OrderBar  : 탭형 아래 주문 막대 — 고른 메뉴 그림 줄 · 합계 · [결제하기]
 //
 // 화면 디자인: 실제 매장 키오스크 사진의 구성을 따름
-//   - 탭형(카페): 매장 이름 머리글, 가운데 알약 탭, 테두리 그림 틀 위 BEST 배지, 틀 밖의 이름·설명·가격,
-//                오른쪽 아래 탭 모양 장바구니 버튼
+//   - 탭형(카페): 어두운 머리띠(매장 이름·오늘의 추천), 노란 분류 띠, 흰 바탕 메뉴 격자(그림 틀 위 BEST 배지),
+//                아래 주문 막대(고른 메뉴 그림 줄 → 합계 칸 → 맨 끝 [결제하기]) — 매장 색은 JSON kiosk.brandColor·brandDark
 //   - 사이드형(버거): 위 NEW 알림 띠, 왼쪽 아이콘 + 이름 분류, 큰 분류 제목, 가격이 위에 있는 테두리 없는 칸,
 //                    아래 '내 주문 · 매장' 판 + [주문 취소]·[장바구니 보기]
 //
@@ -32,6 +32,8 @@ import 'package:provider/provider.dart';
 import '../../app/app_routes.dart';
 // 앱 테마 상수 (여백·모서리)
 import '../../app/app_theme.dart';
+// 장바구니 줄 모델 (아래 그림 줄의 메뉴 한 줄)
+import '../../models/cart_item.dart';
 // 키오스크 설정 모델 (첫 선택 이름·장바구니 이름·가격 표시·알림 띠)
 import '../../models/kiosk_config.dart';
 // 메뉴 모델 (메뉴 칸 내용·가격 글자)
@@ -42,6 +44,8 @@ import '../../models/store.dart';
 import '../../providers/cart_provider.dart';
 // 세션 = 시나리오 엔진 (연습 중인 매장 — 실전은 반대 배치)
 import '../../providers/session_provider.dart';
+// 설정 공유 상태 (고대비면 매장 색 대신 앱 색)
+import '../../providers/settings_provider.dart';
 // 데이터 로더 (매장 메뉴판 읽기)
 import '../../services/data_loader.dart';
 // 키오스크 공통 버튼 (탭·메뉴 칸)
@@ -153,6 +157,31 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
+  /// 매장 색 (대표색·진한 색) — 매장 JSON에 있고 고대비 설정이 아닐 때만, 아니면 null.
+  ({Color color, Color dark})? _brandOf(KioskConfig config) {
+    if (!config.hasBrand) return null; // 매장 색 없음 (병원 등)
+    // 고대비 설정이면 앱의 고대비 색을 그대로 (설정이 등록되지 않은 테스트는 고대비 아님)
+    try {
+      if (context.read<SettingsProvider>().settings.highContrast) return null;
+    } on ProviderNotFoundException {
+      // 설정 없음 → 매장 색 사용
+    }
+    return (color: Color(config.brandColor!), dark: Color(config.brandDark!));
+  }
+
+  /// 매장 색을 입힌 테마 — 고른 분류·주요 버튼은 진한 색 바탕에 대표색 글자 (강조 테두리 색은 그대로).
+  ThemeData _brandTheme(({Color color, Color dark}) brand) {
+    final theme = Theme.of(context);
+    return theme.copyWith(
+      colorScheme: theme.colorScheme.copyWith(
+        primary: brand.dark, // 고른 분류·BEST 배지
+        onPrimary: brand.color, // 그 위 글자
+        secondary: brand.color,
+        onSecondary: brand.dark,
+      ),
+    );
+  }
+
   /// 제목줄 글자 — '차근 카페 · 포장' (주문 방식이 없으면 매장 이름만).
   String _title(Store? store) {
     // 매장을 아직 못 읽었으면 '메뉴'
@@ -215,10 +244,12 @@ class _MenuScreenState extends State<MenuScreen> {
     final side = store.layout == StoreLayout.side;
     // 키오스크 종류별 설정 (가격 표시·장바구니 이름·알림 띠)
     final config = store.kiosk;
-    // 아래 주문 막대: 사이드형은 '내 주문' 판, 탭형은 장바구니 막대
+    // 매장 색 (탭형 카페 — 없거나 고대비면 null)
+    final brand = side ? null : _brandOf(config);
+    // 아래 주문 막대: 사이드형은 '내 주문' 판, 탭형은 고른 메뉴·합계·결제하기 막대
     final Widget bottomBar = side
         ? _OrderPanel(orderType: _orderType, config: config)
-        : _CartBar(config: config);
+        : _OrderBar(config: config, brand: brand);
     // 메뉴 격자 (+ 좁은 화면이면 아래 막대를 목록 끝에)
     final grid = _MenuGrid(
       items: category?.items ?? const [],
@@ -240,19 +271,38 @@ class _MenuScreenState extends State<MenuScreen> {
         // 분류 + 메뉴 격자 (남은 높이 모두)
         Expanded(
           child: switch (store.layout) {
-            // 탭형: 위쪽에 매장 이름과 가운데 정렬된 알약 분류 탭, 아래 격자
-            StoreLayout.tab => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 매장 이름 머리글 (실제 키오스크처럼 크게, 좁은 화면이면 생략)
-                if (!compact) _StoreHeading(name: store.name),
-                _CategoryTabs(
-                  store: store,
-                  selectedId: category?.id,
-                  onSelect: _selectCategory,
-                ),
-                Expanded(child: grid),
-              ],
+            // 탭형: 위쪽에 매장 머리글과 분류 탭, 아래 격자 (매장 색이 있으면 그 색으로)
+            StoreLayout.tab => Theme(
+              data: brand == null ? Theme.of(context) : _brandTheme(brand),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 매장 머리글 (매장 색이면 어두운 머리띠 + 오늘의 추천, 좁은 화면이면 생략)
+                  if (!compact)
+                    _StoreHeading(
+                      name: store.name,
+                      banner: config.banner,
+                      brand: brand,
+                    ),
+                  _CategoryTabs(
+                    store: store,
+                    selectedId: category?.id,
+                    onSelect: _selectCategory,
+                    brand: brand,
+                  ),
+                  // 메뉴 격자 (매장 색이면 실제 키오스크처럼 흰 바탕)
+                  Expanded(
+                    child: brand == null
+                        ? grid
+                        : ColoredBox(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerLowest,
+                            child: grid,
+                          ),
+                  ),
+                ],
+              ),
             ),
             // 사이드형: 위에 알림 띠, 왼쪽에 아이콘 + 이름 세로 분류 목록, 오른쪽 분류 제목 + 격자
             StoreLayout.side => Column(
@@ -285,17 +335,61 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 }
 
-/// 매장 이름 머리글 — 탭형 메뉴판 맨 위에 크게 가운데 정렬 (StatelessWidget).
+/// 매장 이름 머리글 — 탭형 메뉴판 맨 위 (StatelessWidget).
+/// 매장 색이 있으면 어두운 머리띠에 대표색 매장 이름과 흰 '오늘의 추천' 글자, 없으면 가운데 큰 글자.
 class _StoreHeading extends StatelessWidget {
   /// 머리글을 만든다.
-  const _StoreHeading({required this.name});
+  const _StoreHeading({required this.name, this.banner, this.brand});
 
   /// 보여 줄 매장 이름 (예: '차근 카페').
   final String name;
 
-  /// 머리글 그리기 — 굵은 큰 글자 한 줄.
+  /// 머리띠 아래 글자 (예: '오늘의 추천 · 아이스 카라멜마키아토', 없으면 null).
+  final String? banner;
+
+  /// 매장 색 (없으면 null — 앱 기본 머리글).
+  final ({Color color, Color dark})? brand;
+
+  /// 머리글 그리기 — 매장 색이면 어두운 머리띠, 아니면 굵은 큰 글자 한 줄.
   @override
   Widget build(BuildContext context) {
+    final b = brand;
+    final textTheme = Theme.of(context).textTheme;
+    if (b != null) {
+      return Container(
+        color: b.dark, // 어두운 머리띠
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.pagePadding,
+          10,
+          AppTheme.pagePadding,
+          10,
+        ), // 안쪽 여백
+        child: Column(
+          children: [
+            // 매장 이름 (대표색 굵은 글자)
+            Text(
+              name,
+              style: textTheme.headlineSmall?.copyWith(
+                color: b.color,
+                fontWeight: FontWeight.w900,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            // 오늘의 추천 (흰 글자, 있으면)
+            if (banner != null)
+              Text(
+                banner!,
+                style: textTheme.bodyMedium?.copyWith(color: Colors.white),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppTheme.pagePadding,
@@ -322,7 +416,11 @@ class _CategoryTabs extends StatelessWidget {
     required this.store,
     required this.selectedId,
     required this.onSelect,
+    this.brand,
   });
+
+  /// 매장 색 (있으면 대표색 띠 위에 탭, 고른 탭은 진한 색).
+  final ({Color color, Color dark})? brand;
 
   /// 분류를 꺼낼 매장.
   final Store store;
@@ -334,8 +432,34 @@ class _CategoryTabs extends StatelessWidget {
   final ValueChanged<String> onSelect;
 
   /// 분류 그리기 — 가로 스크롤 줄에 알약 버튼 (들어가면 가운데, 넘치면 옆으로 넘김).
+  /// 매장 색이면 대표색 띠를 깔고, 안 고른 탭은 띠 색 바탕·진한 글자로 띠에 녹아들게.
   @override
   Widget build(BuildContext context) {
+    final b = brand;
+    final tabs = _buildRow(context);
+    if (b == null) return tabs;
+    final theme = Theme.of(context);
+    return ColoredBox(
+      color: b.color, // 대표색 띠
+      child: Theme(
+        // 안 고른 탭: 띠 색 바탕·진한 글자·진한 테두리 (고른 탭은 바깥 테마의 진한 색)
+        data: theme.copyWith(
+          colorScheme: theme.colorScheme.copyWith(
+            surface: b.color,
+            onSurface: b.dark,
+            outline: b.dark,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 8), // 띠 아래 여백
+          child: tabs,
+        ),
+      ),
+    );
+  }
+
+  /// 탭 줄 — 가로 스크롤 안의 가운데 정렬 알약 버튼들.
+  Widget _buildRow(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
@@ -930,71 +1054,300 @@ class _BestBadge extends StatelessWidget {
   }
 }
 
-/// 장바구니 막대 — 왼쪽 '장바구니 3개 · 10,500원', 오른쪽 아래에 붙은 탭 모양 [장바구니 보기] (StatelessWidget).
-/// 실제 키오스크처럼 버튼이 화면 아래 가장자리에 붙어 있다. 비어 있으면 버튼을 막는다.
-class _CartBar extends StatelessWidget {
-  /// 장바구니 막대를 만든다.
-  const _CartBar({this.config = const KioskConfig()});
+/// 탭형 아래 주문 막대 — 왼쪽 고른 메뉴 그림 줄, 그 옆 합계 칸, 맨 끝 [결제하기] (StatelessWidget).
+/// 실제 카페 키오스크처럼 담은 메뉴가 아래에 바로 보인다. 글자가 크면 그림 줄 아래에 합계·결제하기를 한 줄로.
+/// [결제하기]는 주문 확인(장바구니) 화면으로 — 거기서 결제하기를 눌러 결제 (엔진의 'cart:pay').
+class _OrderBar extends StatelessWidget {
+  /// 주문 막대를 만든다.
+  const _OrderBar({this.config = const KioskConfig(), this.brand});
 
-  /// 매장의 키오스크 설정 (장바구니 이름·단위·가격 표시).
+  /// 매장의 키오스크 설정 (장바구니 이름·단위·가격 표시·결제 버튼 이름).
   final KioskConfig config;
 
-  /// 막대 그리기 — 연한 배경 + 위쪽 구분선, 개수·합계와 위쪽만 둥근 버튼.
+  /// 매장 색 (없으면 앱 기본 색).
+  final ({Color color, Color dark})? brand;
+
+  /// 글자 배율이 이보다 크면 두 줄 배치 (그림 줄 / 합계·결제하기).
+  static const double wideTextLimit = 1.3;
+
+  /// 막대 그리기 — 연한 배경 + 위쪽 구분선, 그림 줄·합계 칸·결제 버튼.
   @override
   Widget build(BuildContext context) {
     // 테마의 색 조합과 글자 스타일
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final scaler = MediaQuery.textScalerOf(context);
     // 장바구니가 바뀔 때마다 다시 그림
     final cart = context.watch<CartProvider>();
+    // 색: 매장 색이 있으면 합계 칸은 대표색·결제하기는 진한 색, 없으면 앱 색
+    final totalBg = brand?.color ?? scheme.primaryContainer;
+    final totalFg = brand?.dark ?? scheme.onPrimaryContainer;
+    final payBg = brand?.dark ?? scheme.primary;
+    final payFg = brand?.color ?? scheme.onPrimary;
+    // 한 줄 배치인지 (글자 130% 이하)
+    final oneRow = scaler.scale(1) <= wideTextLimit;
+
+    // 고른 메뉴 그림 줄
+    final strip = _SelectedStrip(config: config);
+    // 합계 칸 — '합계' + 금액 (가격을 숨기면 '접수 내용' + 개수)
+    final total = Container(
+      constraints: const BoxConstraints(minWidth: 96), // 너무 좁지 않게
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: totalBg,
+        borderRadius: BorderRadius.circular(AppTheme.radius),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            config.showPrice
+                ? '합계 ${cart.totalQty}${config.unit}'
+                : config.cartTitle,
+            style: textTheme.labelMedium?.copyWith(color: totalFg),
+            maxLines: 1,
+          ),
+          // 금액 (칸이 좁으면 줄바꿈 대신 살짝 줄임)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              config.showPrice
+                  ? cart.totalText
+                  : '${cart.totalQty}${config.unit}',
+              style: textTheme.titleLarge?.copyWith(
+                color: totalFg,
+                fontWeight: FontWeight.w900,
+              ),
+              maxLines: 1,
+            ),
+          ),
+        ],
+      ),
+    );
+    // 결제하기 — 맨 끝 진한 버튼 (비어 있으면 막힘), 주문 확인 화면으로
+    final pay = FilledButton.icon(
+      style: FilledButton.styleFrom(
+        backgroundColor: payBg,
+        foregroundColor: payFg,
+        minimumSize: const Size(112, 64), // 넓고 높은 버튼
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radius),
+        ),
+      ),
+      onPressed: cart.isEmpty
+          ? null
+          : () => Navigator.of(context).pushNamed(AppRoutes.kioskCart),
+      icon: const Icon(Icons.payments_rounded), // 결제 그림
+      label: Text(config.payLabel), // '결제하기' · '접수하기'
+    );
 
     return Container(
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow, // 격자와 구분되는 연한 배경
         border: Border(
-          top: BorderSide(color: scheme.outlineVariant, width: 1.5),
+          top: BorderSide(
+            color: brand?.dark ?? scheme.outlineVariant,
+            width: 2,
+          ),
         ), // 위쪽 구분선
       ),
-      padding: const EdgeInsets.fromLTRB(
-        AppTheme.pagePadding,
-        8,
-        AppTheme.pagePadding,
-        0,
-      ), // 아래 여백 없음 — 버튼이 아래 가장자리에 붙음
-      child: Wrap(
-        // 글자가 크면 버튼이 다음 줄로 내려감
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.end, // 아래쪽 맞춤
-        spacing: 12, // 가로 간격
-        runSpacing: 4, // 줄 사이 간격
-        children: [
-          // 개수·합계 (버튼 높이 가운데쯤 오게 아래 여백)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Text(
-              // '장바구니 3개 · 10,500원' / 가격을 숨기면 '접수 내용 1개'
-              config.showPrice
-                  ? '${config.cartTitle} ${cart.totalQty}${config.unit} · ${cart.totalText}'
-                  : '${config.cartTitle} ${cart.totalQty}${config.unit}',
-              style: textTheme.titleMedium,
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8), // 안쪽 여백
+      child: oneRow
+          // 한 줄: [그림 줄][합계][결제하기]
+          ? SizedBox(
+              height: scaler.scale(36) + 48, // 그림 + 이름 한 줄
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: strip),
+                  const SizedBox(width: 8),
+                  total,
+                  const SizedBox(width: 8),
+                  pay,
+                ],
+              ),
+            )
+          // 두 줄: 그림 줄 / [합계][결제하기]
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(height: scaler.scale(18) + 52, child: strip),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(child: total),
+                    const SizedBox(width: 8),
+                    pay,
+                  ],
+                ),
+              ],
             ),
+    );
+  }
+}
+
+/// 고른 메뉴 그림 줄 — 담은 메뉴마다 작은 그림·이름·수량 배지, 넘치면 옆으로 넘김 (StatelessWidget).
+class _SelectedStrip extends StatelessWidget {
+  /// 그림 줄을 만든다.
+  const _SelectedStrip({required this.config});
+
+  /// 매장의 키오스크 설정 (고르는 것 이름·그림이 없을 때 아이콘 종류).
+  final KioskConfig config;
+
+  /// 칸 하나의 폭 — 왼쪽 그림 40 옆에 ✕ 누름 자리 48dp가 그림과 겹치지 않게 (안쪽 여백 포함).
+  static const double itemWidth = 100;
+
+  /// 그림 크기 (정사각형).
+  static const double imageSize = 40;
+
+  /// 그림 줄 그리기 — 비었으면 안내 글자, 있으면 가로 목록.
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final items = context.watch<CartProvider>().items;
+    // 비었으면 '고른 메뉴가 여기에 보여요'
+    if (items.isEmpty) {
+      return Center(
+        child: Text(
+          '고른 ${config.itemWord}가 여기에 보여요',
+          style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      );
+    }
+    // 그림을 못 읽을 때 아이콘
+    final fallback = Icon(
+      MenuScreen.placeholderIcon(config.kind),
+      size: 28,
+      color: scheme.primary,
+    );
+    return ListView.separated(
+      scrollDirection: Axis.horizontal, // 옆으로 넘김
+      itemCount: items.length,
+      separatorBuilder: (_, _) => const SizedBox(width: 6),
+      itemBuilder: (context, i) {
+        final item = items[i];
+        return SizedBox(
+          width: itemWidth,
+          child: Stack(
+            children: [
+              // 메뉴 카드 (그림·이름·수량)
+              Positioned.fill(child: _card(context, item, fallback)),
+              // 오른쪽 위 ✕ — 이 메뉴 빼기 (장바구니 화면의 ✕와 같은 행동, 실수 아님)
+              Positioned(
+                top: 0,
+                right: 0,
+                child: KioskButton(
+                  action: 'cart:remove=${item.menuId}', // 엔진에 보낼 행동
+                  borderless: true, // 투명한 48dp 누름 자리 안에 작은 동그라미
+                  padding: EdgeInsets.zero,
+                  minHeight: AppTheme.minTouchSize,
+                  semanticLabel: '${item.menu.name} 빼기',
+                  onPressed: () =>
+                      context.read<CartProvider>().remove(item.key),
+                  child: SizedBox.square(
+                    dimension: AppTheme.minTouchSize,
+                    child: Align(
+                      alignment: Alignment.topRight,
+                      child: Container(
+                        margin: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          color: scheme.inverseSurface, // 진한 동그라미
+                          shape: BoxShape.circle,
+                          border: Border.all(color: scheme.surface, width: 1.5),
+                        ),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 18,
+                          color: scheme.onInverseSurface,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-          // 장바구니 화면으로 — 위쪽만 둥근 탭 모양 버튼
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(176, 64), // 넓고 높은 버튼
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-              ), // 위쪽 모서리만 둥글게
+        );
+      },
+    );
+  }
+
+  /// 메뉴 카드 하나 — 흰 작은 카드에 왼쪽 그림(+ 2개 이상이면 그림 오른쪽 아래 수량 배지)·이름.
+  Widget _card(BuildContext context, CartItem item, Widget fallback) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Semantics(
+      // 화면 읽기: '카페라떼 2개'
+      label: '${item.menu.name} ${item.qty}${config.unit}',
+      excludeSemantics: true,
+      child: Container(
+        width: itemWidth,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: scheme.surface, // 흰 작은 카드
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start, // 그림은 왼쪽 (오른쪽 위는 ✕ 자리)
+          children: [
+            // 그림 + 수량 배지 (2개 이상일 때)
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox.square(
+                    dimension: imageSize,
+                    child: item.menu.hasImage
+                        ? Image.asset(
+                            item.menu.image,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => fallback,
+                          )
+                        : fallback,
+                  ),
+                ),
+                if (item.qty > 1)
+                  Positioned(
+                    right: -10, // 그림 오른쪽 아래 (✕ 자리와 겹치지 않게)
+                    bottom: -4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1,
+                      ),
+                      decoration: ShapeDecoration(
+                        color: scheme.primary,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Text(
+                        '${item.qty}',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: scheme.onPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
-            // 비어 있으면 막힘
-            onPressed: cart.isEmpty
-                ? null
-                : () => Navigator.of(context).pushNamed(AppRoutes.kioskCart),
-            icon: const Icon(Icons.shopping_cart_rounded), // 장바구니 그림
-            label: Text('${config.cartTitle} 보기'), // '장바구니 보기'
-          ),
-        ],
+            const SizedBox(height: 2),
+            // 메뉴 이름 (한 줄, 넘치면 말줄임)
+            Text(
+              item.menu.name,
+              style: textTheme.bodySmall,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1146,11 +1499,13 @@ class _OrderPanel extends StatelessWidget {
 //   package:provider/provider.dart    context.read·watch
 //   ../../app/app_routes.dart         /kiosk/option·/kiosk/cart 이동
 //   ../../app/app_theme.dart          pagePadding
+//   ../../models/cart_item.dart       CartItem (아래 그림 줄의 한 줄)
 //   ../../models/kiosk_config.dart    KioskConfig (첫 선택 이름·장바구니 이름·가격 표시·알림 띠·종류)
 //   ../../models/menu_item.dart       MenuItem (메뉴 칸·가격 글자)
 //   ../../models/store.dart           Store·StoreLayout (카테고리·배치)
 //   ../../providers/cart_provider.dart     장바구니 개수·합계
 //   ../../providers/session_provider.dart  연습 중인 매장 (실전은 반대 배치)
+//   ../../providers/settings_provider.dart  고대비면 매장 색 대신 앱 색
 //   ../../services/data_loader.dart   매장 읽기
 //   ../../widgets/feedback_banner.dart  실수 피드백 카드
 //   ../../widgets/guide_bar.dart      공통 안내창
@@ -1166,8 +1521,9 @@ class _OrderPanel extends StatelessWidget {
 //            ├─ GuideBar · FeedbackBanner  '지금 할 일' / 실전 미션 카드 · '괜찮아요!' 카드
 //            ├─ Expanded
 //            │  ├─ [탭형] Column
-//            │  │  ├─ _StoreHeading       '차근 카페' 큰 머리글 (좁은 화면이면 생략)
-//            │  │  ├─ _CategoryTabs       가운데 정렬 알약 분류 버튼 ('tab:coffee'), 넘치면 가로 스크롤
+//            │  │  (매장 색이 있으면 Theme으로 고른 분류·배지를 진한 색으로)
+//            │  │  ├─ _StoreHeading       매장 색: 진한 머리띠 '차근 카페'(노랑) + '오늘의 추천 …'(흰 글자) / 없으면 큰 머리글 (좁은 화면이면 생략)
+//            │  │  ├─ _CategoryTabs       가운데 정렬 알약 분류 버튼 ('tab:coffee'), 넘치면 가로 스크롤 — 매장 색이면 노란 띠 위, 고른 탭은 진한 색
 //            │  │  └─ _MenuGrid
 //            │  └─ [사이드형] Column
 //            │     ├─ _PromoBanner         매장 kiosk.banner ('NEW 세트 사이드를…', 없거나 좁은 화면이면 생략)
@@ -1178,8 +1534,10 @@ class _OrderPanel extends StatelessWidget {
 //            │           ├─ SliverGrid    _MenuTile ('menu:latte')
 //            │           │                ├─ 그림 틀 (+ _BestBadge 'BEST')
 //            │           │                └─ 이름 · 설명 · 가격
-//            │           └─ (좁은 화면) _CartBar
-//            └─ (넓은 화면) 아래 막대     탭형 _CartBar '장바구니 3개 · 10,500원' + 탭 모양 [장바구니 보기]
+//            │           └─ (좁은 화면) _OrderBar
+//            └─ (넓은 화면) 아래 막대     탭형 _OrderBar
+//                                          글자 130% 이하: Row [_SelectedStrip 고른 메뉴 그림 줄(카드마다 ✕ 빼기)][합계 2개 · 7,300원][결제하기]
+//                                          그보다 크면: _SelectedStrip / Row [합계(Expanded)][결제하기]
 //                                          사이드형 _OrderPanel '내 주문 · 매장' · '1개 · 4,500원' · [주문 취소] [장바구니 보기]
 //
 //   열 수: 기기 폭 600 미만 2열 · 840 미만 3열 · 그 이상 4열 (p.13-4)
@@ -1226,21 +1584,26 @@ class _OrderPanel extends StatelessWidget {
 //    ├─ didChangeDependencies()  ✅  세션 매장 또는 넘긴 값으로 매장 읽기
 //    ├─ _selectCategory(categoryId)  ✅  분류 바꾸기
 //    ├─ _openMenu(menu)          ✅  옵션 화면으로
+//    ├─ _brandOf(config)         ✅  매장 색 (없거나 고대비면 null)
+//    ├─ _brandTheme(brand)       ✅  매장 색을 입힌 테마
 //    ├─ _title(store)            ✅  제목줄 글자
 //    ├─ build()                  ✅  FutureBuilder + Scaffold
 //    └─ _buildBody(snapshot)     ✅  안내창·배치별 메뉴판
 //
 // _StoreHeading  매장 이름 머리글 (StatelessWidget)
 // ├─ 프로퍼티
-// │  └─ name                          매장 이름
+// │  ├─ name · banner                 매장 이름 · 오늘의 추천
+// │  └─ brand                         매장 색
 // └─ 메서드
-//    └─ build()                  ✅  굵은 큰 글자 가운데
+//    └─ build()                  ✅  진한 머리띠 / 굵은 큰 글자 가운데
 //
 // _CategoryTabs  탭형 분류 (StatelessWidget)
 // ├─ 프로퍼티
 // │  ├─ store · selectedId · onSelect  매장 · 고른 ID · 눌렀을 때
+// │  └─ brand                         매장 색
 // └─ 메서드
-//    └─ build()                  ✅  가운데 정렬 알약 분류 버튼
+//    ├─ build()                  ✅  (매장 색이면 노란 띠 + 탭 색 바꾸기)
+//    └─ _buildRow(context)       ✅  가운데 정렬 알약 분류 버튼
 //
 // _CategorySideList  사이드형 분류 (StatelessWidget)
 // ├─ 프로퍼티
@@ -1296,11 +1659,22 @@ class _OrderPanel extends StatelessWidget {
 // └─ 메서드
 //    └─ build()                  ✅  테두리 알약 'BEST'
 //
-// _CartBar  장바구니 막대 (StatelessWidget)
+// _OrderBar  탭형 아래 주문 막대 (StatelessWidget)
 // ├─ 프로퍼티
-// │  └─ config                        장바구니 이름·단위·가격 표시
+// │  ├─ config                        장바구니 이름·단위·가격 표시·결제 버튼 이름
+// │  ├─ brand                         매장 색
+// │  └─ wideTextLimit                 한 줄 배치 글자 배율 1.3
 // └─ 메서드
-//    └─ build()                  ✅  개수·합계 + 탭 모양 장바구니 보기 (비면 막힘)
+//    └─ build()                  ✅  고른 메뉴 그림 줄·합계 칸·결제하기 (비면 막힘 → 주문 확인 화면)
+//
+// _SelectedStrip  고른 메뉴 그림 줄 (StatelessWidget)
+// ├─ 프로퍼티
+// │  ├─ config                        고르는 것 이름·종류
+// │  ├─ itemWidth                     칸 폭 100
+// │  └─ imageSize                     그림 크기 40
+// └─ 메서드
+//    ├─ build()                  ✅  비면 안내, 있으면 카드 + 오른쪽 위 ✕('cart:remove=') 가로 목록
+//    └─ _card(context, item, fallback)  ✅  왼쪽 그림·수량 배지·이름 카드 (✕ 자리는 그림 옆 빈칸)
 //
 // _OrderPanel  '내 주문' 판 — 사이드형 (StatelessWidget)
 // ├─ 프로퍼티

@@ -71,7 +71,18 @@ class KioskConfig {
     this.doneSubtitle = '주문번호가 불리면 받아 가세요',
     this.numberLabel = '주문번호',
     this.banner,
+    this.brandColor,
+    this.brandDark,
   });
+
+  /// '#RRGGBB' 글자 → 0xFFRRGGBB 색 값 (형식이 틀리거나 없으면 null).
+  static int? parseColor(Object? value) {
+    if (value is! String) return null;
+    final hex = value.replaceFirst('#', ''); // 앞의 # 빼기
+    if (hex.length != 6) return null; // RRGGBB만
+    final rgb = int.tryParse(hex, radix: 16);
+    return rgb == null ? null : 0xFF000000 | rgb; // 불투명
+  }
 
   /// JSON → 설정 (없으면 기본값). 예: {"kind": "hospital", "question": "처음 오셨나요?", ...}
   factory KioskConfig.fromJson(Map<String, dynamic>? json) {
@@ -108,6 +119,8 @@ class KioskConfig {
       doneSubtitle: json['doneSubtitle'] as String? ?? d.doneSubtitle,
       numberLabel: json['numberLabel'] as String? ?? d.numberLabel,
       banner: json['banner'] as String?,
+      brandColor: parseColor(json['brandColor']),
+      brandDark: parseColor(json['brandDark']),
     );
   }
 
@@ -210,8 +223,17 @@ class KioskConfig {
   /// 마지막 화면 번호 이름 (예: '주문번호', '대기 번호').
   final String numberLabel;
 
-  /// 사이드형 메뉴판 위 알림 띠 글자 (없으면 띠 없음).
+  /// 메뉴판 위 알림 띠 글자 (없으면 띠 없음) — 사이드형은 NEW 띠, 매장 색이 있는 탭형은 어두운 머리띠 아래 글자.
   final String? banner;
+
+  /// 매장 대표색 (0xFFRRGGBB, 없으면 앱 기본 색) — 예: 카페 노랑. 분류 띠·합계 칸·결제하기 글자.
+  final int? brandColor;
+
+  /// 매장 진한 색 (0xFFRRGGBB, 없으면 앱 기본 색) — 예: 카페 진한 갈색. 머리띠·고른 분류·결제하기 버튼.
+  final int? brandDark;
+
+  /// 매장 색이 있는지 (두 색 모두) (게터).
+  bool get hasBrand => brandColor != null && brandDark != null;
 
   /// 음식점인지 (게터).
   bool get isFood => kind == food;
@@ -240,12 +262,14 @@ class KioskConfig {
 //     "payment": false, "showPrice": false, "showQty": false,
 //     "doneTitle": "접수가 완료되었어요", "numberLabel": "대기 번호"
 //   }
+//   카페: "kiosk": {"brandColor": "#FFC81E", "brandDark": "#3B2A20", "banner": "오늘의 추천 …"}  ('#RRGGBB')
 //
 // [동작 흐름]
 //   Store.fromJson → KioskConfig.fromJson(json['kiosk'])
 //   키오스크 시작 화면: startTitle·welcome·question·startChoices → 'start:{id}' → 장바구니 orderType
 //   identity가 있으면 본인 확인 화면 (첫 화면 다음 / 결제 전) → 'id:number=…'·'id:finger'
 //   메뉴·옵션·장바구니·결제 화면: addLabel·cartTitle·moreLabel·payLabel·showPrice·showQty·banner
+//   메뉴 화면(탭형): brandColor·brandDark가 있으면 매장 색 머리띠·분류 띠·아래 주문 막대 (고대비 설정이면 앱 색)
 //   payment가 false면 장바구니의 payLabel 다음 바로 doneTitle·numberLabel 화면
 //
 // [쓰는 곳]
@@ -278,7 +302,10 @@ class KioskConfig {
 // │  ├─ payment · showPrice · showQty   결제·가격·수량 표시
 // │  ├─ doneTitle · doneSubtitle · numberLabel   마지막 화면
 // │  ├─ banner                        알림 띠
-// │  └─ isFood                   ✅  음식점인지 (게터)
+// │  ├─ brandColor · brandDark        매장 대표색·진한 색
+// │  ├─ isFood                   ✅  음식점인지 (게터)
+// │  └─ hasBrand                 ✅  매장 색이 있는지 (게터)
 // └─ 메서드
 //    ├─ KioskConfig.fromJson(json)  ✅  JSON → 설정 (없으면 기본값)
+//    ├─ parseColor(value)        ✅  '#RRGGBB' → 색 값 (static)
 //    └─ startLabel(id)           ✅  선택지 ID → 큰 글자
