@@ -60,15 +60,24 @@ class KioskBrandTheme extends StatelessWidget {
     return (color: Color(config.brandColor!), dark: Color(config.brandDark!));
   }
 
-  /// 매장 색을 입힌 테마 — 주요 버튼·고른 선택지는 진한 색 바탕에 대표색 글자,
+  /// 진한 색 바탕 위 글자 색 — 대표색이 밝으면 대표색, 어두우면 흰색 (밝기 0.4 기준).
+  static Color onDarkColor(BrandColors brand) =>
+      brand.color.computeLuminance() > 0.4 ? brand.color : Colors.white;
+
+  /// 매장 색을 입힌 테마 — 주요 버튼·고른 선택지는 진한 색 바탕에 대표색 글자 (대표색이 어두우면 대표색 바탕에 흰 글자),
   /// 안내 칸(container)은 대표색을 연하게, 제목줄은 진한 색 바탕에 대표색 글자.
   static ThemeData themeFor(ThemeData base, BrandColors brand) {
     // 연한 대표색 (안내 칸·합계 칸 바탕) — 흰색 쪽으로 75%
     final light = Color.lerp(brand.color, Colors.white, 0.75)!;
+    // 진한 색 위 글자 — 대표색이 밝으면(카페 노랑) 대표색, 어두우면(버거 빨강) 흰색 (읽기 쉽게)
+    final onDark = onDarkColor(brand);
+    // 주요 버튼 색 — 대표색이 밝으면(카페 노랑) 진한 색 바탕에 대표색 글자,
+    // 어두우면(버거 빨강) 대표색 바탕에 흰 글자 (실제 버거 키오스크의 빨간 결제 버튼)
+    final bright = brand.color.computeLuminance() > 0.4;
     return base.copyWith(
       colorScheme: base.colorScheme.copyWith(
-        primary: brand.dark, // 주요 버튼·고른 선택지·안내창
-        onPrimary: brand.color, // 그 위 글자
+        primary: bright ? brand.dark : brand.color, // 주요 버튼·고른 선택지·안내창
+        onPrimary: bright ? brand.color : Colors.white, // 그 위 글자
         primaryContainer: light, // 연한 안내 칸
         onPrimaryContainer: brand.dark,
         secondary: brand.color,
@@ -79,12 +88,12 @@ class KioskBrandTheme extends StatelessWidget {
       // 제목줄: 진한 색 바탕 + 대표색 글자·뒤로 가기
       appBarTheme: base.appBarTheme.copyWith(
         backgroundColor: brand.dark,
-        foregroundColor: brand.color,
+        foregroundColor: onDark,
         titleTextStyle: base.textTheme.titleLarge?.copyWith(
-          color: brand.color,
+          color: onDark,
           fontWeight: FontWeight.w800,
         ),
-        iconTheme: IconThemeData(color: brand.color),
+        iconTheme: IconThemeData(color: onDark),
       ),
     );
   }
@@ -121,7 +130,7 @@ class KioskBrandTheme extends StatelessWidget {
 //   ../providers/settings_provider.dart    highContrast
 //
 // [위젯 트리 (build)]
-//   (매장 색 있음) Theme(매장 색)  primary 진한 갈색 · onPrimary 노랑 · container 연한 노랑 · 제목줄 진한 갈색
+//   (매장 색 있음) Theme(매장 색)  primary 진한 갈색·노랑 글자 (버거: 빨강·흰 글자) · container 연한 대표색 · 제목줄 진한 갈색
 //                  └─ child (Scaffold)
 //   (없음·고대비) child 그대로
 //
@@ -149,5 +158,6 @@ class KioskBrandTheme extends StatelessWidget {
 //    ├─ KioskBrandTheme.session(child)  ✅  세션 매장 색으로 (생성자)
 //    ├─ brandOf(context, config) ✅  매장 색 (없거나 고대비면 null)
 //    ├─ _sessionConfig(context)  ✅  세션 매장 설정 (바뀔 때만 다시 그림)
+//    ├─ onDarkColor(brand)       ✅  진한 바탕 위 글자 색 (노랑 / 흰색)
 //    ├─ themeFor(base, brand)    ✅  매장 색 테마 만들기
 //    └─ build()                  ✅  Theme으로 감싸기

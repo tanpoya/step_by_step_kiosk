@@ -78,7 +78,8 @@ AI 도우미에게 파일 단위로 작업을 요청할 때 맨 앞에 붙여 �
 | `assets/data/missions.json` | 미션 28개 배열 (매장 → 난이도 → 번호 순) (goal — 결제 방식·영수증 포함, stars, realMode, events) | Mission, MissionGoal, GoalItem, StarRule, RealModeRule, MissionEvent, PaymentMethod |
 | `assets/data/scenarios/{missionId}.json` | 미션별 단계 목록 (steps: screen, guide, expect, hint) | StepDef |
 
-- 매장 JSON의 `layout`: `"tab"`(위쪽 분류 탭) | `"side"`(왼쪽 분류 목록). 카페는 tab, 버거는 side가 기본이고, 실전 모드는 반대 배치로 보여 준다 (기획서 p.12-A)
+- 매장 JSON의 `layout`: `"tab"`(위쪽 분류 탭) | `"side"`(왼쪽 분류 목록). 카페·버거·병원은 tab, 주민센터는 side가 기본이고, 실전 모드는 반대 배치로 보여 준다 (기획서 p.12-A)
+- 매장 JSON `kiosk.brandColor`·`brandDark`(`"#RRGGBB"`)가 있으면 키오스크 화면 6개를 그 색으로(`KioskBrandTheme`), `kiosk.menuStyle: "burger"`면 탭형 메뉴판을 버거 모양(빨간 머리띠·밑줄 탭·3열·NEW·빨간 가격·[취소][결제하기])으로. 메뉴 `"new": true`는 NEW 글자
 - 카페 `optionGroups.milk`(우유 변경: 일반 `regular` 기본·저지방·두유 +500, 필수)·`syrup`(시럽 추가: `none` 기본·바닐라·헤이즐넛 +500, 선택) — 라떼류·카푸치노·딸기라떼에 우유, 아메리카노·카페라떼·카푸치노에 시럽 (p.8)
   - `none`·`0`·`regular`는 '고르지 않은 것과 같은 값'(`CartItem.emptyChoiceIds`): 장바구니 옵션 글자에서 빼고, 목표에 없어도 채점·엔진에서 같은 주문·실수 아님
 - 메뉴 수 (실제 매장처럼): 카페 커피 10 · 음료 8 · 디저트 8 / 버거 버거 10 · 사이드 8 · 음료 6 — 미션이 쓰는 메뉴 ID는 그대로 두고 새 메뉴는 분류 뒤에 덧붙임

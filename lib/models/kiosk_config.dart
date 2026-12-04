@@ -73,7 +73,14 @@ class KioskConfig {
     this.banner,
     this.brandColor,
     this.brandDark,
+    this.menuStyle = styleBasic,
   });
+
+  /// 메뉴판 모양 — 기본 (탭형: 그림 틀·BEST 배지, 매장 색이면 카페처럼).
+  static const String styleBasic = 'basic';
+
+  /// 메뉴판 모양 — 버거 (빨간 머리띠·밑줄 탭·3열 칸·NEW 글자·아래 '총 금액'과 [취소][결제하기]).
+  static const String styleBurger = 'burger';
 
   /// '#RRGGBB' 글자 → 0xFFRRGGBB 색 값 (형식이 틀리거나 없으면 null).
   static int? parseColor(Object? value) {
@@ -121,6 +128,7 @@ class KioskConfig {
       banner: json['banner'] as String?,
       brandColor: parseColor(json['brandColor']),
       brandDark: parseColor(json['brandDark']),
+      menuStyle: json['menuStyle'] as String? ?? d.menuStyle,
     );
   }
 
@@ -232,6 +240,9 @@ class KioskConfig {
   /// 매장 진한 색 (0xFFRRGGBB, 없으면 앱 기본 색) — 예: 카페 진한 갈색. 머리띠·고른 분류·결제하기 버튼.
   final int? brandDark;
 
+  /// 메뉴판 모양 ('basic' · 'burger', 탭형 배치에서만 씀).
+  final String menuStyle;
+
   /// 매장 색이 있는지 (두 색 모두) (게터).
   bool get hasBrand => brandColor != null && brandDark != null;
 
@@ -263,6 +274,7 @@ class KioskConfig {
 //     "doneTitle": "접수가 완료되었어요", "numberLabel": "대기 번호"
 //   }
 //   카페: "kiosk": {"brandColor": "#FFC81E", "brandDark": "#3B2A20", "banner": "오늘의 추천 …"}  ('#RRGGBB')
+//   버거: "kiosk": {"brandColor": "#D2351F", "brandDark": "#4A2617", "menuStyle": "burger", "banner": "…"}
 //
 // [동작 흐름]
 //   Store.fromJson → KioskConfig.fromJson(json['kiosk'])
@@ -303,6 +315,8 @@ class KioskConfig {
 // │  ├─ doneTitle · doneSubtitle · numberLabel   마지막 화면
 // │  ├─ banner                        알림 띠
 // │  ├─ brandColor · brandDark        매장 대표색·진한 색
+// │  ├─ styleBasic · styleBurger      메뉴판 모양 값
+// │  ├─ menuStyle                     메뉴판 모양
 // │  ├─ isFood                   ✅  음식점인지 (게터)
 // │  └─ hasBrand                 ✅  매장 색이 있는지 (게터)
 // └─ 메서드

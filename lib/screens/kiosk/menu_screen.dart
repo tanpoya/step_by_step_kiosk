@@ -11,7 +11,9 @@
 // 화면 디자인: 실제 매장 키오스크 사진의 구성을 따름
 //   - 탭형(카페): 어두운 머리띠(매장 이름·오늘의 추천), 노란 분류 띠, 흰 바탕 메뉴 격자(그림 틀 위 BEST 배지),
 //                아래 주문 막대(고른 메뉴 그림 줄 → 합계 칸 → 맨 끝 [결제하기]) — 매장 색은 JSON kiosk.brandColor·brandDark
-//   - 사이드형(버거): 위 NEW 알림 띠, 왼쪽 아이콘 + 이름 분류, 큰 분류 제목, 가격이 위에 있는 테두리 없는 칸,
+//   - 버거 모양(탭형 + kiosk.menuStyle 'burger', 실제 버거 키오스크 사진): 빨간 머리띠, 흰 바탕 밑줄 탭,
+//                흰 바탕 3열 칸(빨간 NEW 글자·그림·이름·빨간 가격), 아래 [고른 메뉴 그림 줄 | 총 금액] + [취소][결제하기]
+//   - 사이드형(실전 모드 버거·주민센터): 위 NEW 알림 띠, 왼쪽 아이콘 + 이름 분류, 큰 분류 제목, 가격이 위에 있는 테두리 없는 칸,
 //                    아래 '내 주문 · 매장' 판 + [주문 취소]·[장바구니 보기]
 //
 // 담당     : 이진우 (키오스크 연습 화면 · 앱 구조)
@@ -221,15 +223,21 @@ class _MenuScreenState extends State<MenuScreen> {
     final config = store.kiosk;
     // 매장 색 (탭형 카페 — 없거나 고대비면 null)
     final brand = side ? null : KioskBrandTheme.brandOf(context, config);
-    // 아래 주문 막대: 사이드형은 '내 주문' 판, 탭형은 고른 메뉴·합계·결제하기 막대
+    // 버거 모양 메뉴판인지 (탭형 + kiosk.menuStyle 'burger')
+    final burger = !side && config.menuStyle == KioskConfig.styleBurger;
+    // 아래 주문 막대: 사이드형은 '내 주문' 판, 버거 모양은 총 금액 + [취소][결제하기], 탭형은 고른 메뉴·합계·결제하기
     final Widget bottomBar = side
         ? _OrderPanel(orderType: _orderType, config: config)
+        : burger
+        ? _BurgerOrderBar(config: config, brand: brand)
         : _OrderBar(config: config, brand: brand);
     // 메뉴 격자 (+ 좁은 화면이면 아래 막대를 목록 끝에)
     final grid = _MenuGrid(
       items: category?.items ?? const [],
       onTap: _openMenu,
       side: side,
+      burger: burger, // 버거 모양 칸 (3열·NEW·빨간 가격)
+      priceColor: burger ? brand?.color : null, // 버거는 빨간 가격
       showPrice: config.showPrice, // 병원 접수는 가격을 숨김
       kind: config.kind, // 그림이 없을 때 대신할 아이콘 종류
       title: side ? category?.name : null, // 사이드형은 격자 위에 분류 제목
@@ -259,13 +267,23 @@ class _MenuScreenState extends State<MenuScreen> {
                       name: store.name,
                       banner: config.banner,
                       brand: brand,
+                      burger: burger,
                     ),
-                  _CategoryTabs(
-                    store: store,
-                    selectedId: category?.id,
-                    onSelect: _selectCategory,
-                    brand: brand,
-                  ),
+                  // 분류: 버거 모양은 흰 바탕 밑줄 탭, 그 밖은 알약 탭
+                  if (burger)
+                    _UnderlineTabs(
+                      store: store,
+                      selectedId: category?.id,
+                      onSelect: _selectCategory,
+                      brand: brand,
+                    )
+                  else
+                    _CategoryTabs(
+                      store: store,
+                      selectedId: category?.id,
+                      onSelect: _selectCategory,
+                      brand: brand,
+                    ),
                   // 메뉴 격자 (매장 색이면 실제 키오스크처럼 흰 바탕)
                   Expanded(
                     child: brand == null
@@ -315,7 +333,15 @@ class _MenuScreenState extends State<MenuScreen> {
 /// 매장 색이 있으면 어두운 머리띠에 대표색 매장 이름과 흰 '오늘의 추천' 글자, 없으면 가운데 큰 글자.
 class _StoreHeading extends StatelessWidget {
   /// 머리글을 만든다.
-  const _StoreHeading({required this.name, this.banner, this.brand});
+  const _StoreHeading({
+    required this.name,
+    this.banner,
+    this.brand,
+    this.burger = false,
+  });
+
+  /// 버거 모양인지 — 대표색(빨강) 띠에 흰 매장 이름, 알림 글자 앞에 'NEW' 꼬리표.
+  final bool burger;
 
   /// 보여 줄 매장 이름 (예: '차근 카페').
   final String name;
@@ -331,6 +357,61 @@ class _StoreHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = brand;
     final textTheme = Theme.of(context).textTheme;
+    // 버거 모양: 빨간 띠 + 흰 매장 이름 + [NEW] 알림 한 줄
+    if (b != null && burger) {
+      return Container(
+        color: b.color, // 빨간 머리띠
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.pagePadding,
+          10,
+          AppTheme.pagePadding,
+          10,
+        ), // 안쪽 여백
+        child: Column(
+          children: [
+            // 매장 이름 (흰 굵은 글자)
+            Text(
+              name,
+              style: textTheme.headlineSmall?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w900,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            // 알림 (있으면): 흰 'NEW' 꼬리표 + 흰 글자 (글자가 크면 다음 줄로)
+            if (banner != null)
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    decoration: ShapeDecoration(
+                      color: Colors.white,
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      'NEW',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: b.color,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    banner!,
+                    style: textTheme.bodyMedium?.copyWith(color: Colors.white),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+          ],
+        ),
+      );
+    }
     if (b != null) {
       return Container(
         color: b.dark, // 어두운 머리띠
@@ -480,6 +561,98 @@ class _CategoryTabs extends StatelessWidget {
   }
 }
 
+/// 버거 모양 분류 — 흰 바탕에 글자 탭, 고른 탭은 진한 굵은 글자 + 빨간 밑줄 (StatelessWidget).
+/// 들어가면 화면 폭을 나눠 쓰고, 분류가 많거나 글자가 크면 옆으로 넘긴다.
+class _UnderlineTabs extends StatelessWidget {
+  /// 밑줄 탭을 만든다.
+  const _UnderlineTabs({
+    required this.store,
+    required this.selectedId,
+    required this.onSelect,
+    this.brand,
+  });
+
+  /// 분류를 꺼낼 매장.
+  final Store store;
+
+  /// 지금 고른 카테고리 ID.
+  final String? selectedId;
+
+  /// 카테고리를 눌렀을 때 할 일.
+  final ValueChanged<String> onSelect;
+
+  /// 매장 색 (밑줄 = 대표색, 고른 글자 = 진한 색, 없으면 앱 색).
+  final BrandColors? brand;
+
+  /// 탭 그리기 — 아래 구분선이 있는 흰 띠 안의 가로 줄.
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final line = brand?.color ?? scheme.primary; // 밑줄 색
+    final strong = brand?.dark ?? scheme.onSurface; // 고른 글자 색
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest, // 흰 띠
+        border: Border(
+          bottom: BorderSide(color: scheme.outlineVariant, width: 1.5),
+        ), // 아래 구분선
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          scrollDirection: Axis.horizontal, // 넘치면 옆으로
+          child: ConstrainedBox(
+            // 줄이 화면보다 짧으면 화면 폭만큼 늘려 고르게 나눔
+            constraints: BoxConstraints(minWidth: constraints.maxWidth),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                for (final category in store.categories)
+                  KioskButton(
+                    action: 'tab:${category.id}', // 엔진에 보낼 행동 (실수 아님)
+                    borderless: true, // 글자만 (강조될 때만 테두리)
+                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                    semanticLabel: category.name,
+                    onPressed: () => onSelect(category.id),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // 분류 이름 (고르면 진한 굵은 글자, 아니면 흐린 글자)
+                        Text(
+                          category.name,
+                          style: textTheme.titleMedium?.copyWith(
+                            color: category.id == selectedId
+                                ? strong
+                                : scheme.onSurfaceVariant,
+                            fontWeight: category.id == selectedId
+                                ? FontWeight.w900
+                                : FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        // 밑줄 (고른 탭만 색, 나머지는 투명 — 높이는 같게)
+                        Container(
+                          height: 4,
+                          width: 48,
+                          decoration: BoxDecoration(
+                            color: category.id == selectedId
+                                ? line
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// 사이드형 분류 — 왼쪽에 세로로 늘어선 카테고리 버튼 (StatelessWidget).
 class _CategorySideList extends StatelessWidget {
   /// 사이드형 분류를 만든다.
@@ -615,11 +788,19 @@ class _MenuGrid extends StatelessWidget {
     required this.items,
     required this.onTap,
     this.side = false,
+    this.burger = false,
+    this.priceColor,
     this.showPrice = true,
     this.kind = KioskConfig.food,
     this.title,
     this.footer,
   });
+
+  /// 버거 모양 칸(NEW 글자·그림·이름·빨간 가격, 휴대폰 3열)으로 그릴지.
+  final bool burger;
+
+  /// 가격 글자 색 (버거 모양 빨강, 없으면 기본).
+  final Color? priceColor;
 
   /// 키오스크 종류 (그림이 없을 때 대신할 아이콘).
   final String kind;
@@ -648,11 +829,14 @@ class _MenuGrid extends StatelessWidget {
     // 글자 배율 (칸 높이·최소 폭 계산에 씀)
     final scaler = MediaQuery.textScalerOf(context);
     // 기본 열 수는 기기 화면 폭으로 (휴대폰 2 · 폴더블 3 · 태블릿 4)
-    final baseColumns = MenuScreen.columnsForWidth(
-      MediaQuery.sizeOf(context).width,
-    );
-    // 메뉴 이름(titleMedium 21) 네 글자가 한 줄에 들어갈 최소 칸 폭
-    final minTileWidth = scaler.scale(21) * 4 + 24;
+    // (버거 모양은 한 열 더 — 실제 버거 키오스크처럼 작은 칸 3열)
+    final baseColumns =
+        MenuScreen.columnsForWidth(MediaQuery.sizeOf(context).width) +
+        (burger ? 1 : 0);
+    // 메뉴 이름 네 글자가 한 줄에 들어갈 최소 칸 폭 (버거 칸은 titleSmall 19, 그 밖은 titleMedium 21)
+    final minTileWidth = burger
+        ? scaler.scale(19) * 4 + 16
+        : scaler.scale(21) * 4 + 24;
     return LayoutBuilder(
       builder: (context, constraints) {
         // 격자 안쪽 폭 (양옆 여백 빼기)
@@ -664,11 +848,19 @@ class _MenuGrid extends StatelessWidget {
         // 그림 높이는 칸 폭에 비례 (작은 폰은 작게, 태블릿은 크게, 최소·최대 사이)
         final imageHeight = side
             ? _SideMenuTile.imageHeightFor(tileWidth)
+            : burger
+            ? _BurgerMenuTile.imageHeightFor(tileWidth)
             : _MenuTile.imageHeightFor(tileWidth);
         // 칸 높이 (글자 배율 반영)
         // 탭형: 그림 틀 + 여백 + 이름 두 줄 + 설명 한 줄 + 가격 한 줄
         // 사이드형: 가격 한 줄 + 그림 + 여백 + 이름 두 줄
-        final tileHeight = side
+        // 버거: NEW 줄 + 그림 + 여백 + 이름 두 줄 + 가격 한 줄
+        final tileHeight = burger
+            ? scaler.scale(16 * 1.45) +
+                  imageHeight +
+                  _BurgerMenuTile.gaps +
+                  scaler.scale(19 * 1.35) * 3
+            : side
             ? scaler.scale(19 * 1.35) +
                   imageHeight +
                   _SideMenuTile.gaps +
@@ -705,7 +897,16 @@ class _MenuGrid extends StatelessWidget {
                 ),
                 delegate: SliverChildBuilderDelegate(
                   // 배치에 맞는 칸 (사이드형 / 탭형)
-                  (context, index) => side
+                  (context, index) => burger
+                      ? _BurgerMenuTile(
+                          menu: items[index],
+                          showPrice: showPrice,
+                          kind: kind,
+                          priceColor: priceColor,
+                          imageHeight: imageHeight,
+                          onTap: () => onTap(items[index]),
+                        )
+                      : side
                       ? _SideMenuTile(
                           menu: items[index],
                           showPrice: showPrice,
@@ -1002,6 +1203,131 @@ class _SideMenuTile extends StatelessWidget {
   }
 }
 
+/// 버거 모양 메뉴 칸 — 맨 위 빨간 'NEW'(새 메뉴)·'BEST'(인기 메뉴) 글자, 그림, 이름, 빨간 가격 (StatelessWidget).
+/// 실제 버거 키오스크처럼 흰 바탕에 테두리 없이 작은 칸이 3열로 놓인다. 강조될 때만 칸 테두리.
+class _BurgerMenuTile extends StatelessWidget {
+  /// 버거 모양 칸을 만든다.
+  const _BurgerMenuTile({
+    required this.menu,
+    required this.onTap,
+    required this.imageHeight,
+    this.showPrice = true,
+    this.kind = KioskConfig.food,
+    this.priceColor,
+  });
+
+  /// 칸 폭에 맞는 그림 높이 — 칸 폭의 70%를 64~150 사이로.
+  static double imageHeightFor(double tileWidth) =>
+      (tileWidth * 0.7).clamp(64.0, 150.0);
+
+  /// 칸 안 여백·간격 합 (안쪽 여백 4×2 + 그림 위 2 + 그림 아래 6 + 반올림 여유 4).
+  static const double gaps = 20;
+
+  /// 보여 줄 메뉴.
+  final MenuItem menu;
+
+  /// 눌렀을 때 할 일 (옵션 화면으로).
+  final VoidCallback onTap;
+
+  /// 그림 높이 (격자가 칸 폭에 맞춰 정해 줌).
+  final double imageHeight;
+
+  /// 가격을 보여 줄지.
+  final bool showPrice;
+
+  /// 키오스크 종류 (그림이 없을 때 대신할 아이콘).
+  final String kind;
+
+  /// 가격 글자 색 (없으면 대표색).
+  final Color? priceColor;
+
+  /// 칸 그리기 — NEW/BEST 줄 · 그림 · 이름 · 가격.
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final red = priceColor ?? scheme.primary; // 빨간 글자
+    // 그림을 못 읽을 때 대신 보여 줄 아이콘
+    final fallback = Icon(
+      MenuScreen.placeholderIcon(kind),
+      size: 48,
+      color: scheme.primary,
+    );
+    // 맨 위 꼬리 글자 (새 메뉴 'NEW' 먼저, 인기 메뉴 'BEST', 없으면 빈 줄로 높이만)
+    final tag = menu.isNew ? 'NEW' : (menu.best ? 'BEST' : ' ');
+
+    return KioskButton(
+      action: 'menu:${menu.id}', // 엔진에 보낼 행동
+      onPressed: onTap, // 옵션 화면으로
+      borderless: true, // 칸 테두리 없음 (강조될 때만)
+      padding: const EdgeInsets.all(4), // 칸 안쪽 여백
+      // 화면 읽기: '새 메뉴, 베이컨 치즈버거, 5,900원'
+      semanticLabel: [
+        if (menu.isNew) '새 메뉴',
+        if (!menu.isNew && menu.best) '인기 메뉴',
+        menu.name,
+        if (showPrice) menu.priceText,
+      ].join(', '),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // NEW / BEST (왼쪽, 빨간 굵은 기울임 글자)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              tag,
+              style: textTheme.labelSmall?.copyWith(
+                color: red,
+                fontWeight: FontWeight.w900,
+                fontStyle: FontStyle.italic,
+              ),
+              maxLines: 1,
+            ),
+          ),
+          const SizedBox(height: 2),
+          // 그림 (둥근 모서리로 자리를 꽉 채움, 없으면 아이콘)
+          SizedBox(
+            height: imageHeight,
+            width: double.infinity,
+            child: menu.hasImage
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      menu.image,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => fallback,
+                    ),
+                  )
+                : fallback,
+          ),
+          const SizedBox(height: 6), // 그림과 이름 사이
+          // 메뉴 이름 (두 줄까지, 가운데)
+          Text(
+            menu.name,
+            style: textTheme.titleSmall,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          // 가격 (빨간 굵은 글자, 칸이 좁으면 살짝 줄임)
+          if (showPrice)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                menu.priceText,
+                style: textTheme.titleSmall?.copyWith(
+                  color: red,
+                  fontWeight: FontWeight.w900,
+                ),
+                maxLines: 1,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// 'BEST' 배지 — 인기 메뉴 그림 틀 위의 테두리 알약 (StatelessWidget).
 class _BestBadge extends StatelessWidget {
   /// 배지를 만든다.
@@ -1160,6 +1486,138 @@ class _OrderBar extends StatelessWidget {
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// 버거 모양 아래 주문 막대 — 위 줄 [고른 메뉴 그림 줄 | 총 금액], 아래 줄 [취소][결제하기] (StatelessWidget).
+/// 실제 버거 키오스크 사진의 구성. [취소]는 담은 메뉴를 모두 빼고(확인 창), [결제하기]는 주문 확인 화면으로.
+class _BurgerOrderBar extends StatelessWidget {
+  /// 버거 주문 막대를 만든다.
+  const _BurgerOrderBar({this.config = const KioskConfig(), this.brand});
+
+  /// 매장의 키오스크 설정 (단위·가격 표시·결제 버튼 이름).
+  final KioskConfig config;
+
+  /// 매장 색 (빨강·진한 갈색, 없으면 앱 색).
+  final BrandColors? brand;
+
+  /// 막대 그리기 — 흰 바탕 + 진한 위쪽 선, 두 줄 (글자가 크면 각 줄을 위아래로).
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final scaler = MediaQuery.textScalerOf(context);
+    final cart = context.watch<CartProvider>();
+    final red = brand?.color ?? scheme.primary; // 금액·결제하기
+    final dark = brand?.dark ?? scheme.onSurface; // '총 금액' 글자·선
+    // 글자 130% 이하면 각 줄을 가로로
+    final oneRow = scaler.scale(1) <= _OrderBar.wideTextLimit;
+
+    // 고른 메뉴 그림 줄 (✕로 빼기)
+    final strip = _SelectedStrip(config: config);
+    // 총 금액 (오른쪽 정렬, 빨간 큰 금액)
+    final total = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(
+          '총 금액 · ${cart.totalQty}${config.unit}',
+          style: textTheme.labelMedium?.copyWith(color: dark),
+          maxLines: 1,
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            config.showPrice
+                ? cart.totalText
+                : '${cart.totalQty}${config.unit}',
+            style: textTheme.titleLarge?.copyWith(
+              color: red,
+              fontWeight: FontWeight.w900,
+            ),
+            maxLines: 1,
+          ),
+        ),
+      ],
+    );
+    // [취소] — 담은 메뉴를 모두 빼기 (확인 창, 비었으면 막힘)
+    final cancel = OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: dark,
+        minimumSize: const Size(0, 64),
+        side: BorderSide(color: dark, width: 1.5),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radius),
+        ),
+      ),
+      onPressed: cart.isEmpty
+          ? null
+          : () => _OrderPanel.cancelOrder(context, cart),
+      child: const Text('취소'),
+    );
+    // [결제하기] — 빨간 채운 버튼, 주문 확인 화면으로 (비었으면 막힘)
+    final pay = FilledButton.icon(
+      style: FilledButton.styleFrom(
+        backgroundColor: red,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(0, 64),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radius),
+        ),
+      ),
+      onPressed: cart.isEmpty
+          ? null
+          : () => Navigator.of(context).pushNamed(AppRoutes.kioskCart),
+      icon: const Icon(Icons.payments_rounded),
+      label: Text(config.payLabel),
+    );
+
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest, // 흰 바탕
+        border: Border(top: BorderSide(color: dark, width: 2)), // 진한 위쪽 선
+      ),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 위 줄: 그림 줄 | 총 금액
+          if (oneRow)
+            SizedBox(
+              height: scaler.scale(36) + 48,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: strip),
+                  const SizedBox(width: 10),
+                  total,
+                ],
+              ),
+            )
+          else ...[
+            SizedBox(height: scaler.scale(18) + 52, child: strip),
+            const SizedBox(height: 4),
+            total,
+          ],
+          const SizedBox(height: 8),
+          // 아래 줄: [취소][결제하기] (결제하기가 더 넓게, 글자가 크면 위아래로)
+          if (oneRow)
+            Row(
+              children: [
+                Expanded(child: cancel),
+                const SizedBox(width: 8),
+                Expanded(flex: 2, child: pay),
+              ],
+            )
+          else ...[
+            cancel,
+            const SizedBox(height: 8),
+            pay,
+          ],
+        ],
+      ),
     );
   }
 }
@@ -1346,7 +1804,10 @@ class _OrderPanel extends StatelessWidget {
 
   /// [주문 취소] — 한 번 더 물어본 뒤 담은 메뉴만 모두 뺀다 (매장/포장 선택은 그대로).
   /// 엔진에 묻지 않는 동작이라 실수가 아니고, 다시 담으면 이미 끝낸 단계로 보아 그대로 진행된다.
-  Future<void> _cancel(BuildContext context, CartProvider cart) async {
+  static Future<void> cancelOrder(
+    BuildContext context,
+    CartProvider cart,
+  ) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -1391,7 +1852,9 @@ class _OrderPanel extends StatelessWidget {
               foregroundColor: scheme.error,
               side: BorderSide(color: scheme.error, width: 1.5),
             ),
-      onPressed: cart.isEmpty ? null : () => _cancel(context, cart), // 비면 막힘
+      onPressed: cart.isEmpty
+          ? null
+          : () => cancelOrder(context, cart), // 비면 막힘
       child: const Text('주문 취소'),
     );
     final done = FilledButton(
@@ -1499,8 +1962,10 @@ class _OrderPanel extends StatelessWidget {
 //            │  ├─ [탭형] Column
 //            │  │  (KioskBrandTheme — 매장 색이면 고른 분류·배지가 진한 색)
 //            │  │  ├─ _StoreHeading       매장 색: 진한 머리띠 '차근 카페'(노랑) + '오늘의 추천 …'(흰 글자) / 없으면 큰 머리글 (좁은 화면이면 생략)
+//            │  │                         버거 모양: 빨간 띠 '차근 버거'(흰 글자) + [NEW] 알림
 //            │  │  ├─ _CategoryTabs       가운데 정렬 알약 분류 버튼 ('tab:coffee'), 넘치면 가로 스크롤 — 매장 색이면 노란 띠 위, 고른 탭은 진한 색
-//            │  │  └─ _MenuGrid
+//            │  │  │  (버거 모양) _UnderlineTabs  흰 띠 글자 탭, 고른 탭은 진한 굵은 글자 + 빨간 밑줄
+//            │  │  └─ _MenuGrid           (버거 모양) _BurgerMenuTile 3열 — 빨간 NEW/BEST · 그림 · 이름 · 빨간 가격
 //            │  └─ [사이드형] Column
 //            │     ├─ _PromoBanner         매장 kiosk.banner ('NEW 세트 사이드를…', 없거나 좁은 화면이면 생략)
 //            │     └─ Row
@@ -1514,9 +1979,10 @@ class _OrderPanel extends StatelessWidget {
 //            └─ (넓은 화면) 아래 막대     탭형 _OrderBar
 //                                          글자 130% 이하: Row [_SelectedStrip 고른 메뉴 그림 줄(카드마다 ✕ 빼기)][합계 2개 · 7,300원][결제하기]
 //                                          그보다 크면: _SelectedStrip / Row [합계(Expanded)][결제하기]
+//                                          버거 모양 _BurgerOrderBar [그림 줄 | 총 금액 · 6,500원] / [취소][결제하기(빨강)]
 //                                          사이드형 _OrderPanel '내 주문 · 매장' · '1개 · 4,500원' · [주문 취소] [장바구니 보기]
 //
-//   열 수: 기기 폭 600 미만 2열 · 840 미만 3열 · 그 이상 4열 (p.13-4)
+//   열 수: 기기 폭 600 미만 2열 · 840 미만 3열 · 그 이상 4열 (p.13-4), 버거 모양은 한 열 더 (휴대폰 3열)
 //          칸 폭이 '메뉴 이름 네 글자'보다 좁아지면 열을 줄임 (글자 200%·사이드형)
 //   그림 높이: 칸 폭에 비례 (탭형 틀 = 칸 폭 55%를 88~168 + 배지 자리 12, 사이드형 = 칸 폭 60%를 72~150)
 //   사진: 틀(사이드형은 둥근 자리)을 꽉 채움 (BoxFit.cover, 넘치는 가장자리는 잘라냄), 빈 파일이면 종류별 아이콘
@@ -1567,9 +2033,10 @@ class _OrderPanel extends StatelessWidget {
 // _StoreHeading  매장 이름 머리글 (StatelessWidget)
 // ├─ 프로퍼티
 // │  ├─ name · banner                 매장 이름 · 오늘의 추천
-// │  └─ brand                         매장 색
+// │  ├─ brand                         매장 색
+// │  └─ burger                        버거 모양 (빨간 띠)
 // └─ 메서드
-//    └─ build()                  ✅  진한 머리띠 / 굵은 큰 글자 가운데
+//    └─ build()                  ✅  빨간 띠 / 진한 머리띠 / 굵은 큰 글자 가운데
 //
 // _CategoryTabs  탭형 분류 (StatelessWidget)
 // ├─ 프로퍼티
@@ -1578,6 +2045,13 @@ class _OrderPanel extends StatelessWidget {
 // └─ 메서드
 //    ├─ build()                  ✅  (매장 색이면 노란 띠 + 탭 색 바꾸기)
 //    └─ _buildRow(context)       ✅  가운데 정렬 알약 분류 버튼
+//
+// _UnderlineTabs  버거 모양 밑줄 탭 (StatelessWidget)
+// ├─ 프로퍼티
+// │  ├─ store · selectedId · onSelect  매장 · 고른 ID · 눌렀을 때
+// │  └─ brand                         매장 색 (밑줄·고른 글자)
+// └─ 메서드
+//    └─ build()                  ✅  흰 띠 글자 탭 + 고른 탭 밑줄
 //
 // _CategorySideList  사이드형 분류 (StatelessWidget)
 // ├─ 프로퍼티
@@ -1597,6 +2071,7 @@ class _OrderPanel extends StatelessWidget {
 // │  ├─ items                         메뉴들
 // │  ├─ onTap                         메뉴를 눌렀을 때
 // │  ├─ side                          사이드형 칸으로
+// │  ├─ burger · priceColor           버거 모양 칸 · 가격 색
 // │  ├─ showPrice                     가격 표시 (병원은 숨김)
 // │  ├─ kind                          키오스크 종류 (대신할 아이콘)
 // │  ├─ title                         분류 제목 (사이드형)
@@ -1629,6 +2104,15 @@ class _OrderPanel extends StatelessWidget {
 //    ├─ imageHeightFor(tileWidth)  ✅  칸 폭에 맞는 그림 높이
 //    └─ build()                  ✅  가격(오른쪽 위)·그림(+ BEST)·이름
 //
+// _BurgerMenuTile  버거 모양 메뉴 칸 (StatelessWidget)
+// ├─ 프로퍼티
+// │  ├─ gaps                          칸 안 여백 합 20
+// │  ├─ menu · onTap · imageHeight    메뉴 · 눌렀을 때 · 그림 높이
+// │  └─ showPrice · kind · priceColor  가격 표시·대신할 아이콘·가격 색
+// └─ 메서드
+//    ├─ imageHeightFor(tileWidth)  ✅  칸 폭에 맞는 그림 높이
+//    └─ build()                  ✅  NEW/BEST·그림·이름·빨간 가격
+//
 // _BestBadge  'BEST' 배지 (StatelessWidget)
 // └─ 메서드
 //    └─ build()                  ✅  테두리 알약 'BEST'
@@ -1640,6 +2124,13 @@ class _OrderPanel extends StatelessWidget {
 // │  └─ wideTextLimit                 한 줄 배치 글자 배율 1.3
 // └─ 메서드
 //    └─ build()                  ✅  고른 메뉴 그림 줄·합계 칸·결제하기 (비면 막힘 → 주문 확인 화면)
+//
+// _BurgerOrderBar  버거 모양 아래 주문 막대 (StatelessWidget)
+// ├─ 프로퍼티
+// │  ├─ config                        단위·가격 표시·결제 버튼 이름
+// │  └─ brand                         매장 색
+// └─ 메서드
+//    └─ build()                  ✅  [그림 줄 | 총 금액] / [취소][결제하기] (글자가 크면 위아래로)
 //
 // _SelectedStrip  고른 메뉴 그림 줄 (StatelessWidget)
 // ├─ 프로퍼티
@@ -1655,5 +2146,5 @@ class _OrderPanel extends StatelessWidget {
 // │  ├─ orderType                     주문 방식
 // │  └─ config                        첫 선택 이름·장바구니 이름·단위·가격 표시
 // └─ 메서드
-//    ├─ _cancel(context, cart)   ✅  확인 후 담은 줄 모두 빼기
+//    ├─ cancelOrder(context, cart)   ✅  확인 후 담은 줄 모두 빼기
 //    └─ build()                  ✅  '내 주문 · 매장' 띠·개수·합계·주문 취소·장바구니 보기
