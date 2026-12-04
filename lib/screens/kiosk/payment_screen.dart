@@ -6,7 +6,9 @@
 // 주요 구성
 //   - PaymentScreen : 결제 단계·주문번호 관리
 //   - PaymentPhase  : 카드 기다림 → 결제 중 → 주문 완료
-//   - _CardSlot     : 투입구 + 카드 그림 버튼
+//   - _CardSlot     : 카드 단말기 + 실제 카드 모양 버튼 — 누르면 카드가 투입구로 쑥 들어가는 애니메이션
+//   - _CardArt      : 세로 신용카드 그림 (IC칩·비접촉 표시·가린 번호)
+//   - _CardReader   : 카드 단말기 (투입구·불빛)
 //
 // 담당     : 이진우 (키오스크 연습 화면 · 앱 구조)
 // 구현 순서 : 24 / 42  ·  2주차 (11/23~11/29)
@@ -90,6 +92,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
   /// 지금 단계.
   PaymentPhase _phase = PaymentPhase.choose;
 
+  /// 고른 결제 방식 (결제 중 화면에 카드를 꽂힌 모습으로 보여 줄지).
+  PaymentMethod? _method;
+
   /// 주문번호 (화면을 열 때 한 번 정함, 10~99).
   final int _orderNumber = Random().nextInt(90) + 10;
 
@@ -107,6 +112,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   /// 결제 방식을 골랐을 때 — 장바구니에 저장하고 그 방식의 기다림 단계로.
   void _chooseMethod(PaymentMethod method) {
     context.read<CartProvider>().setPayment(method); // 채점에 씀
+    _method = method;
     setState(
       () => _phase = method == PaymentMethod.card
           ? PaymentPhase.waitCard
@@ -161,7 +167,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         onScan: _pay,
         onBack: _backToChoose,
       ),
-      PaymentPhase.paying => const _Paying(),
+      PaymentPhase.paying => _Paying(card: _method == PaymentMethod.card),
       PaymentPhase.receipt => _ReceiptChoice(onChoose: _chooseReceipt),
       PaymentPhase.done => _OrderDone(
         number: _orderNumber,
@@ -306,75 +312,373 @@ class _MethodChoice extends StatelessWidget {
   }
 }
 
-/// 카드 꽂기 — 투입구 + IC칩 방향이 보이는 카드 그림 버튼 (StatelessWidget, p.12-D).
-class _CardSlot extends StatelessWidget {
+/// 카드 꽂기 — 카드 단말기 아래에 실제 카드 모양 버튼 (StatefulWidget, p.12-D).
+/// 기다리는 동안 카드가 투입구 쪽으로 살짝 들썩이고, 누르면 IC칩 쪽부터 투입구로 쑥 들어간 뒤
+/// 단말기 불빛이 초록으로 바뀌고 '결제 중'으로 넘어간다. (기기의 '애니메이션 줄이기'면 바로 넘어감)
+class _CardSlot extends StatefulWidget {
   /// 카드 꽂기를 만든다.
   const _CardSlot({required this.onInsert, required this.onBack});
 
-  /// 카드를 꽂았을 때 할 일.
+  /// 카드를 다 꽂았을 때 할 일 (결제 중으로).
   final VoidCallback onInsert;
 
   /// '다른 결제 방법' 할 일.
   final VoidCallback onBack;
 
-  /// 그리기 — 투입구 막대, 아래 화살표, IC칩이 위로 간 카드 버튼, 다른 방법 버튼.
+  /// 상태 객체 만들기.
+  @override
+  State<_CardSlot> createState() => _CardSlotState();
+}
+
+/// 카드 꽂기 상태 — 들썩임·꽂기 애니메이션.
+class _CardSlotState extends State<_CardSlot> with TickerProviderStateMixin {
+  /// 기다리는 동안 투입구 쪽으로 들썩임 (계속 되풀이).
+  late final AnimationController _bob = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  /// 누르면 투입구로 들어감 (한 번).
+  late final AnimationController _insert = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  /// 다 꽂혔는지 (단말기 불빛 초록).
+  bool _inserted = false;
+
+  /// 화면을 닫으면 애니메이션 정리.
+  @override
+  void dispose() {
+    _bob.dispose();
+    _insert.dispose();
+    super.dispose();
+  }
+
+  /// 카드를 눌렀을 때 — 들썩임을 멈추고 투입구로 넣은 뒤 잠깐 초록 불, 그다음 결제 중으로.
+  Future<void> _onTap() async {
+    if (_insert.isAnimating || _inserted) return; // 두 번 누름 막기
+    // 기기 설정이 '애니메이션 줄이기'면 바로 넘어감
+    if (MediaQuery.of(context).disableAnimations) {
+      widget.onInsert();
+      return;
+    }
+    _bob.stop();
+    await _insert.forward(); // 쑥 들어감
+    if (!mounted) return;
+    setState(() => _inserted = true); // 초록 불
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    if (mounted) widget.onInsert();
+  }
+
+  /// 그리기 — 제목, 단말기, (잘리는 상자 안의) 움직이는 카드, 안내, 다른 방법.
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    // 카드 크기 — 화면 폭의 40% (100~150), 실제 카드 비율 1 : 1.586 세로
+    final width = (MediaQuery.sizeOf(context).width * 0.4).clamp(100.0, 150.0);
+    final height = width * 1.586;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _PhaseTitle('카드를 꽂아 주세요', 'IC칩이 있는 쪽을 투입구에 넣어요'),
-        // 투입구 (짙은 막대)
+        // 카드 단말기 (투입구·불빛)
         Center(
-          child: Container(
-            width: 180,
-            height: 18,
-            decoration: BoxDecoration(
-              color: scheme.onSurface,
-              borderRadius: BorderRadius.circular(6),
-            ),
-          ),
+          child: _CardReader(cardWidth: width, ready: _inserted),
         ),
-        // 넣는 방향 화살표
-        Icon(Icons.arrow_upward_rounded, size: 40, color: scheme.primary),
-        // 카드 그림 버튼 (누르면 꽂기)
-        Center(
+        // 카드가 움직이는 자리 — 위쪽을 잘라서, 위로 올라간 카드는 단말기 속으로 들어간 것처럼 사라짐
+        ClipRect(
           child: SizedBox(
-            width: 180,
-            child: KioskButton(
-              action: 'pay:insert', // 엔진에 보낼 행동
-              onPressed: onInsert,
-              minHeight: AppTheme.bigButtonHeight(
-                context,
-                fraction: 0.13,
-                min: 96,
-                max: 150,
-              ), // 카드 그림 (화면 높이에 비례)
-              semanticLabel: '카드 꽂기',
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // IC칩 (위쪽 — 이쪽이 먼저 들어감)
-                  Container(
-                    width: 36,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFD4AF37), // 금색 칩
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  const SizedBox(height: 8), // 칩과 글자 사이 간격
-                  const Text('카드를 눌러 꽂기'),
-                ],
+            height: height + 24,
+            child: AnimatedBuilder(
+              animation: Listenable.merge([_bob, _insert]),
+              builder: (context, child) {
+                // 들썩임 (위로 0~10) + 꽂기 (위로 카드 높이의 72%)
+                final bob = Curves.easeInOut.transform(_bob.value) * 10;
+                final insert =
+                    Curves.easeInOutCubic.transform(_insert.value) *
+                    height *
+                    0.72;
+                return Stack(
+                  alignment: Alignment.topCenter,
+                  children: [Positioned(top: 14 - bob - insert, child: child!)],
+                );
+              },
+              // 카드 버튼 (엔진에 'pay:insert' — 배우기·힌트면 테두리 강조)
+              child: KioskButton(
+                action: 'pay:insert',
+                borderless: true, // 카드 그림이 곧 버튼
+                padding: EdgeInsets.zero,
+                semanticLabel: '카드 꽂기',
+                onPressed: _onTap,
+                child: _CardArt(width: width),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 16), // 카드와 다른 방법 사이 간격
-        // 결제 수단 다시 고르기 (실수 아님)
-        TextButton(onPressed: onBack, child: const Text('다른 결제 방법')),
+        // 안내 (손가락 그림 + 글자)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.touch_app_rounded, color: scheme.primary),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                '카드를 누르면 투입구로 들어가요',
+                style: textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        // 결제 수단 다시 고르기 (실수 아님, 꽂는 중에는 막힘)
+        TextButton(
+          onPressed: _insert.isAnimating || _inserted ? null : widget.onBack,
+          child: const Text('다른 결제 방법'),
+        ),
       ],
+    );
+  }
+}
+
+/// 카드 단말기 — 짙은 회색 상자에 '카드 투입구' 글자, 불빛, 아래쪽 검은 투입구 (StatelessWidget).
+class _CardReader extends StatelessWidget {
+  /// 단말기를 만든다.
+  const _CardReader({required this.cardWidth, this.ready = false, this.blink});
+
+  /// 카드 폭 (투입구는 카드보다 조금 넓게).
+  final double cardWidth;
+
+  /// 카드가 다 들어갔는지 (불빛 초록, 아니면 주황).
+  final bool ready;
+
+  /// 불빛 깜빡임 (결제 중, 없으면 켜진 채).
+  final Animation<double>? blink;
+
+  /// 그리기 — 상자 · 글자 · 불빛 · 투입구.
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final light = Container(
+      width: 14,
+      height: 14,
+      decoration: BoxDecoration(
+        color: ready ? const Color(0xFF43D17A) : const Color(0xFFFFB300),
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: (ready ? const Color(0xFF43D17A) : const Color(0xFFFFB300))
+                .withValues(alpha: 0.7),
+            blurRadius: 8,
+          ),
+        ],
+      ),
+    );
+    return Container(
+      width: cardWidth + 70,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF4A4F57), Color(0xFF2B2E33)], // 짙은 회색 몸체
+        ),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '카드 투입구',
+                  style: textTheme.labelSmall?.copyWith(color: Colors.white70),
+                ),
+              ),
+              // 불빛 (결제 중이면 깜빡임)
+              if (blink != null)
+                FadeTransition(opacity: blink!, child: light)
+              else
+                light,
+            ],
+          ),
+          const SizedBox(height: 8),
+          // 투입구 (검은 틈 + 아래 반사광)
+          Container(
+            width: cardWidth + 14,
+            height: 10,
+            decoration: BoxDecoration(
+              color: Colors.black,
+              borderRadius: BorderRadius.circular(5),
+              border: Border(
+                bottom: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 세로 신용카드 그림 — 남색→파랑 그라데이션, 위쪽 금색 IC칩(먼저 들어가는 쪽), 비접촉 표시,
+/// 가린 카드 번호, 'CHAGEUN CARD' (StatelessWidget). 실제 카드 정보는 없음.
+class _CardArt extends StatelessWidget {
+  /// 카드 그림을 만든다.
+  const _CardArt({required this.width});
+
+  /// 카드 폭 (높이는 실제 비율 1.586배).
+  final double width;
+
+  /// 그리기 — 그라데이션 판 위에 장식 원·칩·비접촉 표시·번호·카드 이름.
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final height = width * 1.586;
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(width * 0.08),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1B2A6B), Color(0xFF2F55C8), Color(0xFF5B8DEF)],
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black26,
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          // 장식 원 두 개 (카드 무늬)
+          Positioned(
+            right: -width * 0.35,
+            bottom: height * 0.18,
+            child: _circle(width * 0.9, 0.10),
+          ),
+          Positioned(
+            left: -width * 0.3,
+            bottom: -width * 0.25,
+            child: _circle(width * 0.8, 0.07),
+          ),
+          Padding(
+            padding: EdgeInsets.all(width * 0.1),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 위쪽: IC칩 + 비접촉 표시 (칩이 있는 쪽이 투입구로 먼저 들어감)
+                Row(
+                  children: [
+                    _Chip(width: width * 0.3),
+                    const Spacer(),
+                    Icon(
+                      Icons.contactless_outlined,
+                      color: Colors.white70,
+                      size: width * 0.2,
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                // 가린 카드 번호 (두 줄)
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '1234 ••••\n•••• 5678',
+                    style: textTheme.titleSmall?.copyWith(
+                      color: Colors.white,
+                      letterSpacing: 2,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                SizedBox(height: height * 0.06),
+                // 카드 이름 (오른쪽 아래)
+                Align(
+                  alignment: Alignment.bottomRight,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'CHAGEUN\nCARD',
+                      textAlign: TextAlign.right,
+                      style: textTheme.labelMedium?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontStyle: FontStyle.italic,
+                        height: 1.1,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 반투명 흰 장식 원.
+  static Widget _circle(double size, double alpha) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: Colors.white.withValues(alpha: alpha),
+    ),
+  );
+}
+
+/// 금색 IC칩 — 접점 줄무늬가 있는 둥근 사각형 (StatelessWidget).
+class _Chip extends StatelessWidget {
+  /// IC칩을 만든다.
+  const _Chip({required this.width});
+
+  /// 칩 폭 (높이는 0.78배).
+  final double width;
+
+  /// 그리기 — 금색 그라데이션 판 + 가로·세로 접점 선.
+  @override
+  Widget build(BuildContext context) {
+    const line = Color(0x99806020); // 접점 선
+    return Container(
+      width: width,
+      height: width * 0.78,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(width * 0.15),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFF6E27A), Color(0xFFD4AF37), Color(0xFFB8902A)],
+        ),
+      ),
+      child: Stack(
+        children: [
+          // 가로 접점 선 두 줄
+          for (final y in [0.33, 0.66])
+            Positioned(
+              left: 0,
+              right: 0,
+              top: width * 0.78 * y,
+              child: Container(height: 1.2, color: line),
+            ),
+          // 가운데 세로 접점 선
+          Positioned(
+            top: 0,
+            bottom: 0,
+            left: width * 0.5,
+            child: Container(width: 1.2, color: line),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -444,18 +748,66 @@ class _BarcodeWait extends StatelessWidget {
   }
 }
 
-/// 결제 중 — 돌아가는 동그라미 (StatelessWidget).
-class _Paying extends StatelessWidget {
+/// 결제 중 — 카드로 냈으면 단말기에 꽂힌 카드 끝·깜빡이는 불빛·진행 막대, 바코드는 돌아가는 동그라미 (StatefulWidget).
+class _Paying extends StatefulWidget {
   /// 결제 중 화면을 만든다.
-  const _Paying();
+  const _Paying({this.card = false});
 
-  /// 그리기 — 제목과 동그라미.
+  /// 카드로 결제 중인지 (꽂힌 카드 모습을 보여 줌).
+  final bool card;
+
+  /// 상태 객체 만들기.
+  @override
+  State<_Paying> createState() => _PayingState();
+}
+
+/// 결제 중 상태 — 불빛 깜빡임.
+class _PayingState extends State<_Paying> with SingleTickerProviderStateMixin {
+  /// 단말기 불빛 깜빡임 (계속 되풀이).
+  late final AnimationController _blink = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 500),
+    lowerBound: 0.25,
+  )..repeat(reverse: true);
+
+  /// 화면을 닫으면 정리.
+  @override
+  void dispose() {
+    _blink.dispose();
+    super.dispose();
+  }
+
+  /// 그리기 — 제목, (카드) 단말기 + 꽂힌 카드 끝 + 진행 막대 / (바코드) 동그라미.
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    if (!widget.card) {
+      return const Column(
+        children: [
+          _PhaseTitle('결제 중이에요', '잠시만 기다려 주세요 (실제 결제는 되지 않아요)'),
+          CircularProgressIndicator(),
+        ],
+      );
+    }
+    final width = (MediaQuery.sizeOf(context).width * 0.4).clamp(100.0, 150.0);
+    return Column(
       children: [
-        _PhaseTitle('결제 중이에요', '잠시만 기다려 주세요 (실제 결제는 되지 않아요)'),
-        CircularProgressIndicator(),
+        const _PhaseTitle('결제 중이에요', '카드를 빼지 마세요 (실제 결제는 되지 않아요)'),
+        // 단말기 (초록 불 깜빡임)
+        _CardReader(cardWidth: width, ready: true, blink: _blink),
+        // 투입구 밖으로 나와 있는 카드 끝 (아래쪽 28%만)
+        ClipRect(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            heightFactor: 0.28,
+            child: _CardArt(width: width),
+          ),
+        ),
+        const SizedBox(height: 20),
+        // 진행 막대
+        SizedBox(
+          width: width + 70,
+          child: const LinearProgressIndicator(minHeight: 8),
+        ),
       ],
     );
   }
@@ -590,6 +942,9 @@ class _OrderDone extends StatelessWidget {
 //            ├─ paying      _Paying         '결제 중이에요' + 동그라미 (1.5초)
 //            ├─ receipt     _ReceiptChoice  [영수증 받기 'pay:receipt=yes'] [받지 않기 'pay:receipt=no']
 //            └─ done        _OrderDone      주문번호 + [확인 'done:ok']
+//   waitCard  _CardSlot: _CardReader(투입구·주황 불) + ClipRect › AnimatedBuilder › KioskButton › _CardArt
+//             (들썩임 _bob 되풀이 → 누르면 _insert로 카드 높이 72%만큼 위로 = 단말기 속으로 → 초록 불 → onInsert)
+//   paying    _Paying(card): _CardReader(초록 불 깜빡임) + 꽂힌 카드 끝(아래 28%) + 진행 막대
 //
 // [화면 흐름]
 //   /kiosk/cart '결제하기' → /kiosk/payment (이 화면, 배우기면 포인트 팝업이 먼저)
@@ -619,6 +974,7 @@ class _OrderDone extends StatelessWidget {
 // ├─ 프로퍼티
 // │  ├─ _phase                        지금 단계
 // │  ├─ _orderNumber                  주문번호
+// │  ├─ _method                       고른 결제 방식
 // │  └─ _config                  ✅  매장의 키오스크 설정 (게터)
 // └─ 메서드
 //    ├─ initState()              ✅  결제가 없으면 바로 완료 단계
@@ -641,11 +997,39 @@ class _OrderDone extends StatelessWidget {
 // └─ 메서드
 //    └─ build()                  ✅  카드·바코드 큰 버튼
 //
-// _CardSlot  카드 꽂기 (StatelessWidget)
+// _CardSlot  카드 꽂기 (StatefulWidget)
 // ├─ 프로퍼티
 // │  └─ onInsert · onBack             꽂기·다른 방법
 // └─ 메서드
-//    └─ build()                  ✅  투입구·IC칩 카드 버튼
+//    └─ createState()            ✅  상태 객체 만들기
+//
+// _CardSlotState  카드 꽂기 상태 (들썩임·꽂기 애니메이션)
+// ├─ 프로퍼티
+// │  ├─ _bob · _insert                들썩임(되풀이)·꽂기(한 번) 애니메이션
+// │  └─ _inserted                     다 꽂혔는지 (초록 불)
+// └─ 메서드
+//    ├─ dispose()                ✅  애니메이션 정리
+//    ├─ _onTap()                 ✅  투입구로 넣기 → 초록 불 → 결제 중
+//    └─ build()                  ✅  단말기·움직이는 카드·안내·다른 방법
+//
+// _CardReader  카드 단말기 (StatelessWidget)
+// ├─ 프로퍼티
+// │  ├─ cardWidth · ready · blink     카드 폭·초록 불·깜빡임
+// └─ 메서드
+//    └─ build()                  ✅  상자·글자·불빛·투입구
+//
+// _CardArt  세로 신용카드 그림 (StatelessWidget)
+// ├─ 프로퍼티
+// │  └─ width                         카드 폭 (높이 1.586배)
+// └─ 메서드
+//    ├─ build()                  ✅  그라데이션·칩·비접촉 표시·가린 번호·카드 이름
+//    └─ _circle(size, alpha)     ✅  장식 원 (static)
+//
+// _Chip  금색 IC칩 (StatelessWidget)
+// ├─ 프로퍼티
+// │  └─ width                         칩 폭
+// └─ 메서드
+//    └─ build()                  ✅  금색 판·접점 선
 //
 // _BarcodeWait  바코드 기다림 (StatelessWidget)
 // ├─ 프로퍼티
@@ -653,9 +1037,18 @@ class _OrderDone extends StatelessWidget {
 // └─ 메서드
 //    └─ build()                  ✅  읽는 곳·휴대폰 버튼
 //
-// _Paying  결제 중 (StatelessWidget)
+// _Paying  결제 중 (StatefulWidget)
+// ├─ 프로퍼티
+// │  └─ card                          카드 결제인지
 // └─ 메서드
-//    └─ build()                  ✅  제목·동그라미
+//    └─ createState()            ✅  상태 객체 만들기
+//
+// _PayingState  결제 중 상태
+// ├─ 프로퍼티
+// │  └─ _blink                        불빛 깜빡임
+// └─ 메서드
+//    ├─ dispose()                ✅  정리
+//    └─ build()                  ✅  (카드) 단말기·꽂힌 카드 끝·진행 막대 / (바코드) 동그라미
 //
 // _ReceiptChoice  영수증 고르기 (StatelessWidget)
 // ├─ 프로퍼티
