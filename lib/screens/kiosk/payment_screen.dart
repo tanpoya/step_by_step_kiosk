@@ -11,6 +11,7 @@
 //   - _CardReader   : 카드 단말기 (투입구·불빛)
 //   - _BarcodeWait  : 바코드 읽는 곳 + 휴대폰 버튼 — 누르면 휴대폰이 읽는 곳에 닿고 빨간 빛줄이 훑은 뒤 '삑'
 //   - _PhoneArt     : 결제 앱 바코드 화면이 뜬 휴대폰 그림 · _BarcodeReader : 바코드 읽는 곳 (유리창·불빛)
+//   - _ReceiptPaper : '영수증 받기'를 고르면 출력구에서 나오는 영수증 — 매장·일시·주문번호·결제 내역·합계·결제 수단
 //
 // 담당     : 이진우 (키오스크 연습 화면 · 앱 구조)
 // 구현 순서 : 24 / 42  ·  2주차 (11/23~11/29)
@@ -26,6 +27,8 @@ import 'dart:math';
 
 // Material 위젯·테마
 import 'package:flutter/material.dart';
+// 날짜·시각 글자 (영수증)
+import 'package:intl/intl.dart';
 // context.watch·read (장바구니 공유 상태)
 import 'package:provider/provider.dart';
 
@@ -1308,6 +1311,11 @@ class _OrderDone extends StatelessWidget {
             ],
           ),
         ),
+        // 영수증을 받기로 했으면 출력구에서 나오는 영수증 (결제 내역)
+        if (context.watch<CartProvider>().receipt == true) ...[
+          const SizedBox(height: 20),
+          _ReceiptPaper(number: number, config: config),
+        ],
         const SizedBox(height: 20),
         KioskButton(
           action: 'done:ok', // 엔진에 보낼 행동 (마지막 단계)
@@ -1320,11 +1328,242 @@ class _OrderDone extends StatelessWidget {
   }
 }
 
+/// 영수증 — 출력구('영수증 나오는 곳') 아래로 종이가 1.2초 동안 스르륵 나오며 결제 내역을 보여 줌 (StatefulWidget).
+/// 매장 이름·일시·주문번호·첫 선택, 줄마다 이름·옵션·수량·금액, 합계, 결제 수단·가린 카드 번호·승인번호.
+/// 실제 결제가 아닌 연습용이라는 글을 맨 아래에 적는다. ('애니메이션 줄이기'면 바로 다 보임)
+class _ReceiptPaper extends StatefulWidget {
+  /// 영수증을 만든다.
+  const _ReceiptPaper({required this.number, required this.config});
+
+  /// 주문번호 (영수증에 크게).
+  final int number;
+
+  /// 매장의 키오스크 설정 (번호 이름·단위·첫 선택 이름).
+  final KioskConfig config;
+
+  /// 상태 객체 만들기.
+  @override
+  State<_ReceiptPaper> createState() => _ReceiptPaperState();
+}
+
+/// 영수증 상태 — 출력 애니메이션과 출력 시각.
+class _ReceiptPaperState extends State<_ReceiptPaper>
+    with SingleTickerProviderStateMixin {
+  /// 종이가 나오는 애니메이션 (한 번).
+  late final AnimationController _print = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  /// 출력 시각 (화면을 열 때 한 번).
+  final DateTime _printedAt = DateTime.now();
+
+  /// 처음 그릴 때 출력 시작 ('애니메이션 줄이기'면 바로 끝까지).
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_print.isAnimating || _print.isCompleted) return;
+    if (MediaQuery.of(context).disableAnimations) {
+      _print.value = 1;
+    } else {
+      _print.forward();
+    }
+  }
+
+  /// 화면을 닫으면 정리.
+  @override
+  void dispose() {
+    _print.dispose();
+    super.dispose();
+  }
+
+  /// 그리기 — 출력구 막대 + (위에서부터 드러나는) 종이.
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      children: [
+        // 출력구 (짙은 막대 + 글자)
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFF2B2E33),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Column(
+            children: [
+              Text(
+                '영수증 나오는 곳',
+                style: textTheme.labelSmall?.copyWith(color: Colors.white70),
+              ),
+              const SizedBox(height: 4),
+              Container(
+                height: 6,
+                margin: const EdgeInsets.symmetric(horizontal: 24),
+                decoration: BoxDecoration(
+                  color: Colors.black,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ],
+          ),
+        ),
+        // 종이 — 위에서부터 조금씩 드러남 (출력구에서 나오는 모습)
+        ClipRect(
+          child: AnimatedBuilder(
+            animation: _print,
+            builder: (context, child) => Align(
+              alignment: Alignment.topCenter,
+              heightFactor: Curves.easeOut.transform(_print.value),
+              child: child,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _paper(context),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 종이 내용 — 흰 종이에 그림자, 결제 내역 줄들, 아래 톱니 모양 끝.
+  Widget _paper(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final cart = context.watch<CartProvider>();
+    final session = context.read<SessionProvider>();
+    final config = widget.config;
+    // 숫자는 같은 폭으로 (줄 맞춤)
+    final mono = textTheme.bodyMedium?.copyWith(
+      color: Colors.black87,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final small = textTheme.bodySmall?.copyWith(color: Colors.black54);
+    // 결제 수단 글자
+    final card = cart.payment == PaymentMethod.card;
+    final method = card ? '신용카드 (IC)' : '바코드 결제';
+    // 연습용 승인번호 (주문번호로 만든 가짜 8자리)
+    final approval = (widget.number * 7919 % 100000000).toString().padLeft(
+      8,
+      '0',
+    );
+    // 첫 선택 이름 ('매장' · '포장' · '본인 것')
+    final type = cart.orderType == null
+        ? null
+        : (session.store?.kiosk ?? config).startLabel(cart.orderType);
+
+    // 왼쪽 글자 · 오른쪽 금액 한 줄
+    Widget row(String left, String right, {TextStyle? style}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: Text(left, style: style ?? mono)),
+          const SizedBox(width: 8),
+          Text(right, style: style ?? mono),
+        ],
+      ),
+    );
+    // 점선 구분선
+    Widget dashed() => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Text(
+        '- ' * 40,
+        style: small,
+        maxLines: 1,
+        overflow: TextOverflow.clip,
+        softWrap: false,
+      ),
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+      decoration: const BoxDecoration(
+        color: Color(0xFFFFFEF8), // 살짝 누런 영수증 종이
+        boxShadow: [
+          BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 3)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 머리: 매장 이름 · '영수증' · 일시
+          Text(
+            session.store?.name ?? '차근 매장',
+            style: textTheme.titleMedium?.copyWith(
+              color: Colors.black,
+              fontWeight: FontWeight.w900,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          Text(
+            '[ 영수증 ]',
+            style: textTheme.labelMedium?.copyWith(color: Colors.black87),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            DateFormat('yyyy-MM-dd HH:mm').format(_printedAt),
+            style: small,
+            textAlign: TextAlign.center,
+          ),
+          dashed(),
+          // 주문번호 · 첫 선택
+          row(config.numberLabel, '${widget.number}'),
+          if (type != null) row('주문 방식', type),
+          dashed(),
+          // 결제 내역 — 줄마다 이름(× 수량)·금액, 아래 옵션
+          for (final item in cart.items) ...[
+            row(
+              '${item.menu.name} × ${item.qty}${config.unit}',
+              item.lineTotalText,
+            ),
+            if (item.optionText.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 8, bottom: 2),
+                child: Text('└ ${item.optionText}', style: small),
+              ),
+          ],
+          dashed(),
+          // 합계 (굵게)
+          row(
+            '합계',
+            cart.totalText,
+            style: textTheme.titleMedium?.copyWith(
+              color: Colors.black,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 6),
+          // 결제 수단·카드 번호·승인번호
+          row('결제 수단', method),
+          if (card) row('카드 번호', '1234-****-****-5678'),
+          row('승인 번호', approval),
+          dashed(),
+          Text(
+            '연습용 영수증이에요. 실제 결제는 되지 않았어요.',
+            style: small,
+            textAlign: TextAlign.center,
+          ),
+          Text(
+            '이용해 주셔서 감사합니다',
+            style: textTheme.bodyMedium?.copyWith(color: Colors.black87),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ───────────────────────────── 파일 구조 ─────────────────────────────
 //
 // [import]
 //   dart:math                           Random (주문번호)
 //   package:flutter/material.dart       Scaffold·PopScope 등
+//   package:intl/intl.dart              DateFormat (영수증 일시)
 //   package:provider/provider.dart      context.watch·read
 //   ../../app/app_routes.dart           /result·/home
 //   ../../app/app_theme.dart            pagePadding·radius·successColor
@@ -1349,7 +1588,7 @@ class _OrderDone extends StatelessWidget {
 //            ├─ waitBarcode _BarcodeWait    읽는 곳 · ↑ · 휴대폰 버튼 'pay:scan' · 다른 결제 방법
 //            ├─ paying      _Paying         '결제 중이에요' + 동그라미 (1.5초)
 //            ├─ receipt     _ReceiptChoice  [영수증 받기 'pay:receipt=yes'] [받지 않기 'pay:receipt=no']
-//            └─ done        _OrderDone      주문번호 + [확인 'done:ok']
+//            └─ done        _OrderDone      주문번호 (+ 영수증 받기면 _ReceiptPaper) + [확인 'done:ok']
 //   waitCard  _CardSlot: _CardReader(투입구·주황 불) + ClipRect › AnimatedBuilder › KioskButton › _CardArt
 //             (들썩임 _bob 되풀이 → 누르면 _insert로 카드 높이 72%만큼 위로 = 단말기 속으로 → 초록 불 → onInsert)
 //   paying    _Paying(card): _CardReader(초록 불 깜빡임) + 꽂힌 카드 끝(아래 28%) + 진행 막대
@@ -1363,6 +1602,8 @@ class _OrderDone extends StatelessWidget {
 //   '다른 결제 방법' → choose (실수 아님)
 //   [확인] → /result (홈 위의 연습 화면은 모두 닫음, 뒤로 가면 홈)
 //   (미션 없이 둘러보는 중) 주문번호 [확인] → popUntil(/mission) — 결과·기록 없음
+//   영수증 받기 → done 화면에 _ReceiptPaper: 출력구에서 종이가 1.2초 동안 나옴 (위에서부터 드러남)
+//     매장·일시·주문번호·주문 방식 / 이름 × 수량 · 금액 · └ 옵션 / 합계 / 결제 수단·카드 번호(가림)·승인 번호(가짜)
 //
 // [쓰는 곳]
 //   lib/app/app_routes.dart   AppRoutes.kioskPayment → PaymentScreen
@@ -1504,4 +1745,20 @@ class _OrderDone extends StatelessWidget {
 // │  ├─ number · onOk                 주문번호·확인
 // │  └─ config                        제목·설명·번호 이름 ('접수가 완료되었어요'·'대기 번호')
 // └─ 메서드
-//    └─ build()                  ✅  주문번호·확인 버튼
+//    └─ build()                  ✅  주문번호·(영수증)·확인 버튼
+//
+// _ReceiptPaper  영수증 (StatefulWidget)
+// ├─ 프로퍼티
+// │  └─ number · config               주문번호 · 번호 이름·단위·첫 선택 이름
+// └─ 메서드
+//    └─ createState()            ✅  상태 객체 만들기
+//
+// _ReceiptPaperState  영수증 상태
+// ├─ 프로퍼티
+// │  ├─ _print                        종이가 나오는 애니메이션
+// │  └─ _printedAt                    출력 시각
+// └─ 메서드
+//    ├─ didChangeDependencies()  ✅  출력 시작 (애니메이션 줄이기면 바로)
+//    ├─ dispose()                ✅  정리
+//    ├─ build()                  ✅  출력구 + 드러나는 종이
+//    └─ _paper(context)          ✅  매장·일시·번호·결제 내역·합계·결제 수단·승인 번호
