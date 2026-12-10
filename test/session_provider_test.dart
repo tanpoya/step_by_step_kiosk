@@ -21,6 +21,8 @@ import 'dart:math';
 
 // test·expect·group (Flutter 테스트 도구, rootBundle로 assets 읽기)
 import 'package:flutter_test/flutter_test.dart';
+// 미션 변형기 (받침 판단 hasBatchim)
+import 'package:step_by_step_kiosk/engine/mission_variator.dart';
 // 미션 모델 (연습 모드·팝업 종류)
 import 'package:step_by_step_kiosk/models/mission.dart';
 // 매장 모델 (실전 배치)
@@ -557,6 +559,23 @@ void main() {
     });
   });
 
+  group('피드백 문구 조사', () {
+    test("받침에 맞춰 '이에요/예요' — 아메리카노예요 · 매장이에요 · QR이에요", () async {
+      // 메뉴: 받침 없는 '아메리카노' → 예요
+      final s = await startSession('cafe_m1', PracticeMode.practice);
+      s.onAction('start:dinein');
+      s.onAction('menu:latte'); // 틀린 메뉴
+      expect(s.feedback, contains("미션 메뉴는 '아메리카노'예요."));
+      // 첫 선택: 받침 있는 '매장' → 이에요
+      final s2 = await startSession('cafe_m1', PracticeMode.practice);
+      s2.onAction('start:takeout'); // 틀린 첫 선택
+      expect(s2.feedback, contains("이번 미션은 '매장'이에요."));
+      // 영어 끝 글자도 읽는 소리로: 'QR'(큐알) → 이에요, 'S' → 없음
+      expect(MissionVariator.hasBatchim('바코드 · QR'), isTrue);
+      expect(MissionVariator.hasBatchim('카드 결제'), isFalse);
+    });
+  });
+
   group('미션 없이 둘러보기', () {
     test('browse: 매장만 정하고 모든 행동 free · 시작하면 둘러보기 끝 · clear', () async {
       // 둘러보기 시작 (병원 — 매장 설정을 화면이 쓰는지)
@@ -611,6 +630,7 @@ void main() {
 //                              · 다른 메뉴의 옵션에서도 '뒤로' 카드 유지 · 포장 실수 뒤 옵션은 카드 없음
 //   ├─ group 화면 이동 단계 건너뛰기  메뉴 더 담기 대신 뒤로 가기(모드 3개) · 이동 단계가 아니면 그대로 막힘
 //   ├─ group 병원 접수·무인민원발급기 본인 확인  다른 생년월일 = 실수 · 배우기는 막음 · 주민번호 → 지문 → 결제
+//   ├─ group 피드백 문구 조사  받침에 맞춰 이에요/예요 (메뉴·첫 선택·영어 끝 글자)
 //   ├─ group 기본값 그대로 담기  기본값 S 그대로 담기(모드 3개) 실수 0 · 다른 값이면 실수 · 다른 메뉴 화면은 무시
 //   └─ group 미션 없이 둘러보기  매장만 정함·모든 행동 free·실수 없음 · clear · 미션 시작하면 둘러보기 끝
 //   ('제한 시간' 테스트는 기준이 바뀌어 '시간 제한 없음' 테스트로 바꿈 — p.13-2)
@@ -633,4 +653,4 @@ void main() {
 // (최상위 함수)
 // ├─ startSession(missionId, mode, popups)  ✅  세션 시작
 // ├─ pressCorrect(s)             ✅  정답(또는 팝업 올바른 답) 누르기
-// └─ main()                      ✅  테스트 36개 (그룹 10개)
+// └─ main()                      ✅  테스트 37개 (그룹 11개)

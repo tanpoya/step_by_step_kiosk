@@ -116,7 +116,7 @@ class MissionVariator {
       final bare = items.endsWith(')')
           ? items.substring(0, items.lastIndexOf('('))
           : items;
-      items = '$items${_hasBatchim(bare) ? '과' : '와'} $p';
+      items = '$items${hasBatchim(bare) ? '과' : '와'} $p';
     }
     // 병원 접수: '다시 왔어요 · 내과 접수(진료 받기)'
     if (store.kiosk.kind == KioskConfig.hospital) {
@@ -301,7 +301,7 @@ class MissionVariator {
         final name = _nameOf(store, menuId);
         return rewrite(
           'menu:$menuId',
-          "'$name'${_hasBatchim(name) ? '을' : '를'} 눌러 보세요",
+          "'$name'${hasBatchim(name) ? '을' : '를'} 눌러 보세요",
           _menuHint(store, menuId, name),
         );
       // 옵션 고르기 · 담기
@@ -418,7 +418,7 @@ class MissionVariator {
         _ => '큰',
       };
       return (
-        "$word 사이즈 '$choice'${_hasBatchim(choice) ? '을' : '를'} 골라 주세요",
+        "$word 사이즈 '$choice'${hasBatchim(choice) ? '을' : '를'} 골라 주세요",
         'S는 작은 컵, M은 중간 컵, L은 큰 컵이에요',
       );
     }
@@ -427,7 +427,7 @@ class MissionVariator {
     final label = group?.choiceById(choice)?.label ?? choice;
     final name = group?.name ?? groupId;
     return (
-      "$name에서 '$label'${_hasBatchim(label) ? '을' : '를'} 골라 주세요",
+      "$name에서 '$label'${hasBatchim(label) ? '을' : '를'} 골라 주세요",
       "'$label' 버튼을 눌러요. 이미 골라져 있어도 한 번 눌러 확인해요",
     );
   }
@@ -438,7 +438,7 @@ class MissionVariator {
     // 무인민원발급기 모양: 분류 칸을 누르면 서류가 나옴
     if (store.layout == StoreLayout.tab &&
         store.kiosk.menuStyle == KioskConfig.styleCivil) {
-      return "'$category'${_hasBatchim(category) ? '을' : '를'} 누르면 나오는 서류예요. '$name' 이름을 찾아요";
+      return "'$category'${hasBatchim(category) ? '을' : '를'} 누르면 나오는 서류예요. '$name' 이름을 찾아요";
     }
     return store.layout == StoreLayout.side
         ? "왼쪽 '$category' 목록에 있는 메뉴예요. '$name' 이름을 찾아요"
@@ -513,7 +513,7 @@ class MissionVariator {
     final milk = o['milk'];
     if (milk != null && !CartItem.emptyChoiceIds.contains(milk)) {
       final label = _label(store, 'milk', milk);
-      extras.add('$label${_hasBatchim(label) ? '으로' : '로'} 변경'); // 두유로 · 저지방으로
+      extras.add('$label${hasBatchim(label) ? '으로' : '로'} 변경'); // 두유로 · 저지방으로
     }
     final syrup = o['syrup'];
     if (syrup != null && !CartItem.emptyChoiceIds.contains(syrup)) {
@@ -543,8 +543,9 @@ class MissionVariator {
   static String _payLine(MissionGoal goal) =>
       '${goal.payment?.label ?? '결제 없음'} · 영수증 ${goal.receipt ? '받기' : '안 받기'}';
 
-  /// 마지막 글자에 받침이 있는지 (을/를·과/와 고르기). 영어 L·M·N·R은 받침소리로 읽음.
-  static bool _hasBatchim(String word) {
+  /// 마지막 글자에 받침이 있는지 (을/를·과/와·이에요/예요 고르기). 영어 L·M·N·R은 받침소리로 읽음.
+  /// 세션의 '괜찮아요' 문구도 함께 씀.
+  static bool hasBatchim(String word) {
     if (word.isEmpty) return false;
     final last = word.codeUnitAt(word.length - 1);
     // 한글 음절: (코드 - 가) % 28 이 0이 아니면 받침 있음
@@ -616,4 +617,4 @@ class MissionVariator {
 //    ├─ _itemPhrase(g, store)    ✅  미션 문장의 메뉴 조각
 //    ├─ _itemLine(g, store)      ✅  확인 목록의 메뉴 줄
 //    ├─ _payLine(goal)           ✅  결제 줄
-//    └─ _hasBatchim(word)        ✅  받침 있는지 (조사 고르기)
+//    └─ hasBatchim(word)        ✅  받침 있는지 (조사 고르기)
